@@ -5,7 +5,8 @@ const cacheName=prefix+'__REV__';
 const home=new URL('index.html',scope).href;
 const icon=new URL('favicon.svg',scope).href;
 async function stage() {
- const r=await fetch(home,{cache:'no-cache'});
+ // Pages redirects /index.html to the directory URL. Fetch that URL directly.
+ const r=await fetch(scope,{cache:'no-cache'});
  if(!r.ok || r.redirected || !r.headers.get('content-type')?.includes('text/html'))throw new Error('Index unavailable');
  const body=await r.clone().text();
  if(!body.includes('阳江一中 · 校园日记') || !body.includes('drawCampus(cam)'))throw new Error('Missing game');
