@@ -1,0 +1,285 @@
+'use strict';
+const $=id=>document.getElementById(id), T=THREE, PI=Math.PI, TAU=PI*2, sin=Math.sin, cos=Math.cos, abs=Math.abs, min=Math.min, max=Math.max, floor=Math.floor, clamp=(v,a,b)=>max(a,min(v,b)), dist=(x,z,a,b)=>Math.hypot(x-a,z-b);
+let seed=19476;
+function rand(){seed=(Math.imul(1664525,seed)+1013904223)>>>0;return seed/4294967296}
+const choose=(arr)=>arr[floor(rand()*arr.length)], fmt=t=>String(floor(t/60)%24).padStart(2,'0')+':'+String(floor(t)%60).padStart(2,'0');
+const METRE=1.96,HEIGHT_UNIT=1.37;
+const H=3.9, CX=[-13.5,-4.5,4.5,13.5],AX=[-4.5,-13.5,13.5,4.5], START=[2.4,18],FIELD=[-172,14];
+const libYaw=-3*PI/8,libSin=sin(libYaw),libCos=cos(libYaw);
+const sites=[
+ ['a','⑤高一楼','school',-46,18,5,'广场西边 · 一楼架空'],['b','⑥高一楼','school',-48,-11,5,'西侧第二排'],['c','⑦实验楼西','lab',-46,-46,5,'西侧临湖'],
+ ['lab1','③高二楼','school',46,18,5,'广场东边'],['lab2','④高二楼','school',48,-11,5,'东侧第二排'],['lab','⑦实验楼东','lab',46,-46,5,'东侧临湖'],
+ ['office','校史展','office',0,-46,4,'中间楼 · 首层架空 · 二楼展厅'],['lib','图书馆','lib',-5.85+6.3*libSin,-119+6.3*libCos,4,'西偏南正门 · 三楼报告厅'],
+ ['food','第二饭堂','food',-66.3,-117,2,'西门 · 北侧贴墙梯向东上楼'],['food2','第一饭堂','food',-108.7,-110,2,'东门 · 南侧贴墙梯向西上楼'],
+ ['d1','C栋男生宿舍','dorm',-132,-223.5,6,'方形围院 · 南门'],['d2','B栋女生宿舍','dorm',-66,-196,6,'一字形 · 南门'],['d3','A栋男生宿舍','dorm',23.5,-192,6,'长方形围院 · 西门'],
+ ['d7','教工宿舍B北座','flat',-135.5,-162.9,5,'东西向 · 从庭院向北进楼'],['d7e','教工宿舍B南座','flat',-135.5,-135.3,5,'东西向 · 从庭院向南进楼'],['d8','教工宿舍A','flat',68,-148,6,'一字形 · 样板间'],
+ ['gym','体育馆','gym',-170,-52,2,'大田径场北面'],['t1','①高三楼','school',102,-47,5,'南座 · 朝向庭院'],['t2','②高三楼','school',102,-75,5,'北座 · 朝向庭院'],['annex','行政楼','admin',85,-113,3,'湖东侧']
+].map(([id,name,kind,x,z,levels,note])=>({id,name,kind,x,z,levels,note}));
+function roomXs(b,f){return b?.id==="a"&&f===1?AX:CX}
+function hasRoom(b,f,n){if(b?.id==='office'&&f===1)return false;return !(b?.id==='a'&&f===1&&(n===1||n===4))}
+function isWing(b){return b&&['a','b','c','lab1','lab2','lab','office'].includes(b.id)}
+// One pitch table for all painted lines, nets, camera alignment and map shortcuts.
+const westPitches=[-71,14,36.5].flatMap((z,j)=>[-131.5,-115.75,-100,-84.25].map((x,i)=>({
+ x,z,id:j===0?'westNorth':'westSouth',number:j*4+i+1,rim:8.85
+})));
+const spots=[...sites,
+ {id:'torch',x:80.8,z:-94.62,name:'火炬人雕像',note:'行政楼前 · 造型示意'},
+ {id:'loop',x:92.5,z:-194.8,name:'环校路',note:'沿围墙环绕校园'},
+ {id:'westNorth',x:-100,z:-71,name:'西区北篮球场',note:'1 至 4 号场 · 排球场以北'},
+ {id:'volley',x:-107.75,z:-36.5,name:'排球场',note:'来一轮接发球'},
+ {id:'westSouth',x:-100,z:14,name:'西区南篮球场',note:'5 至 12 号场 · 车棚以北'},
+ {id:'shelter',x:-107.75,z:49.55,name:'有棚停车场',note:'西区南端 · 篮球场旁'},
+ {id:'lake',x:-42,z:-80,name:'芬芳亭',note:'西侧 · 假山旁'},{id:'track',x:FIELD[0],z:FIELD[1],name:'大田径场',note:'运动时间'},{id:'entry',x:0,z:73,name:'南门',note:'校前广场'},
+ {id:'smalltrack',x:93,z:20,name:'小足球场',note:'运动时间'},{id:'court',x:132,z:16,name:'篮球场',note:'运动时间'},{id:'walk',x:START[0],z:START[1],name:'升旗广场',note:'出发地点'},
+ {id:'chunhui',x:48,z:-83,name:'春晖亭',note:'东侧 · 位置示意'},{id:'swan',x:41,z:-66,name:'天鹅池',note:'东岸 · 喷泉'},
+ {id:'zhuangyuan',x:73,z:-47.68,name:'状元廊',note:'⑦实验楼东至高三楼 · 白色拱廊'},{id:'pool',x:162,z:61,name:'游泳池',note:'短池游泳挑战'}];
+// The two senior blocks face into one shared courtyard. The site origin
+// remains the southern edge of the footprint, including for the map.
+function onZhuangyuan(x,z,y=0){return abs(y)<.3&&x>=67&&x<=80.52&&abs(z+47.68)<=1.47}
+const staffB=b=>b?.id==='d7'||b?.id==='d7e';
+const reversed=b=>b?.id==='t1'||b?.id==='d7e';
+// The transforms below are shared by the walls, furniture, routes, minimaps and camera.
+const turn=b=>b?.id==='d3'||b?.id==='food'?-1:b?.id==='food2'?1:0;
+const yawOf=b=>b?.id==='lib'?libYaw:reversed(b)?PI:turn(b)*PI/2;
+function worldX(b,u,v=0){if(b.id==='lib')return b.x+u*libCos+v*libSin;const t=turn(b);return b.x+(t?t*v:reversed(b)?-u:u)}
+function worldZ(b,v,u=0){if(b.id==='lib')return b.z-u*libSin+v*libCos;const t=turn(b);return b.z+(t?-t*u:reversed(b)?-12.6-v:v)}
+function localX(b,x,z=P.z){if(b.id==='lib')return (x-b.x)*libCos-(z-b.z)*libSin;const t=turn(b);return t?-t*(z-b.z):(x-b.x)*(reversed(b)?-1:1)}
+function localZ(b,z,x=P.x){if(b.id==='lib')return (x-b.x)*libSin+(z-b.z)*libCos;const t=turn(b);return t?t*(x-b.x):reversed(b)?b.z-12.6-z:z-b.z}
+function pointAt(b,u,v){return [worldX(b,u,v),worldZ(b,v,u)]}
+const gateDepth=b=>b.id==='d1'?39.3:b.id==='d3'?50:0;
+function gateAt(b){if(b.id==='lib')return pointAt(b,0,4.3);return b.levels?pointAt(b,0,gateDepth(b)):[b.x,b.z]}
+function footprint(b){
+ if(b.id==='lib')return [-5.85,-119,45.6,45.6];
+ const d=gateDepth(b),w=b.id==='d1'?54:b.id==='d2'?56:b.id==='d3'?46:42.3;
+ const back=b.kind==='dorm'?14.5:b.kind==='food'?24.5:12.6;
+ if(b.id==='gym')return [b.x,-69,42,34];
+ if(b.id==='annex')return [85,-124,42,22];
+ return [...pointAt(b,0,(d-back)/2),...(turn(b)?[d+back,w]:[w,d+back])];
+}
+function faceCourt(g,b){
+ const a=yawOf(b);if(!a)return;
+ g.rotation.y=a;g.position.set(b.x-b.x*cos(a)-b.z*sin(a),0,worldZ(b,0)+b.x*sin(a)-b.z*cos(a));g.updateMatrixWorld(true)
+}
+function orientedBoxes(b,cells){
+ if(!yawOf(b)||b.id==='lib')return cells;
+ return cells.map(([x,z,X,Z])=>{
+  let [a,c]=pointAt(b,x-b.x,z-b.z),[d,e]=pointAt(b,X-b.x,Z-b.z);return [min(a,d),min(c,e),max(a,d),max(c,e)]
+ })
+}
+const byId=Object.fromEntries(spots.map(s=>[s.id,s]));
+Object.assign(byId,{d4:byId.d1,d5:byId.d2,d6:byId.d3});
+let canvas=$('scene'),renderer;
+try{renderer=new T.WebGLRenderer({canvas,antialias:true,alpha:false,powerPreference:'high-performance'})}catch(err){$('loading').innerHTML='浏览器未能启动 WebGL，请开启硬件加速后用 Edge 或 Chrome 重新打开。';throw err}
+renderer.shadowMap.enabled=true;
+renderer.shadowMap.type=T.PCFSoftShadowMap;
+renderer.shadowMap.autoUpdate=false;
+const WALK_NEAR=.16;
+const scene=new T.Scene(),cam=new T.PerspectiveCamera(67,innerWidth/innerHeight,WALK_NEAR,700);
+cam.rotation.order='YXZ';
+const hemi=new T.HemisphereLight(0xdcebff,0xffeddf,1.93),sun=new T.DirectionalLight(0xffefd4,2.08);
+scene.add(sun,hemi,sun.target);scene.fog=new T.FogExp2(0xc1e3f6,.0048);
+sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);
+Object.assign(sun.shadow.camera,{left:-46,right:46,top:46,bottom:-46,near:1,far:205});
+sun.shadow.camera.updateProjectionMatrix();
+sun.shadow.bias=-.00018;sun.shadow.normalBias=.039;
+let shadowX=999,shadowZ=999;
+function castLight(x,z){
+ if(dist(shadowX,shadowZ,x,z)<22)return;
+ shadowX=x;shadowZ=z;sun.position.set(x+54,83,z+41);sun.target.position.set(x,0,z-7);
+ renderer.shadowMap.needsUpdate=true;
+}
+const skies={zen:{value:new T.Color(0x479de5)},hor:{value:new T.Color(0xd8f2fd)},cloud:{value:new T.Color(0xfffefa)},clock:{value:0}};
+const sky=new T.Mesh(new T.SphereGeometry(625,32,18),new T.ShaderMaterial({side:T.BackSide,depthWrite:false,uniforms:skies,
+ vertexShader:'varying vec3 dir; void main(){dir=position; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
+ fragmentShader:`varying vec3 dir; uniform vec3 zen,hor,cloud; uniform float clock;
+ float hash(vec2 p){vec3 v=fract(p.xyx*vec3(.1031,.1030,.0973));v+=dot(v,v.yzx+33.33);return fract((v.x+v.y)*v.z);}
+ float value(vec2 p){vec2 f=fract(p); f=f*f*(3.-2.*f); vec2 i=floor(p);return mix(mix(hash(i),hash(i+vec2(1,0)),f.x),mix(hash(i+vec2(0,1)),hash(i+vec2(1)),f.x),f.y);}
+ void main(){vec3 d=normalize(dir);float h=max(.0,d.y);vec3 c=mix(hor,zen,pow(smoothstep(.0,.89,h),.4));
+ vec2 u=d.xz/(h+.085)*2.1+clock*.003;float s=value(u)*.54+value(u*2.16)*.275+value(u*4.4)*.132+value(u*9.5)*.064+value(u*20.)*.033;
+ c=mix(c,mix(hor,cloud,smoothstep(.4,.62,s)),smoothstep(.505,.66,s)*smoothstep(.045,.21,h)*.96);
+ float glow=max(0.,dot(d,normalize(vec3(.6,.52,.6))));c+=cloud*(.21*pow(glow,10.)+.45*pow(glow,150.)+2.*pow(glow,1600.));
+ gl_FragColor=vec4(c,1.);
+ #include <colorspace_fragment>
+ }`}));
+// Opaque walls already in the depth buffer can skip the sky's noise shader.
+sky.renderOrder=1000;scene.add(sky);
+const whiteMat=new T.MeshLambertMaterial(),geoBox=new T.BoxGeometry(),geoPost=new T.CylinderGeometry(1,1,1,9),geoBall=new T.IcosahedronGeometry(1,0),geoRound=new T.IcosahedronGeometry(1,1),geoPlane=new T.PlaneGeometry();
+const geoLeaf=geoRound.clone();for(let i=0;i<geoLeaf.attributes.position.count;i+=3){let normal=geoLeaf.attributes.normal, yy=(geoLeaf.attributes.position.getY(i)+geoLeaf.attributes.position.getY(i+1)+geoLeaf.attributes.position.getY(i+2))/3;const shade=.72+.18*yy+rand()*.17;geoLeaf.userData.colors??=[];for(let j=0;j<3;j++)geoLeaf.userData.colors.push(shade,shade,.86*shade)}
+geoLeaf.setAttribute('color',new T.Float32BufferAttribute(geoLeaf.userData.colors,3));const leafMat=new T.MeshLambertMaterial({vertexColors:true,flatShading:true});
+const mats=new Map(),temp=new T.Object3D(),col=new T.Color();
+let target=scene, queue=new Map(),ox=0,oy=0,oz=0,blocks=[],indoorPeople=[];
+const treePoints=[],outsideBlocks=blocks;
+function unit(geo,x,y,z,sx,sy,sz,color,ry=0,rx=0,rz=0,mat=whiteMat,cast=true){
+ let key=geo.id+','+mat.id+','+cast,m=queue.get(key);
+ if(!m){m={geo,mat,cast,list:[]};queue.set(key,m)}
+ temp.position.set(x+ox,y+oy,z+oz);temp.scale.set(sx,sy,sz);temp.rotation.set(rx,ry,rz,'YXZ');temp.updateMatrix();
+ m.list.push([temp.matrix.clone(),color])
+}
+
+// Group the static campus by view cell, keeping fine landscape details
+// separate from silhouettes. No new draw calls when crossing a cell.
+const campusBatches=[],clipPlanes=new T.Frustum(),clipMatrix=new T.Matrix4();
+function landscapeDetail(geo,m){
+ if(geo!==geoBall&&geo!==geoLeaf&&geo!==geoRound&&geo!==geoBox&&geo!==geoPost)return 0;
+ const e=m.elements,w=Math.hypot(e[0],e[1],e[2]),h=Math.hypot(e[4],e[5],e[6]),d=Math.hypot(e[8],e[9],e[10]);
+ if(geo===geoPost)return w<.06&&h<2?2:w<.14&&h<3.5?1:0;
+ if(geo===geoBox){
+  const thickness=max(min(w,h),min(w,d),min(h,d));
+  return thickness<.082&&max(w,h,d)<2.7?2:thickness<.15&&max(w,h,d)<3.4?1:0
+ }
+ const size=max(w,h,d);
+ return size<.36?2:size<1.12?1:0
+}
+function registerLandscape(obj,list){
+ const cells=new Map(),bounds=new T.Box3(),geo=obj.geometry;
+ if(!geo.boundingBox)geo.computeBoundingBox();
+ for(let i=0;i<list.length;i++){
+  const m=list[i][0],e=m.elements,tier=landscapeDetail(geo,m);
+  const key=((floor(e[12]/18)+512)*1024+floor(e[14]/18))*3+tier;
+  if(!cells.has(key))cells.set(key,{ids:[],tier,near:true,bounds:new T.Box3()});
+  const cell=cells.get(key);
+  cell.ids.push(i);cell.bounds.union(bounds.copy(geo.boundingBox).applyMatrix4(m))
+ }
+ if(cells.size<3)return;
+ const mat=new Float32Array(obj.count*16),rgb=new Float32Array(obj.count*3);
+ let offset=0;
+ for(const cell of cells.values()){
+  cell.box=cell.bounds;cell.box.expandByScalar(.47);
+  cell.begin=offset;
+  for(const i of cell.ids){
+   mat.set(obj.instanceMatrix.array.subarray(16*i,16*i+16),offset*16);
+   rgb.set(obj.instanceColor.array.subarray(3*i,3*i+3),offset*3);offset++
+  }
+  cell.end=offset;cell.enabled=true;delete cell.ids
+ }
+ // fitLandscape only repacks from the first visibility change. Its unchanged
+ // prefix must be in cell order even on the very first draw, not build order.
+ obj.instanceMatrix.array.set(mat);obj.instanceColor.array.set(rgb);
+ obj.instanceMatrix.setUsage(T.DynamicDrawUsage);obj.instanceColor.setUsage(T.DynamicDrawUsage);
+ campusBatches.push({obj,mat,rgb,cells:[...cells.values()]})
+}
+const campusScaleMatrix=new T.Matrix4().makeScale(METRE,HEIGHT_UNIT,METRE);
+function fitLandscape(view,all,overview){
+ const px=view.position.x/METRE,pz=view.position.z/METRE;
+ if(!all){
+   view.updateMatrixWorld();
+   clipMatrix.multiplyMatrices(view.projectionMatrix,view.matrixWorldInverse).multiply(campusScaleMatrix);
+   clipPlanes.setFromProjectionMatrix(clipMatrix)
+ }
+ for(const {obj,cells,mat,rgb} of campusBatches){
+  if(!obj.frustumCulled)continue;
+  let dirty=false,n=0;
+  for(const c of cells){
+   if(c.tier){
+    const dx=px-clamp(px,c.box.min.x,c.box.max.x),dz=pz-clamp(pz,c.box.min.z,c.box.max.z);
+    const range=(c.tier===2?48:102)*(graphic?1:.76)+(c.near?6:0);
+    c.near=dx*dx+dz*dz<range*range
+   }
+   const keep=(overview||c.near)&&(all||clipPlanes.intersectsBox(c.box));
+   if(c.enabled!==keep){c.enabled=keep;dirty=true}
+   if(!keep)continue;
+   if(dirty){
+    obj.instanceMatrix.array.set(mat.subarray(c.begin*16,c.end*16),n*16);
+    obj.instanceColor.array.set(rgb.subarray(c.begin*3,c.end*3),n*3)
+   }
+   n+=c.end-c.begin
+  }
+  if(!dirty)continue;
+  obj.count=n;
+  if(n)for(const attr of [obj.instanceMatrix,obj.instanceColor]){
+   // Include the whole visible prefix in case the previous upload was culled.
+   attr.clearUpdateRanges();attr.addUpdateRange(0,n*attr.itemSize);attr.needsUpdate=true
+  }
+ }
+}
+
+// Keep the opaque structure at all distances. Distant small fittings and
+// trims are the tail of each static instance buffer, never a second model.
+function sortFittings(geo,list){
+ const groups=[[],[],[]];
+ for(const pair of list){
+  const m=pair[0].elements;
+  const w=Math.hypot(m[0],m[1],m[2]),h=Math.hypot(m[4],m[5],m[6]),
+        d=geo===geoPlane?0:Math.hypot(m[8],m[9],m[10]);
+  const span=max(w,h,d),thickness=max(min(w,h),min(w,d),min(h,d));
+  const grade=span>3.8||thickness>.215?0:thickness>.078||span>2.2?1:2;
+  groups[grade].push(pair)
+ }
+ let i=0;
+ for(const group of groups)for(const pair of group)list[i++]=pair;
+ return [i,groups[0].length+groups[1].length,groups[0].length]
+}
+function dressBuildings(camera,full){
+ for(const b of sites){
+  const g=b.shell;if(!g)continue;
+  g.visible=true;
+  const [x,z,w,d]=b.extent??=footprint(b);
+  const dx=max(0,abs(camera.position.x-x)-w*.5),dz=max(0,abs(camera.position.z-z)-d*.5);
+  const distance=Math.hypot(dx,dz),old=g.userData.detail??0;
+  const near=(graphic?48:34)+(old===0?4:0),far=(graphic?100:77)+(old<2?7:0);
+  const level=full?0:distance>far?2:distance>near?1:0;
+  if(g.userData.detail===level)continue;
+  g.userData.detail=level;
+  for(const o of g.children)if(o.userData.parts){
+   o.count=o.userData.parts[level];o.visible=o.count>0
+  }
+ }
+}
+
+function flush(){
+ for(const {geo,mat,cast,list} of queue.values()){
+  const obj=new T.InstancedMesh(geo,mat,list.length);
+  if(target.userData.facade)obj.userData.parts=sortFittings(geo,list);
+  list.forEach(([matrix,tint],i)=>{obj.setMatrixAt(i,matrix);obj.setColorAt(i,col.set(tint))});
+  obj.receiveShadow=true;obj.castShadow=cast;obj.computeBoundingSphere();target.add(obj);
+  if(target===scene&&list.length>96)registerLandscape(obj,list)
+ }
+ queue.clear()
+}
+function box(x,y,z,w,h,d,c,ry=0,rx=0,rz=0){unit(geoBox,x,y,z,w,h,d,c,ry,rx,rz)}
+function post(x,y,z,r,h,c,ry=0,rx=0,rz=0){unit(geoPost,x,y,z,r,h,r,c,ry,rx,rz)}
+function ball(x,y,z,w,h,d,c,rot=0,smooth=false){unit(smooth?geoRound:geoBall,x,y,z,w,h,d,c,rot)}
+function block(x,z,w,d){blocks.push([x+ox-w/2,z+oz-d/2,x+ox+w/2,z+oz+d/2])}
+function texture(w,h,fn,repX=1,repZ=1){
+ const cn=document.createElement('canvas');cn.width=w;cn.height=h;fn(cn.getContext('2d'),w,h);
+ const map=new T.CanvasTexture(cn);map.colorSpace=T.SRGBColorSpace;map.wrapS=map.wrapT=T.RepeatWrapping;map.repeat.set(repX,repZ);map.anisotropy=4;return map
+}
+function flat(x,y,z,w,d,c,material=whiteMat,rot=0){unit(geoPlane,x,y,z,w,d,1,c,rot,-PI/2,0,material,false)}
+function sign(text,x,y,z,w,h,bg='#12455b',fg='#fff',rot=0,font='Microsoft YaHei'){
+ const key=[text,bg,fg,font,Math.round(w/h*10)].join('~');
+ if(!mats.has(key)){
+ const map=texture(min(1536,Math.ceil(w/h*128)),128,(ctx,W,H)=>{
+ if(bg){ctx.fillStyle=bg;ctx.fillRect(0,0,W,H)}
+ ctx.font='bold 86px "'+font+'","Microsoft YaHei",sans-serif';ctx.fillStyle=fg;ctx.textAlign='center';ctx.textBaseline='middle';
+ if(!bg){ctx.shadowColor='#422914aa';ctx.shadowBlur=5;ctx.shadowOffsetY=3}
+ ctx.fillText(text,W/2,H*.51,W*.92)
+ });
+ mats.set(key,new T.MeshBasicMaterial({map,alphaTest:.39,polygonOffset:true,polygonOffsetFactor:0,polygonOffsetUnits:-2}))
+ }
+ unit(geoPlane,x,y,z,w,h,1,0xffffff,rot,0,0,mats.get(key),false)
+}
+const darken=new T.MeshBasicMaterial({map:texture(96,96,ctx=>{let g=ctx.createRadialGradient(48,48,0,48,48,48);g.addColorStop(0,'#041633a1');g.addColorStop(.55,'#0c203555');g.addColorStop(1,'#0c203500');ctx.fillStyle=g;ctx.fillRect(0,0,96,96)}),transparent:true,depthWrite:false,opacity:.7,polygonOffset:true,polygonOffsetFactor:-1});
+function contact(x,z,w,d,y=.051){flat(x,y,z,w,d,0xffffff,darken)}
+const luminous=new T.MeshBasicMaterial({color:0xfff8d9});
+function lightbar(x,y,z,w,h,d){unit(geoBox,x,y,z,w,h,d,0xffffff,0,0,0,luminous,false)}
+function tileMat(w,d,grass=false){
+ const key=[w,d,grass].join('|');if(mats.has(key))return mats.get(key);
+ const base=grass?'grassTex':'paveTex';if(!mats.has(base))mats.set(base,texture(512,512,(c,W)=>{
+ c.fillStyle=grass?'#92bf67':'#dedcd1';c.fillRect(0,0,W,W);
+ if(!grass){for(let i=0;i<8;i++)for(let j=-1;j<4;j++){
+ const x=j*128+(i%2)*64,y=i*64;c.fillStyle='#a9a8a2';c.fillRect(x,y,128,64);c.fillStyle=choose(['#e5e2d9','#deded5','#dbdcd6','#e5e3d9','#e6e5dd','#d4d6d0']);c.fillRect(x+1.4,y+1.4,126.6,62.6);c.fillStyle='#fff5';c.fillRect(x+2,y+2,125,1.5)
+ }}
+ for(let i=0;i<68000;i++){c.fillStyle=grass?choose(['#695f2618','#feff9c21','#286c3e27','#40552d17']):choose(['#2224240d','#4f43360d','#ffffff1c']);c.fillRect(rand()*512,rand()*512,grass?3:1.5,grass?5:1.5)}
+ }));
+ const map=mats.get(base).clone(),sc=grass?9:4.8;map.repeat.set(w/sc,d/sc);map.needsUpdate=true;
+ const mat=new T.MeshLambertMaterial({map});mats.set(key,mat);return mat
+}
+function paved(x,z,w,d,y=.016,c=0xffffff){flat(x,y,z,w,d,c,tileMat(w,d))}
+function glass(){
+ const map=texture(384,192,(c,W,H)=>{
+ let g=c.createLinearGradient(0,0,0,H);g.addColorStop(0,'#30769a');g.addColorStop(.68,'#a3d3dd');g.addColorStop(1,'#54808e');c.fillStyle=g;c.fillRect(0,0,W,H);
+ c.fillStyle='#ffffff22';c.beginPath();c.moveTo(50,0);c.lineTo(140,0);c.lineTo(63,192);c.lineTo(-27,192);c.fill();
+ for(let x=0;x<384;x+=96){c.fillStyle='#234457';c.fillRect(x,0,6,H);c.fillStyle='#c6e2e5';c.fillRect(x+4,0,2,H)}c.fillStyle='#24465c';c.fillRect(0,47,W,5)
+ });return new T.MeshLambertMaterial({map,side:T.FrontSide})
+}
+const glazed=glass();
