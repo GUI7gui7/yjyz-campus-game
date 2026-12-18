@@ -16,7 +16,7 @@
 | 听讲与举手 | `src/school/lectures.js` 提供讲稿，`listen.js` 管理座位和字幕，`raise-hand.js` 处理问答 |
 | 每日任务和运动 | `src/life/daily-challenges.js` 生成任务、结算奖励和投篮，`mission-board.js` 渲染任务面板，`src/activities/` 包含短跑、游泳及其他活动 |
 | 键鼠、触控、画面和音频 | `src/core/main.js` 的输入、视口和渲染循环，`src/ui/hud.js` 的交互提示，`src/ui/campus-music.js` 的配乐设置 |
-| 页面与缓存 | `web/page.html` 的 DOM 和基础样式，`web/features.css` 的功能与横屏样式，`web/campus-offline.js` 的离线逻辑 |
+| 页面与缓存 | `web/page.html` 的 DOM 和基础样式，`web/features.css` 的功能与横屏样式，`web/startup.js` 的网站加载提示，`web/campus-offline.js` 的离线逻辑 |
 
 ## 加载和资源约定
 
@@ -30,7 +30,7 @@
 
 - **建筑与通行**　地图中东为 +X，北为 −Z。复用 `worldX/worldZ` 和 `localX/localZ`。调整楼梯、门口、架空层或连廊时，同时核对模型、碰撞、层高、地图目标和往返路线。用例放在 `tests/walkcheck-routes.js`，覆盖实际步行和上下楼。
 - **课表与存档**　复用 `getItem`、`putItem` 的 `yj-game-` 前缀。变更数据格式要兼容缺字段的旧记录。测试年级切换、示例与自定课表切换、刷新恢复，以及任务地点是否同步。把用户输入插入 HTML 前用 `esc` 转义。
-- **离线与更新**　缓存版本由网页和图标计算。Cloudflare Pages 会重定向 `/index.html`，安装时用 `fetch(scope)` 获取首页。缓存脚本会校验标题和 `drawCampus(cam)`，改名时同步检查。测试时先让首次缓存完成，再断网刷新，最后恢复网络并检查更新。
+- **离线与更新**　网站的两个脚本按顺序使用 `defer`，独立版仍内嵌所有资源。构建时按内容生成脚本地址、完整性校验值和缓存清单 `__MANIFEST__`，安装时一次缓存同版本的首页、脚本和图标。Cloudflare Pages 会重定向 `/index.html`，清单中使用目录地址 `./`。不要在发布后改写这些文件。测试时检查首次慢加载、配乐不可用、缓存完成后首页下载卡住、断网刷新及恢复联网后的版本更新。
 
 ## 验证和交付
 

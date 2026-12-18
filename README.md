@@ -42,11 +42,13 @@ python -m http.server 8000 --bind 127.0.0.1 --directory dist
 
 | 构建产物 | 用途 |
 | --- | --- |
-| `dist/` | 网站发布目录，只有 `index.html`、`campus-offline.js` 和 `favicon.svg`。 |
+| `dist/` | 站点首页、`three.js`、`campus.js`、`breeze.mp3`、缓存脚本和图标。部署时一起上传。 |
 | `outputs/阳江一中·校园日记.html` | 内嵌脚本、样式和配乐的独立单文件。 |
-| `outputs/校园日记·静态网站部署包.zip` | 网站三个文件的压缩包，解压后即可用于静态托管。 |
+| `outputs/校园日记·静态网站部署包.zip` | 完整网站压缩包，解压后即可用于静态托管。 |
 
-网站在 HTTPS 或本机回环地址上注册 Service Worker。首次在线打开并完成缓存后，可在同一浏览器断网刷新。直接打开单文件不会注册网站缓存。
+网站先显示启动页，并行下载引擎和游戏脚本。加载超过 6 秒会出现「重新加载」，可以继续等，也可以点它重试。刷新不会清除存档。配乐在首次操作后按需下载，下载失败仍能进入校园。
+
+网站在 HTTPS 或本机回环地址上注册 Service Worker。首次在线打开并完成缓存后，在同一浏览器刷新时，若首页下载超过 3 秒、断网或服务器返回 5xx，会使用已缓存的游戏。网页缓存不保证包含配乐。电脑上需要完全离线游玩和听音乐时，可以直接打开独立单文件。
 
 ## 技术栈
 
@@ -54,7 +56,7 @@ python -m http.server 8000 --bind 127.0.0.1 --directory dist
 | --- | --- |
 | 场景与渲染 | [Three.js r160](game-source/vendor/three/) 和 WebGL 绘制建筑、人物与天气，Canvas 2D 绘制地图及部分运动玩法。用 `requestAnimationFrame` 驱动更新，按帧耗时调整渲染分辨率。 |
 | 页面与输入 | 原生 HTML、CSS 和 JavaScript。DOM 负责菜单，Pointer Events 处理触控，Visual Viewport 和安全区样式适配手机浏览器。 |
-| 音频与语音 | HTML Audio 播放内嵌 MP3，Web Audio 生成提示音，浏览器语音合成用于课堂朗读。 |
+| 音频与语音 | HTML Audio 播放 MP3，Web Audio 生成提示音，浏览器语音合成用于课堂朗读。 |
 | 数据与离线 | `localStorage` 保存玩家数据，Service Worker 和 Cache Storage 缓存网页资源。游戏在浏览器内运行，无需应用服务器或数据库。 |
 | 构建与验证 | Python 拼接有加载顺序的脚本、嵌入资源并生成 ZIP。Node.js 校验产物和模拟通行，GitHub Actions 运行自动检查。 |
 

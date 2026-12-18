@@ -42,46 +42,68 @@ def replace_once(text, marker, value):
 def build_game(modules):
     library = "/*\n" + read("vendor/three/LICENSE.txt") + "\n*/\n" + read("vendor/three/three.min.js")
     code = "\n".join(read(Path("src") / name) for name in modules)
-    music = base64.b64encode((SOURCE / "assets/breeze.mp3").read_bytes()).decode("ascii")
-    code = replace_once(code, "__CAMPUS_SONG__", "data:audio/mpeg;base64," + music)
     page = replace_once(read("web/page.html"), "</style>", read("web/features.css") + "\n</style>")
+    return page, library, code, (SOURCE / "assets/breeze.mp3").read_bytes()
+
+
+def build_standalone(page, library, code, music):
+    song = "data:audio/mpeg;base64," + base64.b64encode(music).decode("ascii")
+    code = replace_once(code, "__CAMPUS_SONG__", song)
     page = replace_once(page, "/*LIB*/", library)
     return replace_once(page, "/*GAME*/", code)
 
 
-def build_site(page):
-    if re.search(r'wxid_|xwechat_files|weixin://|wxpay://|id="campusAuthorCode"|'
-                 r'/orders/|data:image/[^;]{1,20};base64,[a-z0-9+/]{50}', page, re.I):
-        raise ValueError("Check the public build for private or embedded payment material")
+def asset_url(name, data):
+    return "./" + name + "?v=" + hashlib.sha256(data).hexdigest()[:16]
+
+
+def integrity(data):
+    return "sha256-" + base64.b64encode(hashlib.sha256(data).digest()).decode("ascii")
+
+
+def build_site(page, library, code, music):
+    # Both scripts download in parallel. Defer preserves the classic script order.
+    code = replace_once(code, "__CAMPUS_SONG__", asset_url("breeze.mp3", music))
+    files = {"breeze.mp3": music, "favicon.svg": read("assets/favicon.svg").encode()}
+    scripts = {}
+    for marker, name, source in [("LIB", "three.js", library), ("GAME", "campus.js", code)]:
+        data = files[name] = source.encode()
+        url = asset_url(name, data)
+        scripts[url] = integrity(data)
+        tag = f'<script defer src="{url}" integrity="{scripts[url]}"></script>'
+        if marker == "LIB":
+            tag = "<script>\n" + read("web/startup.js") + "</script>\n" + tag
+        page = replace_once(page, f"<script>/*{marker}*/</script>", tag)
     head = '<head><meta charset="utf-8">'
     page = replace_once(
         page, head, head + '<meta name="theme-color" content="#136864">'
         '<link rel="icon" href="./favicon.svg"><meta name="apple-mobile-web-app-capable" content="yes">'
     )
-    page = replace_once(page, "</body>", """<script>
-if (window.isSecureContext && location.protocol !== 'file:' && 'serviceWorker' in navigator) {
-  window.addEventListener('load', () => {
-    navigator.serviceWorker.register('./campus-offline.js',{scope:'./'}).catch(()=>{});
-  },{once:true});
-}
-</script></body>""")
-    icon = read("assets/favicon.svg")
-    revision = hashlib.sha256((page + icon).encode()).hexdigest()[:12]
-    worker = replace_once(read("web/campus-offline.js"), "__REV__", revision)
-    return {"index.html": page, "campus-offline.js": worker, "favicon.svg": icon}
+    files["index.html"] = page.encode()
+    # Install only a complete, matching game. The music is optional.
+    manifest = {"./": integrity(files["index.html"]), **scripts, "./favicon.svg": integrity(files["favicon.svg"])}
+    worker = replace_once(read("web/campus-offline.js"), "__MANIFEST__", json.dumps(manifest))
+    revision = hashlib.sha256(worker.encode()).hexdigest()[:16]
+    files["campus-offline.js"] = replace_once(worker, "__REV__", revision).encode()
+    for name, data in files.items():
+        if name != "breeze.mp3" and re.search(
+                rb'wxid_|xwechat_files|weixin://|wxpay://|id="campusAuthorCode"|'
+                rb'/orders/|data:image/[^;]{1,20};base64,[a-z0-9+/]{50}', data, re.I):
+            raise ValueError(f"Check {name} for private or embedded payment material")
+    return files
 
 
 def main():
     modules = load_modules()
-    page = build_game(modules)
-    site = build_site(page)
+    game = build_game(modules)
+    page = build_standalone(*game)
+    site = build_site(*game)
     OUTPUT.mkdir(exist_ok=True)
     DIST.mkdir(exist_ok=True)
     # Match the existing Windows download on every build platform.
     (OUTPUT / GAME).write_bytes(page.replace("\n", "\r\n").encode("utf-8"))
     with ZipFile(OUTPUT / "校园日记·静态网站部署包.zip", "w") as archive:
-        for name, text in site.items():
-            data = text.encode("utf-8")
+        for name, data in site.items():
             (DIST / name).write_bytes(data)
             entry = ZipInfo(name, (2000, 1, 1, 0, 0, 0))
             entry.create_system = 3
