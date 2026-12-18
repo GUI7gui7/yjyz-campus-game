@@ -14,7 +14,9 @@ jobs:
       - uses: actions/checkout@08c6903cd8c0fde910a37f88322edcfb5dd907a8
         with:
           persist-credentials: false
-      - name: Build standalone HTML
+      - name: Build website and standalone HTML
         run: python3 game-source/build.py
+      - name: Check bundled scripts and assets
+        run: node tests/check-build.cjs
       - name: Test campus routes
-        run: node game-source/walkcheck.cjs
+        run: node tests/walkcheck.cjs

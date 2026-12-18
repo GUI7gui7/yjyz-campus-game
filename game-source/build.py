@@ -1,8 +1,9 @@
 """Build the standalone game and static website from the same source files."""
 import base64
 import hashlib
-from pathlib import Path
+import json
 import re
+from pathlib import Path
 from zipfile import ZIP_DEFLATED, ZipFile, ZipInfo
 
 SOURCE = Path(__file__).resolve().parent
@@ -10,20 +11,26 @@ OUTPUT = SOURCE.parent / "outputs"
 DIST = SOURCE.parent / "dist"
 GAME = "阳江一中·校园日记.html"
 
-# These files share a script scope. Keep the bootstrap (main) last.
-MODULES = (
-    "people", "rooms", "reading-room", "base", "library", "architecture",
-    "buildings", "perimeter", "residences", "meal-halls", "arena", "west-courts",
-    "streets", "grounds", "torch", "sim", "ui", "volley", "exam-bank", "term",
-    "bonds", "photo-game", "festival", "course-picker", "takeout", "cosplayers",
-    "plaza", "events", "homework", "senior", "campus-music", "homeroom",
-    "lectures", "raise-hand", "listen", "bedtime", "youth", "mission-board",
-    "feed-ducks", "main",
-)
-
 
 def read(name):
     return (SOURCE / name).read_text(encoding="utf-8-sig")
+
+
+def load_modules():
+    # The route tests load the same simulation scripts without the browser UI.
+    groups = json.loads(read("modules.json"))
+    modules = groups["simulation"] + groups["client"]
+    if not modules or modules[-1] != "core/main.js":
+        raise ValueError("core/main.js must be the last script in modules.json")
+    if len(modules) != len(set(modules)):
+        raise ValueError("Duplicate script in modules.json")
+    root = SOURCE / "src"
+    files = {p.relative_to(root).as_posix() for p in root.rglob("*.js")}
+    unlisted = sorted(files.difference(modules))
+    missing = sorted(set(modules).difference(files))
+    if unlisted or missing:
+        raise ValueError(f"Check modules.json: unlisted={unlisted}, missing files={missing}")
+    return modules
 
 
 def replace_once(text, marker, value):
@@ -32,12 +39,12 @@ def replace_once(text, marker, value):
     return text.replace(marker, value)
 
 
-def build_game():
-    library = "/*\n" + read("three-license.txt") + "\n*/\n" + read("three.min.js")
-    code = "\n".join(read(name + ".js") for name in MODULES)
-    music = base64.b64encode((SOURCE / "breeze.mp3").read_bytes()).decode("ascii")
+def build_game(modules):
+    library = "/*\n" + read("vendor/three/LICENSE.txt") + "\n*/\n" + read("vendor/three/three.min.js")
+    code = "\n".join(read(Path("src") / name) for name in modules)
+    music = base64.b64encode((SOURCE / "assets/breeze.mp3").read_bytes()).decode("ascii")
     code = replace_once(code, "__CAMPUS_SONG__", "data:audio/mpeg;base64," + music)
-    page = replace_once(read("page.html"), "</style>", read("additions.css") + "\n</style>")
+    page = replace_once(read("web/page.html"), "</style>", read("web/features.css") + "\n</style>")
     page = replace_once(page, "/*LIB*/", library)
     return replace_once(page, "/*GAME*/", code)
 
@@ -58,14 +65,15 @@ if (window.isSecureContext && location.protocol !== 'file:' && 'serviceWorker' i
   },{once:true});
 }
 </script></body>""")
-    icon = read("favicon.svg")
+    icon = read("assets/favicon.svg")
     revision = hashlib.sha256((page + icon).encode()).hexdigest()[:12]
-    worker = replace_once(read("campus-offline.js"), "__REV__", revision)
+    worker = replace_once(read("web/campus-offline.js"), "__REV__", revision)
     return {"index.html": page, "campus-offline.js": worker, "favicon.svg": icon}
 
 
 def main():
-    page = build_game()
+    modules = load_modules()
+    page = build_game(modules)
     site = build_site(page)
     OUTPUT.mkdir(exist_ok=True)
     DIST.mkdir(exist_ok=True)
@@ -79,7 +87,7 @@ def main():
             entry.create_system = 3
             entry.external_attr = 0o100644 << 16
             archive.writestr(entry, data, compress_type=ZIP_DEFLATED, compresslevel=9)
-    print(f"Built {len(MODULES)} game modules into outputs/ and dist/")
+    print(f"Built {len(modules)} game modules into outputs/ and dist/")
 
 
 if __name__ == "__main__":

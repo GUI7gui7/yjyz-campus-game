@@ -1,5 +1,6 @@
-const fs=require('fs'),path=require('path'),assert=require('assert');
-const THREE={...require('./three.min.js'),WebGLRenderer:class{shadowMap={}}};
+const fs=require('node:fs'),path=require('node:path'),assert=require('node:assert');
+const {simulation}=require('../game-source/modules.json');
+const THREE={...require('../game-source/vendor/three/three.min.js'),WebGLRenderer:class{shadowMap={}}};
 const gradient={addColorStop(){}};
 function canvasElement(){
  const ctx=new Proxy({}, {get(obj,key){
@@ -15,5 +16,8 @@ const nodes=new Map();
 const document={getElementById(id){if(!nodes.has(id))nodes.set(id,canvasElement());return nodes.get(id)},createElement:canvasElement},innerHeight=864,innerWidth=1536;
 // Use the live gameplay modules and real geometry. Only the canvas, overlays
 // and GPU drawing are stubbed for this headless traversal test.
-const source=['people','rooms','reading-room','base','library','architecture','buildings','perimeter','residences','meal-halls','arena','west-courts','streets','grounds','torch','sim','walkcheck-routes'].map(f=>fs.readFileSync(path.join(__dirname,f+'.js'),'utf8')).join('\n');
+const src=path.join(__dirname,'..','game-source','src');
+const scripts=simulation.map(file=>fs.readFileSync(path.join(src,file),'utf8'));
+scripts.push(fs.readFileSync(path.join(__dirname,'walkcheck-routes.js'),'utf8'));
+const source=scripts.join('\n');
 eval(source);
