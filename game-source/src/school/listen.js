@@ -61,6 +61,7 @@ const listening=(()=>{
  function sit(){
   const b=activeB,n=roomAt(b);
   if(state||b?.kind!=='school'||!n)return;
+  if(isRecess(now()))return term.recess();
   closeMenu();resetMotion();
   const p=yearProfile(),home=isHomeRoom(b,activeF,n),ix=p.seat;
   const row=floor(ix/8),col=ix%8,dx=[-2.41,-1.32,.99,2.08,3.17][row]+.432,dz=[-2.97,-.99,.99,2.97][floor(col/2)]+(col%2?.333:-.333);

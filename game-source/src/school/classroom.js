@@ -113,6 +113,7 @@ const MORE_SUBJECTS=[
  q('志愿服务','校园志愿服务需要 3 名同学同时值岗，每班 40 分钟，连续安排 4 班。累计服务时长是多少人时？','2 人时|6 人时|8 人时',2,'3×40×4 = 480 人分钟，换算后为 8 人时。'),
  q('生涯规划','对建筑设计感兴趣，想了解这个职业的日常任务，哪种做法最直接？','只看办公楼外观|只看职业名称|访谈从业者，请对方介绍一个项目的工作流程',2,'询问真实项目的工作流程，有助于了解岗位职责、协作方式和所需技能。'),
  q('专题讲座','要在讲座结束后核对讲者引用的一项调查，笔记中最好记下什么？','调查名称、发布机构和年份|投影幕布的宽度|讲台的颜色',0,'调查名称、机构和年份能够帮助定位原始报告。'),
+ q('视频讲演课','校庆采访只有 30 秒，哪一句最适合作为开场问题？','你的一生有哪些难忘的事？|听到下课铃，你第一个想去哪里？|你很喜欢这里，对吗？',1,'时间和情境越具体，被采访者越容易讲出一件小事。问题也应留给对方自由表达的空间。'),
  q('错题整理','把一道错题抄下之后，哪项记录最有助于发现同类错误？','记录原题页码即可|标出第一处出错的步骤，并写出修正理由|只抄最后答案',1,'找到推理从哪一步出错，才能在同类题中检查相同环节。'),
  q('试卷讲评','一道 6 分题，全班 40 人共得到 180 分。全班这道题的得分率是多少？','60%|70%|75%',2,'全班满分合计 40×6 = 240 分，180÷240 = 75%。'),
  q('校本课程','为校园导览制作一张无文字底图，想让读者知道地图上的符号各指什么，应增加什么？','图例|插画边框|摄影日期',0,'图例说明颜色、线条与符号各自代表的对象。'),
@@ -213,7 +214,7 @@ const MORE_SUBJECTS=[
   const name=attend?slot.name:'课后自习';
   const evening=attend&&(/晚.*(?:自习|自修|修)|夜.*(?:自习|自修)/.test(name)||slot.a>=1080&&/自习|自修/.test(name));
   if(!session||session.slot!==slot||session.day!==day||session.year!==schoolYear){
-   session={slot,day,year:schoolYear,name,attend,evening,quick:/早读|晨读/.test(name),index:0,submitted:false,kind:'',items:[],picks:[]};
+   session={slot,day,year:schoolYear,name:attend?courseLabel(slot):name,attend,evening,quick:/早读|晨读/.test(name),index:0,submitted:false,kind:'',items:[],picks:[]};
    if(!evening){
     session.items=[question(name)];session.picks=[-1];session.kind='daily'
    }
@@ -316,4 +317,7 @@ const MORE_SUBJECTS=[
  }
  return {open,start,jump,answer,back,submit,review,finish}
 })();
-function classMenu(){if(!term.scheduled())yjClassroom.open()}
+function classMenu(){
+ if(isRecess(now()))return term.recess();
+ if(!term.scheduled())yjClassroom.open()
+}

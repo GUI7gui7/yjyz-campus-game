@@ -1,5 +1,5 @@
-// The diary is a view over chapter(). Only questGo / awardStage change the day.
-;(()=>{
+// The diary keeps the open-ended story independent of the editable day plan.
+const missionDesk=(()=>{
  const skin=`<style>
  #panel.missionOpen{width:min(920px,100%);background:#f7f7ef;border-color:#fbfff8}
  #panel.missionOpen .top{padding:15px 22px;background:#fffef9;border-color:#dfe5db}
@@ -57,21 +57,9 @@
  #missionBoard #youthLink small,#missionBoard #youthLink>b{color:#8c511c!important}
  #missionBoard #youthLink>b{white-space:nowrap}
  #missionBoard #youthLink>span{flex:1;min-width:0}
- #missionBoard .storyShortcuts{margin:14px 0 0;grid-template-columns:repeat(4,minmax(0,1fr));gap:9px}
- #missionBoard .storyShortcuts button{display:flex;flex-direction:column;justify-content:center;align-items:flex-start;gap:3px;min-width:0;padding:12px 14px;background:#fffefa;color:#214f50;border-color:var(--line)}
- #missionBoard .storyShortcuts b{display:flex;gap:7px;align-items:center}
- #missionBoard .storyShortcuts small{color:#506e6a;margin:0;max-width:100%;overflow-wrap:anywhere}
- #missionBoard .storyShortcuts button:hover{background:#ecf5ef;filter:none}
- #missionBoard .mbMore{display:flex;align-items:center;flex-wrap:wrap;gap:7px;margin-top:13px}
- #missionBoard .mbMore button{padding:9px 11px;font-size:13px}
- #missionBoard .mbMore button:not(.go){background:#e7efe8;color:#315954}
- #missionBoard .mbMore button:hover{filter:brightness(.94)}
  #missionBoard .mbPerson{display:grid;grid-template-columns:1fr 1.15fr;gap:13px;margin-top:14px}
  #missionBoard :is(.pupilCard,.classLink){margin:0;min-width:0}
  #missionBoard .pupilCard{overflow-wrap:anywhere}
- #missionBoard .mbBottom{display:flex;flex-wrap:wrap;align-items:center;gap:8px;justify-content:space-between;border-top:1px dashed #c6d5c9;padding:9px 0 0;margin-top:12px}
- #missionBoard .mbBottom button{color:#25665c;background:transparent;font-weight:650;padding:7px 3px;font-size:13px}
- #missionBoard .mbBottom button:hover{text-decoration:underline}
  #missionBoard .mbSunset{border-radius:11px;padding:12px 16px;margin-top:9px;color:#683c44;background:linear-gradient(115deg,#fff0d8,#ffdcd8 64%,#e3d8ed)}
  @media(max-width:760px),(max-height:520px){
   #overlay:has(#missionBoard){padding:max(5px,env(safe-area-inset-top)) max(9px,env(safe-area-inset-right)) max(5px,env(safe-area-inset-bottom)) max(9px,env(safe-area-inset-left))}
@@ -102,9 +90,7 @@
   #missionBoard .mbStamp svg{width:23px}
   #missionBoard .mbStamp b{font-size:12px}
   #missionBoard #youthLink{padding:8px 11px!important;border-radius:11px!important;font-size:13px;gap:7px!important}
-  #missionBoard .storyShortcuts{margin:9px 0 0;gap:6px}
-  #missionBoard .storyShortcuts button{padding:9px;font-size:13px}
-  #missionBoard .mbMore,#missionBoard .mbPerson{margin-top:9px;gap:7px}
+  #missionBoard .mbPerson{margin-top:9px;gap:7px}
   #missionBoard .classLink button,#missionBoard .pupilCard{padding:8px;font-size:13px}
  }
  @media(max-height:366px){
@@ -112,7 +98,6 @@
   #mbSteps button{min-height:29px;padding-block:2px}
  }
  @media(max-width:605px){
-  #missionBoard .storyShortcuts{grid-template-columns:1fr 1fr}
   #missionBoard .mbPerson{grid-template-columns:minmax(0,1fr)}
   #mbCard .mbActions button{padding-inline:8px;font-size:12px}
  }
@@ -176,12 +161,6 @@
   if(!active)return duration;
   return duration+'　'+(time<item.a?Math.ceil(item.a-time)+' 分钟后开始':time>=item.b?'可回到该时段':'进行中')
  };
- const shortcuts={
-  mail:'<rect x="2" y="5" width="20" height="14" rx="2"/><path d="m3 6 9 7 9-7"/>',
-  camera:'<path d="M9 4h6l1 3h4a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V9a2 2 0 0 1 2-2h4Z"/><circle cx="12" cy="13" r="4"/>'
- };
- const short=(label,iconName,text,fn)=>btn(''+
-   '<b>'+(shortcuts[iconName]?'<svg aria-hidden="true" viewBox="0 0 24 24" width="16" height="16">'+shortcuts[iconName]+'</svg>':icon(iconName,16))+label+'　›</b><small>'+esc(text)+'</small>',fn,'mbShortcut');
  function card(seq,n,i){
   const q=seq[i],active=i===n;
   if(!q){
@@ -193,7 +172,7 @@
   const status='<div class="mbLabel">'+label+' · 第 '+(i+1)+' 站'+extra+'</div>';
   const meta='<div class="mbMeta"><span>'+clock+describe(q,active)+'</span><span>'+icon('pin',16)+esc(where(q))+'</span></div>';
   const jump=q.type==='sport'?'选择运动':q.item?'按课表时间前往':'直接前往';
-  const actions=active?btn(jump,'questGo()','go'):'<button class="go" id="mbBack">'+(n===seq.length?'查看今日成果':'回到当前任务')+'</button>';
+  const actions=active?btn('步行指引','walkGuide.today()','go')+btn(jump,'questGo()'):'<button class="go" id="mbBack">'+(n===seq.length?'查看今日成果':'回到当前任务')+'</button>';
   return arch(q.item?.a??(q.type==='visit'?1080:time))+status+'<h3>'+esc(q.title)+'</h3>'+meta+'<p>'+esc(hint(q))+'</p>'+
    '<div class="mbActions">'+actions+(active&&q.place==='swan'&&q.type==='visit'?btn('喂鸭子','questFeed()'):'')+btn('查看地图',"mapMenu('"+area.id+"')")+(active&&q.type==='arrive'?btn('确认打卡','confirmVisit()'):'')+'</div>'
  }
@@ -210,21 +189,80 @@
    <div id="mbSteps" aria-label="按顺序完成，点选查看各站详情">${steps}</div>
    <div class="mbStamp">${stamp}<div><b>${complete?'今日已获得':'按顺序完成全部任务'}</b><small>日记印章 ×1　交友 +2　活力 +2</small></div></div></aside>`
  }
- function extras(){
-  const invite=currentInvite(),hw=homeworkTitle();
-  const quick=short('学期主线','book',term.title(),'term.home()')+short('自由排课','cal',daynames[day]+' · 自选科目和时间','editMenu(day)')+
-   short('同窗来信','mail',bondProgress(),'openBonds()')+short('校园摄影','camera',albumProgress(),'openAlbum()');
-  const links=btn(invite?esc(invite.name+' · '+invite.title):'同学邀请','invitations()','go')+btn('校园活动','openEvents()','go')+
-   btn('运动场','exercise()')+btn(esc(hw),'homeworkMenu()',hw.includes('老师')?'go':'btn')+btn('围栏外卖','openTakeout()')+
-   (schoolYear===3?btn('高考倒计时','seniorBoard.config()'):'')+btn('调整时间','clockMenu()')+festival.link();
-  const bottom=btn('切换年级与时间','scheduleMenu()')+btn('运动场 · 自由练习','exercise()');
-  const sunset=getItem('goldenHour',false)?'<div class="mbSunset"><b>收藏 · 那天的晚霞</b><p>放学时抬头，天空正好变成了橘子汽水的颜色。</p></div>':'';
-  return '<div class="storyShortcuts">'+quick+'</div><div class="mbMore">'+links+'</div><div class="mbPerson">'+idCard()+classLink()+'</div>'+sunset+'<div class="mbBottom">'+bottom+'</div>'
+ const glyphs={
+  heart:'<path d="M12 21S2 15 2 8a5.5 5.5 0 0 1 10-3 5.5 5.5 0 0 1 10 3c0 7-10 13-10 13Z"/>',
+  bowl:'<path d="M2 11h20q-2 9-10 9T2 11M8 21h8M7 8q3-1 1-5M13 8l5-6m-2 6 6-4"/>',
+  star:'<path d="m12 2 3 6.5 7 1-5 5 1 7-6-3.5-6 3.5 1-7-5-5 7-1z"/>',
+  team:'<circle cx="9" cy="7" r="4"/><path d="M2 21v-2a7 5 0 0 1 14 0v2m0-18a4 4 0 0 1 0 8m2 4q4 0 4 6"/>',
+  ball:'<circle cx="12" cy="12" r="10"/><path d="M5 5l14 14M19 5 5 19M2 11q11 0 11 11M11 2q0 11 11 11"/>',
+  lens:'<path d="M3 6h5l1-3h6l1 3h5v14H3Z"/><circle cx="12" cy="13" r="4"/>',
+  grid:'<path d="M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z"/>',
+  chat:'<path d="M4 3h16a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2H9l-6 4v-4a2 2 0 0 1-1-2V5a2 2 0 0 1 2-2ZM7 8h10M7 13h7"/>'
+ };
+ function drawIcon(k,size=21){
+  return glyphs[k]?'<svg aria-hidden="true" viewBox="0 0 24 24" width="'+size+'" height="'+size+'" stroke-linecap="round" stroke-linejoin="round">'+glyphs[k]+'</svg>':icon(k,size)
  }
- journal=function journal(){
+ function tile(k,title,desc,action,alert=false){
+  return btn('<i>'+drawIcon(k)+'</i><span><b>'+esc(title)+(alert?'<em>新</em>':'')+'</b><small>'+esc(desc)+'</small></span><strong>›</strong>',action,'diaryEntry '+k)
+ }
+ function messages(){
+  const a=mealInvites.summary(),b=heartStory.summary();
+  return tile('bowl',a.title,a.detail,'mealInvites.open()',a.alert)+tile('heart',b.title,b.detail,'heartStory.open()',b.alert)
+ }
+ function mainPage(){
+  const q=chapterPath.info(),done=chapterPath.finished(),n=q.count,goal=done?'接着去备考':'继续主线';
+  const tracker=chapterPath.places.map((title,i)=>'<span class="'+(chapterPath.has(i)?'takeDone':i===q.i?'takeActive':'')+'"><i>'+(chapterPath.has(i)?'✓':i+1)+'</i>'+title+'</span>').join('');
+  const hero='<article id="mbCard" class="storyPoster">'+arch(q.i<2?time:q.i<5?1030:1190)+
+   '<div class="mbLabel">校庆特辑　/　放学以后</div><h3>'+q.title+'</h3><p><b>'+q.who+'</b>　'+q.line+'</p>'+
+   '<div class="mbActions">'+walkGuide.actions(q)+(done?btn(goal,'term.home()'):'')+'</div></article>';
+  const footer='<button class="tapeTrail" onclick="chapterPath.scrapbook()"><b>采声记录　'+n+' / 6</b><small>查看回忆 ›</small><div>'+tracker+'</div></button>';
+  return '<div class="mbGrid storyGrid"><div class="mbLead">'+hero+footer+'</div><div class="deskStack">'+messages()+
+   tile('star','校园活动','校庆 · 运动会 · 义卖 · 动漫社',"journal('fair')")+
+   tile('book',term.preview().title,term.preview().detail,'term.home()',term.preview().urgent)+'</div></div>'
+ }
+ function friends(){
+  const invite=currentInvite();
+  return '<div class="deskTiles">'+tile('team','好兄弟 · 大哥',bestFriend.location(),'bestFriend.find()')+
+   tile('moon','宿舍日常','拼外卖 · 洗衣 · 唱歌 · 夜谈','dormLife.open()')+
+   tile('bowl','选饭搭子','和兄弟或闺蜜并肩去吃饭','mealInvites.choose()')+
+   (bestFriend.waiting()?tile('ball','大哥的约球','西区篮球场 · 完成五球投篮',"walkGuide.brother('hoops')"):'')+messages()+
+   tile('team',invite?invite.name+' · '+invite.title:'同学的邀请','约球、自习、散步和午休','invitations()')+
+   tile('chat','围栏边的外卖','去见室友，听听他的计划','openTakeout()')+
+   tile('chat','找人聊聊','聊近况，听同学讲课间趣事','friendBoard.contacts()')+
+   (lessonStatus().rest?tile('cal',lessonStatus().title,lessonStatus().detail,'term.recess()'):'')+
+   '</div><div class="afterTiles">'+encounters.link()+youth.link()+'</div>'
+ }
+ function activities(){
+  const stamps=schoolFair.stamps(),count=stamps.filter(Boolean).length;
+  return '<div class="deskTop"><b>活动护照　'+count+' / 4</b><span>随时参加，完成挑战收集徽章</span></div><div class="deskTiles">'+
+   [['star','校庆日','点亮舞台','舞台之光'],['ball','运动会','短跑 · 投篮 · 游泳','全能接力'],['heart','爱心义卖','挑一件手作','爱心摊主'],['lens','动漫社','换装与合影','定格青春']].map(([k,title,desc,badge],i)=>
+    tile(k,title,stamps[i]?'✓ '+badge:desc,'schoolFair.enter('+i+')')).join('')+
+   tile('pin','天鹅池喂鸭','瞄准水面，投喂五只小鸭','duckPond.start()')+tile('lens','校园摄影',albumProgress(),'openAlbum()')+
+   '</div><div class="castChoice">'+btn('自由运动','exercise()')+btn('知识翻牌','term.pairs()')+(festival.link()||btn('校庆谢幕后看烟花',"journal('story')"))+'</div>'
+ }
+ function tools(){
+  const list=[
+   ['map','校园地图','标记地点 · 航拍','mapMenu()'],['cal','我的课表','查看课表 · 切换年级','scheduleMenu()'],
+   ['gear','游戏设置','灵敏度 · 帧率 · 音乐','settings()'],['book','自由排课','编辑科目和上课时间','editMenu(day)'],
+   ['sun','调整时间','选择日期和时段','clockMenu()'],['team','我的班级','班名 · 座位 · 教室','homeroom.open()'],
+   ['pin','当前位置',manual?manual.name:now().name,'taskMenu()'],['moon','回宿舍','睡到第二天','bedtime.open()'],
+   ['book',homeworkTitle(),'交作业和订正','homeworkMenu()'],['star','高考倒计时','调整日期 · 查看大屏','seniorBoard.config()'],
+   ['bowl','食堂点餐','吃饭 · 校园卡充值',"go('food',1,2);meal()"],['heart','角色与老师','昵称 · 外观 · 视角','characterMenu()']
+  ];
+  return campusSave.card()+'<div class="deskTiles toolGrid">'+list.map(a=>tile(...a)).join('')+'</div><div class="castChoice">'+btn('回教室听课','homeroom.enter(true)')+btn('下一时段','nextSlot()')+btn('回到起点',"go('walk')")+'</div>'
+ }
+ function open(tab='story'){
+  campusSave.write();
   const {seq,n}=chapter(),sub=formName(yearProfile(),true)+'　·　'+daynames[day]+' '+fmt(time)+'　·　'+(edited?'自定课表':'示例课表');
-  modal('journal','校园日记',sub,skin+'<div id="missionBoard"><div class="mbGrid"><div class="mbLead"><article aria-live="polite" id="mbCard"></article>'+youth.link()+'</div>'+agenda(seq,n)+'</div>'+extras()+'</div>',false);
+  const tabs=[['story','主线','star'],['day','今日','cal'],['friends','同学','team'],['fair','活动','ball'],['tools','全部','grid']];
+  const nav=tabs.map(([id,name,k])=>'<button data-desk="'+id+'" aria-pressed="'+(id===tab)+'">'+drawIcon(k,17)+name+'</button>').join('');
+  const sunset=getItem('goldenHour',false)?'<div class="mbSunset"><b>收藏 · 那天的晚霞</b><p>放学时抬头，天空正好变成了橘子汽水的颜色。</p></div>':'';
+  const today=()=>'<div class="mbGrid"><div class="mbLead"><article aria-live="polite" id="mbCard"></article><div class="castChoice">'+btn('周课表','scheduleMenu()')+btn('自由排课','editMenu(day)')+btn('调整时间','clockMenu()')+'</div></div>'+agenda(seq,n)+'</div><div class="mbPerson">'+idCard()+classLink()+'</div>'+sunset;
+  const body=({story:mainPage,day:today,friends,tools,fair:activities})[tab]();
+  modal('journal','校园手帐',sub,skin+'<div id="missionBoard"><nav class="deskTabs">'+nav+'</nav>'+body+'</div>',false);
   $('panel').classList.add('missionOpen');
+  for(const b of document.querySelectorAll('[data-desk]'))b.onclick=()=>open(b.dataset.desk);
+  if(tab!=='day')return;
   const list=$('mbSteps'),steps=[...list.children];
   function display(i){
    $('mbCard').innerHTML=card(seq,n,i);
@@ -237,13 +275,14 @@
   }
   steps.forEach((button,i)=>button.onclick=()=>display(i));
   display(n)
- };
- $('journalBtn').onclick=journal;
+ }
+ $('journalBtn').onclick=()=>open();
  const activityPanel=taskMenu;
  taskMenu=function taskMenu(){
   activityPanel();
-  if(menu==='task')$('content').insertAdjacentHTML('beforeend',btn('查看今日任务','journal()'))
+  if(menu==='task')$('content').insertAdjacentHTML('beforeend',btn('查看今日任务',"journal('day')"))
  };
- $('task').onclick=taskMenu
+ return {open}
 })();
+function journal(tab){missionDesk.open(tab)}
 

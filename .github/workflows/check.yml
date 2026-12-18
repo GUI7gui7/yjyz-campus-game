@@ -18,5 +18,15 @@ jobs:
         run: python3 game-source/build.py
       - name: Check bundled scripts and assets
         run: node tests/check-build.cjs
+      - name: Check invitations and story progression
+        run: |
+          node tests/invites.cjs
+          node tests/letters.cjs
+          node tests/friends.cjs
+          node tests/roommates.cjs
+          node tests/encounter.cjs
+          node tests/checkpoint.cjs
+          node tests/term.cjs
+          node tests/broadcast.cjs
       - name: Test campus routes
         run: node tests/walkcheck.cjs

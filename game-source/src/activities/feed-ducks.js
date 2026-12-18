@@ -244,6 +244,7 @@ const duckPond=(()=>{
   const best=max(s.best,s.score),health=s.n===5?2:s.n>=3?1:0;
   putItem('duck-best',best);
   const diary=s.n===birds.length?awardStage('visit','ducks'):'';
+  if(s.n>0)chapterPath.note('ducks');
   advance(5,false);progress.health+=health;save();
   const title=s.score===100?'全都按顺序吃到了！':s.n===5?'五只鸭子都吃饱了':s.n?'下次也要来呀':'再靠近一点试试';
   $('dpEnd').innerHTML='<article><div>天鹅池　·　投食记录</div><h2>'+title+'</h2><p>喂到 '+s.n+' 只　·　'+s.score+' 分　·　最高 '+best+' 分<br>度过 5 分钟'+(health?'　活力 +'+health:'')+(diary?'<br>'+esc(diary):'')+'</p><button id="dpBack">回到岸边</button>　<button id="dpAgain">再玩一次</button></article>';

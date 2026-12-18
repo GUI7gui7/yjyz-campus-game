@@ -1,5 +1,5 @@
 // Original low-poly students. Coordinates in metres, facing +Z.
-var makeStudent = (() => {
+var {makeStudent,makeBrother} = (() => {
   const material = new THREE.MeshLambertMaterial({vertexColors:true});
   const library=new Map();
   const tau=Math.PI*2, sin=Math.sin, cos=Math.cos;
@@ -39,7 +39,15 @@ var makeStudent = (() => {
         index.push(id,id+1,id+2,id,id+2,id+3);
       }
     }
-    draw(profile,oval,box);
+    // A horizontal profile runs from left to right. Each ring is [x,y,z,ry,rz,tint].
+    function across(t,rows,n=10){
+      const start=vertices.length;
+      profile(t,rows.map(([x,y,z,h,d,c])=>[x,h,d,-y,z,c]),n);
+      for(let i=start;i<vertices.length;i+=3){
+        const x=vertices[i+1];vertices[i+1]=-vertices[i];vertices[i]=x
+      }
+    }
+    draw(profile,oval,box,across);
     const geo=new THREE.BufferGeometry();
     geo.setAttribute('position',new THREE.Float32BufferAttribute(vertices,3));
     geo.setAttribute('color',new THREE.Float32BufferAttribute(rgb,3));
@@ -146,7 +154,138 @@ var makeStudent = (() => {
     });
     return {torso,head,sleeve,arm,thigh,shin,girl};
   }
-  return function makeStudent(seed=0,seated=false,staff=null){
+  // The senior has one fixed stance. Merge the folded arms and backpack into
+  // the shirt mesh. The legs articulate separately when he joins an outing.
+  function senior(){
+    const skin=0xe7ab81,light=0xefbb94,shade=0xc1815d,hair=0x25252a,
+      frame=0x24242b,shirt=0xf8f7f2,fold=0xd9d8d4,pack=0x25272b,edge=0x42464c,denim=0x30384a;
+    const body=shape((p,o,b,across)=>{
+      p(denim,[[-.06,.159,.097],[.026,.161,.099],[.048,.157,.096]],16);
+      p(skin,[[.459,.082,.075],[.525,.073,.071,0,0,shade],[.618,.069,.066]],16);
+      p(shirt,[[.006,.192,.123,0,0,fold],[.019,.193,.124],[.025,.19,.121],
+        [.082,.176,.113,-.004],[.104,.185,.114],[.118,.18,.113,-.005,0,0xe8e6e2],
+        [.19,.179,.119],[.32,.203,.131],[.401,.226,.137],[.463,.234,.123],
+        [.49,.21,.115],[.51,.131,.092],[.516,.094,.083]],20);
+      p(fold,[[.502,.111,.099],[.508,.108,.097,0,0,shirt],[.521,.084,.082],[.52,.077,.076,0,0,fold]],18);
+      // Structured pack with two zip compartments, side pockets and padded straps.
+      p(pack,[[.017,.121,.064,0,-.176],[.044,.17,.093,0,-.18],[.328,.167,.1,0,-.18],
+        [.425,.156,.083,0,-.173],[.476,.11,.055,0,-.161]],16);
+      p(0x32353c,[[.051,.09,.027,0,-.26],[.07,.137,.045,0,-.259],[.224,.134,.047,0,-.259],
+        [.242,.123,.041,0,-.259,edge],[.253,.106,.029,0,-.259]],14);
+      b(edge,0,.205,-.306,.168,.007,.008);
+      b(0xb6b9b5,-.075,.193,-.31,.009,.023,.005,-.2);
+      b(edge,0,.482,-.17,.107,.019,.021);
+      for(const s of [-1,1]){
+        p(edge,[[.059,.029,.05,s*.158,-.181],[.176,.034,.058,s*.158,-.181],
+          [.184,.036,.06,s*.158,-.181,pack]],10);
+        p(pack,[[.093,.014,.014,s*.176,-.133],[.187,.02,.021,s*.182,.011],
+          [.345,.023,.016,s*.159,.098],[.46,.026,.016,s*.151,.105],[.502,.027,.022,s*.143,.062],
+          [.517,.025,.031,s*.133,.008]],10);
+        p(pack,[[.324,.026,.031,s*.14,-.158],[.462,.026,.034,s*.139,-.103],
+          [.505,.027,.035,s*.133,-.053],[.517,.025,.031,s*.133,-.007]],10);
+        b(edge,s*.154,.394,.113,.047,.021,.009,-s*.08);
+        b(0x717478,s*.154,.399,.118,.038,.004,.003,-s*.08);
+        // Sleeves sit over the upper arms. Elbows move forward and meet the forearms.
+        p(skin,[[.151,.032,.034,s*.216,.125,shade],[.169,.062,.066,s*.231,.124],
+          [.202,.076,.074,s*.238,.108],[.253,.082,.083,s*.242,.076,light],
+          [.301,.082,.083,s*.242,.046],[.341,.074,.08,s*.239,.032,shade],[.401,.07,.067,s*.222,.005]],14);
+        p(shirt,[[.316,.088,.098,s*.24,.035,fold],[.326,.092,.098,s*.239,.033],
+          [.335,.091,.097,s*.237,.029],[.34,.088,.093,s*.236,.027,fold],
+          [.365,.093,.097,s*.23,.022],[.432,.09,.094,s*.217,.011],
+          [.471,.076,.078,s*.202,.008],[.503,.048,.049,s*.17,0]],14);
+      }
+      // The lower arm tucks under the opposite biceps. The other crosses in front.
+      across(skin,[[-.217,.288,.071,.023,.021,shade],[-.191,.273,.105,.031,.03,shade],[-.164,.263,.149,.034,.031],
+        [-.107,.248,.173,.04,.039],[.011,.216,.18,.047,.048],[.122,.2,.181,.058,.056],
+        [.201,.199,.155,.055,.063],[.254,.201,.12,.044,.047],[.279,.21,.11,.023,.029]],14);
+      across(skin,[[-.277,.21,.116,.03,.028,shade],[-.242,.208,.144,.052,.056],
+        [-.176,.218,.214,.059,.062],[-.104,.234,.243,.059,.059,light],
+        [.018,.272,.247,.05,.05],[.091,.296,.217,.04,.043],[.125,.306,.199,.038,.037],
+        [.153,.31,.156,.04,.04,light],[.182,.307,.105,.032,.03],[.209,.303,.065,.023,.021,shade]],16);
+      for(let i=0;i<4;i++)o(skin,.165,.282+i*.016,.146,.024,.011,.022,8);
+      o(light,.125,.333,.178,.032,.014,.021,10);
+    });
+    const head=shape((p,o,b,across)=>{
+      p(skin,[[-.122,.038,.045,0,.045,shade],[-.112,.061,.066,0,.034],
+        [-.081,.087,.09,0,.023],[-.037,.104,.106,0,.012,light],[.027,.105,.109,0,.008],
+        [.078,.099,.096,0,.005],[.116,.071,.068]],20);
+      p(hair,[[-.075,.077,.067,0,-.049],[-.03,.104,.084,0,-.041],
+        [.05,.112,.119,0,-.009],[.097,.101,.113,0,-.008],[.128,.071,.081],[.139,.038,.043]],18);
+      for(let i=-4;i<=4;i++){
+        const x=i*.021,k=i*i/16;
+        p(i%2?0x323035:hair,[[.078-.041*k,.009,.01,x,.099-.04*k],
+          [.097-.023*k,.018,.02,x,.09-.035*k],[.126-.019*k,.017,.019,x-.006,.055-.024*k],
+          [.138-.025*k,.009,.01,x-.012,.021]],8);
+      }
+      for(const s of [-1,1]){
+        o(skin,s*.103,-.021,0,.017,.033,.019,10);
+        o(shade,s*.11,-.02,.014,.008,.017,.005,8);
+        p(hair,[[-.017,.006,.009,s*.103,.028],[.041,.012,.029,s*.099,.036],[.075,.011,.025,s*.09,.044]],8);
+        o(0xfff1de,s*.042,-.012,.108,.019,.009,.005,12);
+        o(0x372b29,s*.041,-.011,.112,.009,.01,.004,10);
+        o(0xfffdfa,s*.038,-.007,.116,.003,.003,.001,6);
+        const brow=[[.019,.019,.114,.003,.002],[.048,.021,.104,.004,.005],[.061,.02,.096,.004,.005],[.076,.015,.08,.001,.002]];
+        across(hair,s>0?brow:brow.reverse().map(([x,...r])=>[-x,...r]),8);
+        // Slender black rims with angled lower corners and arms wrapping to the ears.
+        const x=s*.044;
+        b(frame,x,.009,.124,.072,.005,.006);
+        b(frame,x,-.034,.124,.056,.0035,.005);
+        for(const side of [-1,1]){
+          b(frame,x+side*.034,-.009,.124,.004,.037,.005);
+          b(frame,x+side*.031,-.03,.124,.004,.013,.005,-side*.73);
+        }
+        b(frame,s*.092,.003,.123,.025,.005,.006);
+        b(frame,s*.104,.003,.058,.005,.006,.133);
+      }
+      b(frame,0,.002,.124,.021,.004,.005);
+      p(skin,[[-.056,.011,.007,0,.117,shade],[-.049,.014,.012,0,.118],
+        [-.041,.011,.012,0,.119,light],[-.009,.007,.005,0,.113]],10);
+      across(0x934d41,[[-.025,-.074,.109,.001,.002],[0,-.075,.115,.003,.002],[.025,-.074,.109,.001,.002]],8);
+      o(0xda896c,0,-.08,.113,.015,.003,.002,8);
+    });
+    const thigh=shape(p=>p(denim,[[-.455,.078,.085],[-.403,.086,.092,0,.008],
+      [-.36,.082,.087],[-.113,.096,.108],[-.012,.088,.097],[.015,.079,.082]],12));
+    const shin=shape((p,o,b)=>{
+      p(denim,[[-.409,.076,.08],[-.389,.077,.08],[-.354,.069,.072],
+        [-.333,.076,.073],[-.114,.08,.083],[.016,.081,.09]],12);
+      p(fold,[[-.47,.07,.131,0,.047],[-.446,.073,.137,0,.047]],12);
+      p(shirt,[[-.446,.073,.136,0,.047],[-.421,.071,.133,0,.047],
+        [-.392,.066,.092,0,.019],[-.371,.063,.072,0,0]],12);
+      for(let i=0;i<3;i++)b(0x999fa5,0,-.396-.008*i,.106+i*.019,.063,.006,.008);
+    });
+    return {body,head,thigh,shin}
+  }
+  function makeBrother(){
+    if(!library.has('senior'))library.set('senior',senior());
+    const model=library.get('senior'),root=new THREE.Group();
+    const hips=new THREE.Group(),top=new THREE.Mesh(model.body,material),head=new THREE.Mesh(model.head,material);
+    root.add(hips);hips.add(top);top.add(head);head.position.set(0,.676,.009);
+    const limbs=[-1,1].map(s=>{
+      const leg=new THREE.Mesh(model.thigh,material),shin=new THREE.Mesh(model.shin,material);
+      hips.add(leg);leg.add(shin);leg.position.x=s*.098;shin.position.y=-.416;
+      return {leg,shin,s}
+    });
+    root.traverse(m=>{if(m.isMesh)m.castShadow=m.receiveShadow=true});
+    const h=1.061;
+    if(typeof METRE!=='undefined')root.scale.set(h/METRE,h/HEIGHT_UNIT,h/METRE);
+    else root.scale.setScalar(h);
+    root.userData.pose=function(phase=0,amount=0,time=0){
+      const breath=sin(time*1.65),swing=sin(phase)*amount;
+      hips.position.y=0;
+      for(const {leg,shin,s} of limbs){
+        leg.rotation.x=-s*.423*swing-.054*amount;
+        shin.rotation.x=amount*(.09+.58*Math.max(0,s*cos(phase))**2);
+        const pitch=leg.rotation.x+shin.rotation.x;
+        hips.position.y=Math.max(hips.position.y,.416*cos(leg.rotation.x)+.47*cos(pitch)+(pitch>0?.178:-.084)*sin(pitch))
+      }
+      top.scale.y=1+.005*breath;top.rotation.x=.008+.006*breath+.036*amount;
+      top.rotation.y=.014*sin(time*.71)+.113*swing;
+      head.rotation.y=.084*sin(time*.81)*cos(time*.41);
+      head.rotation.x=.012+.024*sin(time*.93)
+    };
+    root.userData.pose();return root
+  }
+  function makeStudent(seed=0,seated=false,staff=null){
     seed=Math.abs(Math.floor(seed));
     const key=staff?[seed,staff.tint,staff.glasses].join('/'):seed%32+(seated?32:0);
     if(!library.has(key))library.set(key,design(staff?seed:key,seated,staff));
@@ -212,6 +351,7 @@ var makeStudent = (() => {
       head.rotation.x+=.059*cos(t*2.53);
     };
     root.userData.pose();return root;
-  };
+  }
+  return {makeStudent,makeBrother};
 })();
 

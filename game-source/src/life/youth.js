@@ -26,8 +26,9 @@ const youth=(()=>{
  const graduated=()=>book.graduate===true||getItem('specialEvents2',{})?.paper===true;
  const snapshot=()=>classPostcards.snapshot(),couple=()=>snapshot().states.indexOf('dating');
  const together=()=>book.who>=0&&couple()===book.who;
- const canDate=()=>couple()<0&&snapshot().states[book.who]==='meet';
- const relation=()=>together()?'相互喜欢':book.log[6]?.pick===2&&canDate()?'留一点时间':'同窗好友';
+ const waiting=()=>snapshot().waiting[book.who];
+ const canDate=()=>couple()<0&&snapshot().states[book.who]==='meet'&&!waiting();
+ const relation=()=>together()?'相互喜欢':waiting()||book.log[6]?.pick===2&&canDate()?'留一点时间':'同窗好友';
  const ready=()=>!!book.pending||pages[step()]?.[1]==='letter'||step()===5&&term.part()>0;
  let stored=true,generation=0;
  if(book.pending?.index!==step())book.pending=null;
@@ -72,55 +73,123 @@ const youth=(()=>{
    case 'visit':setCampusTime(day,1065);go('swan');toast('看一次天鹅喷泉，再回日记找你的同伴。');break
   }
  }
- // Rebuild only the current scene. Previous pages retain the exact replies,
- // including the relationship as it stood when the player made the choice.
+ // Store a plain transcript with the same shape as older diary pages.
+ const transcript=lines=>lines.map(([speaker,line])=>speaker==='旁白'?line:speaker+'　“'+line+'”').join('\n');
+ const stageActor=i=>i===6?person()[0]:'阿杰';
  function sceneFor(i){
   const [name,,,,table,token,line]=person(),first=book.log[0]?.pick===0,windowSeat=book.log[1]?.pick===0;
   const place=windowSeat?'靠窗那桌':'风扇底下那桌',play=book.log[2]?.pick===0,early=book.log[3]?.pick===0;
   const current=book.pending||{},course=current.course||'这节课';
   const partner=together(),me=String(character.name||'我').slice(0,12);
-  const story=(text,...choices)=>({text,choices});
-  const say=(text,reply,effect)=>[text,reply,effect];
-  if(i===0)return story('交完'+course+'的练习，你翻开草稿纸。等号旁一只歪歪的鸭子，脚底写着“救命”。\n阿杰把椅子往前挪了一寸。“我举过手了，老师又讲了一遍。现在它有两条腿了。”\n'+name+'在前排扭过头，把笔推了过来。',
-   say('我画图，你来补最后一步。','阿杰终于把那条辅助线画对了。鸭子也没舍得擦。他把那半张纸夹进了书里。'),
-   say('你先讲，我听听卡在哪。','讲到第三句，阿杰自己停下来。“哎？我把条件读反了。”'+name+'把笔收回去。“这笔白借了。”'));
-  if(i===1)return story('三份饭端上桌。阿杰给每个人分了一双筷子，然后发现自己手里还有三双。\n'+name+'笑得差点把汤洒了。“'+table+'”\n饭堂里有人喊着拼桌。阿杰问：“说个老地方吧。下回找不到人，就在那儿等。”',
-   say('靠窗那桌。能看见球场。','我们把桌号记在草稿纸背面。后来坐得多了，连哪一块玻璃看球最清楚都知道。'),
-   say('风扇底下。面凉得快。','阿杰伸手按住飞起来的纸巾。“行。这里吃面得用一只手护住配菜。”'));
+  const tell=text=>['旁白',text];
+  const jie=(text,mood='normal')=>['阿杰',text,mood];
+  const peer=(text,mood='normal')=>[name,text,mood];
+  const story=(lines,...choices)=>({lines,choices});
+  const say=(text,reply,effect)=>({text,reply,effect});
+  if(i===0)return story([
+   tell('交完'+course+'的练习，你翻开草稿纸。等号旁一只歪歪的鸭子，脚底写着“救命”。'),
+   tell('阿杰把椅子往前挪了一寸。'),
+   jie('我举过手了，老师又讲了一遍。现在它有两条腿了。','smile'),
+   tell(name+'在前排扭过头，把笔推了过来。')
+  ],say('我画图，你来补最后一步。',[
+   tell('阿杰终于把那条辅助线画对了。鸭子也没舍得擦。他把那半张纸夹进了书里。')
+  ]),say('你先讲，我听听卡在哪。',[
+   tell('讲到第三句，阿杰自己停下来。'),jie('哎？我把条件读反了。','blush'),
+   tell(name+'把笔收回去。'),peer('这笔白借了。','smile')
+  ]));
+  if(i===1)return story([
+   tell('三份饭端上桌。阿杰给每个人分了一双筷子，然后发现自己手里还有三双。'),
+   tell(name+'笑得差点把汤洒了。'),peer(table,'smile'),
+   tell('饭堂里有人喊着拼桌。'),jie('说个老地方吧。下回找不到人，就在那儿等。')
+  ],say('靠窗那桌。能看见球场。',[
+   tell('我们把桌号记在草稿纸背面。后来坐得多了，连哪一块玻璃看球最清楚都知道。')
+  ]),say('风扇底下。面凉得快。',[
+   tell('阿杰伸手按住飞起来的纸巾。'),jie('行。这里吃面得用一只手护住配菜。','smile')
+  ]));
   if(i===2){
-   const v=current.source!=='basket',record=current.score?'你刚才的成绩写在纸角，'+current.score+'。':'';
-   return story(record+'轮到阿杰了。他说最后一球包在他身上。球'+(v?'擦过他的手腕，飞出边线。':'在篮筐上绕了两圈，出来了。')+'\n旁边有人叹了口气。阿杰也跟着笑，低头把鞋带解了又系。\n'+name+'按住录像键，朝你摇摇头。你知道阿杰有点难过。',
-    say('喊他回来，再陪他练两分钟。','天快黑时才收球。阿杰没再说自己练了多久，只问你：“明天，还来吧？”'),
-    say('一起捡球。路上，听他把话说完。','走过半个球场，他才说：“我怕他们下次不叫我了。”你把球塞回他手里。“明天我叫你。”'))
+   const record=current.score?'你刚才的成绩写在纸角，'+current.score+'。':'';
+   return story([
+    tell(record+'轮到阿杰了。'),jie('最后一球，包在我身上！','smile'),
+    tell(current.source==='basket'?'球在篮筐上绕了两圈，出来了。':'球擦过他的手腕，飞出边线。'),
+    tell('旁边有人叹了口气。阿杰也跟着笑，低头把鞋带解了又系。'),
+    tell(name+'按住录像键，朝你摇摇头。你知道阿杰有点难过。')
+   ],say('阿杰，回来！我再陪你练两分钟。',[
+    tell('天快黑时才收球。阿杰没再说自己练了多久，只问了你一句。'),jie('明天，还来吧？')
+   ]),say('一起去捡球吧。刚才想说什么？',[
+    tell('走过半个球场，他才开口。'),jie('我怕他们下次不叫我了。'),
+    tell('你把球塞回他手里。'),['我','明天我叫你。','smile']
+   ]))
   }
-  if(i===3)return story('第二天，天刚亮。有人在门口敲了三下。\n阿杰顶着一头乱发：“'+me+'，起床。昨天说好两分钟，'+(play?'你足足陪我练了四十分钟。':'你却陪我绕了三圈。')+'”\n他把热豆浆递过来，另一只手里攥着那张画了鸭子的草稿纸。',
-   say('走，早读前把那道题讲完。','阿杰举起豆浆：“先把这口喝完。早读读到一半肚子叫，丢人。”'),
-   say('去老地方吃早餐，边吃边说。','到'+place+'时，'+name+'已经把书包往里挪了两个位置。豆浆还是热的。'));
-  if(i===4)return story((early?'早读前说好的两分钟，拖到了下课。':'早餐后的那张纸，一直摊在你桌角。')+'\n这回卡住的是你。'+course+'练习一收，阿杰立刻拿出笔：“'+(first?'我画图，你补最后一步。':'你先讲，我听听卡在哪。')+'”\n连语气都跟上回一模一样。你没忍住笑了。',
-   say('把我做错的那一步圈出来。','他没圈答案，只圈了题干里的“至少”。你捂住脸。'+name+'在旁边写：“鸭子有伴了。”'),
-   say('换个数，咱俩各做一遍。','两人都算错了，答案还不一样。第三遍终于对上。你们把三页草稿都留下了。'));
-  if(i===5)return story('卷子发下来，阿杰果然把印着分数的那一面翻了过去。\n“'+(book.log[4]?.pick?'这次我多验算了一遍。':'这次我把“至少”画了三个圈。')+'”\n'+name+'在最后一排等你，一直等到值日生把黑板擦干净。“有空吗？今天想早点去湖边。”',
-   say('先和阿杰约好，明早一起订正。','“放心去吧。错题不会长脚跑的。”阿杰说完又看了眼草稿纸。“鸭子除外。”'),
-   say('我们三个先把最难的那题弄明白。','弄明白的时候，窗外已经是一片橙红。阿杰把三支笔一收。“下课。现在，出发。”'));
+  if(i===3)return story([
+   tell('第二天，天刚亮。有人在门口敲了三下。门一开，阿杰顶着一头乱发。'),
+   jie(me+'，起床。昨天说好两分钟，'+(play?'你足足陪我练了四十分钟。':'你却陪我绕了三圈。'),'smile'),
+   tell('他把热豆浆递过来，另一只手里攥着那张画了鸭子的草稿纸。')
+  ],say('走，早读前把那道题讲完。',[
+   tell('阿杰举起豆浆。'),jie('先把这口喝完。早读读到一半肚子叫，丢人。','blush')
+  ]),say('去老地方吃早餐，边吃边说。',[
+   tell('到'+place+'时，'+name+'已经把书包往里挪了两个位置。豆浆还是热的。')
+  ]));
+  if(i===4)return story([
+   tell(early?'早读前说好的两分钟，拖到了下课。':'早餐后的那张纸，一直摊在你桌角。'),
+   tell('这回卡住的是你。'+course+'练习一收，阿杰立刻拿出笔。'),
+   jie(first?'我画图，你补最后一步。':'你先讲，我听听卡在哪。','smile'),
+   tell('连语气都跟上回一模一样。你没忍住笑了。')
+  ],say('把我做错的那一步圈出来。',[
+   tell('他没圈答案，只圈了题干里的“至少”。你捂住脸。'+name+'在旁边写了一句。'),peer('鸭子有伴了。','smile')
+  ]),say('换个数，咱俩各做一遍。',[
+   tell('两人都算错了，答案还不一样。第三遍终于对上。你们把三页草稿都留下了。')
+  ]));
+  if(i===5)return story([
+   tell('卷子发下来，阿杰果然把印着分数的那一面翻了过去。'),
+   jie(book.log[4]?.pick?'这次我多验算了一遍。':'这次我把“至少”画了三个圈。','smile'),
+   tell(name+'在最后一排等你，一直等到值日生把黑板擦干净。'),peer('有空吗？今天想早点去湖边。')
+  ],say('阿杰，明早一起订正吧。',[
+   jie('放心去吧。错题不会长脚跑的。'),tell('阿杰说完又看了眼草稿纸。'),jie('鸭子除外。','smile')
+  ]),say('我们三个先把最难的那题弄明白。',[
+   tell('弄明白的时候，窗外已经是一片橙红。阿杰把三支笔一收。'),jie('下课。现在，出发。','smile')
+  ]));
   if(i===6){
-   const intro='喷泉的声音盖过了下课铃。'+name+'从书包里拿出'+token+'\n';
-   if(partner)return story(intro+'“'+line+'”\n你们早就说过互相喜欢。今天想把一句很小的约定也记下来。',
-    say('明天早点见。我把早餐带给你。','“那我带两杯豆浆。等一下，三杯。阿杰会闻着味过来。”'),
-    say('考试忙的时候，想安静就直接说。','“好。要是想我陪你坐会儿，也可以直接说。”你们在长椅上又坐了两分钟。'));
-   if(!canDate())return story(intro+'“还记得第一次一起吃饭吗？说好了帮忙，最后光顾着笑了。”\n我们隔着水面，看见阿杰在球场上朝这边挥手。',
-    say('这份纪念我收好。谢谢你，老朋友。','“那下次轮到你了。我要一张画得像样点的鸭子。”'),
-    say('喊阿杰过来，一起拍张照。','他一路跑过来，最后还是慢了一拍。照片里有两张笑脸，和半颗脑袋。'));
-   return story(intro+'“'+line+'”\n“还有句话，想趁阿杰回来之前说完。我喜欢你。你想和我一起试试吗？”',
-    say('我也喜欢你。我们慢慢来。','“明天，早读前在楼下等你。”走出好远，你们才发现一直往同一个方向绕圈。','date'),
-    say('我更想和你做朋友。','“好。谢谢你告诉我。”两人把纪念物收好，朝球场那边喊：“阿杰，回来啦！”','friend'),
-    say('我想再想想，今天先一起走回去。','“不急。前面台阶有点湿，走里面吧。”谁也没催促谁。'))
+   const intro=tell('喷泉的声音盖过了下课铃。'+name+'从书包里拿出'+token);
+   if(partner)return story([intro,peer(line,'blush'),tell('你们早就说过互相喜欢。今天想把一句很小的约定也记下来。')],
+    say('明天早点见。我把早餐带给你。',[peer('那我带两杯豆浆。等一下，三杯。阿杰会闻着味过来。','smile')]),
+    say('考试忙的时候，想安静就直接说。',[peer('好。要是想我陪你坐会儿，也可以直接说。'),tell('你们在长椅上又坐了两分钟。')]));
+   if(!canDate())return story([
+    intro,peer('还记得第一次一起吃饭吗？说好了帮忙，最后光顾着笑了。','smile'),
+    tell('我们隔着水面，看见阿杰在球场上朝这边挥手。')
+   ],say('这份纪念我收好。谢谢你，老朋友。',[peer('那下次轮到你了。我要一张画得像样点的鸭子。','smile')]),
+    say('阿杰，过来！一起拍张照。',[tell('他一路跑过来，最后还是慢了一拍。照片里有两张笑脸，和半颗脑袋。')]));
+   return story([
+    intro,peer(line,'smile'),peer('还有句话，想趁阿杰回来之前说完。','blush'),peer('我喜欢你。你想和我一起试试吗？','blush')
+   ],say('我也喜欢你。我们慢慢来。',[
+    peer('明天，早读前在楼下等你。','smile'),tell('走出好远，你们才发现一直往同一个方向绕圈。')
+   ],'dating'),say('我更想和你做朋友。',[
+    peer('好。谢谢你告诉我。'),tell('两人把纪念物收好，朝球场那边喊：“阿杰，回来啦！”')
+   ],'friends'),say('我想再想想，今天先一起走回去。',[
+    peer('不急。前面台阶有点湿，走里面吧。'),tell('谁也没催促谁。想好后，可以在同窗来信里回复。')
+   ],'wait'))
   }
-  if(i===7)return story('又一个早晨。三只信封收进同一个饼干盒。\n阿杰贴好胶带，郑重地问：“毕业那天要是找不到人，去哪儿集合？”\n'+name+(partner?'把手里的豆浆递给你。“还用问吗？”':'在盒盖上画了三个小人。')+'最矮的那个坚称自己只是蹲着。',
-   say('回'+place+'。三个人，一个也不能少。','阿杰把桌号描粗了两遍。“万一他们换桌子，我就认窗户和风扇。”'),
-   say('去球场。把那颗没进的球补上。','“那回我负责按快门。”阿杰说。你和'+name+'对视了一眼，决定再带一台相机。'));
-  return story((graduated()?'毕业合照拍完了，走廊上还有几张没捡起的试卷。':'你趴在桌上，试着想象毕业那天。')+'\n'+(book.log[7]?.pick?'球场边，阿杰隔着老远就朝你们招手。':'你们赶到'+place+'，桌上已经摆好了三双筷子。')+'\n盒里只有两封信。第三封贴在盒底。阿杰的字，一笔比一笔大。\n“那天我说等我两分钟。我知道你赶时间。其实我想问的是，以后还一起走吗？”',
-   say('把信翻过来，写“等你，老地方”。','阿杰笑得肩膀直抖，快门按早了。'+name+'把这张糊掉的照片留了下来。“这张最像我们。”'),
-   say('递给他那张画着鸭子的旧草稿。','他愣了一下，认真在鸭子底下添了两条腿。“这回跟得上你俩了。”快门响了，三个人都没看镜头。'))
+  if(i===7)return story([
+   tell('又一个早晨。三只信封收进同一个饼干盒。阿杰贴好胶带，郑重地问。'),
+   jie('毕业那天要是找不到人，去哪儿集合？'),
+   ...(partner?[tell(name+'把手里的豆浆递给你。'),peer('还用问吗？','smile')]:[]),
+   tell(name+'在盒盖上画了三个小人。最矮的那个坚称自己只是蹲着。')
+  ],say('回'+place+'。三个人，一个也不能少。',[
+   tell('阿杰把桌号描粗了两遍。'),jie('万一他们换桌子，我就认窗户和风扇。','smile')
+  ]),say('去球场。把那颗没进的球补上。',[
+   jie('那回我负责按快门。','smile'),tell('你和'+name+'对视了一眼，决定再带一台相机。')
+  ]));
+  return story([
+   tell(graduated()?'毕业合照拍完了，走廊上还有几张没捡起的试卷。':'你趴在桌上，试着想象毕业那天。'),
+   tell(book.log[7]?.pick?'球场边，阿杰隔着老远就朝你们招手。':'你们赶到'+place+'，桌上已经摆好了三双筷子。'),
+   tell('盒里只有两封信。第三封贴在盒底。阿杰的字，一笔比一笔大。'),
+   jie('那天我说等我两分钟。我知道你赶时间。'),jie('其实我想问的是，以后还一起走吗？')
+  ],say('等你，老地方。',[
+   tell('你把这几个字写在信纸背面。阿杰笑得肩膀直抖，快门按早了。'+name+'把这张糊掉的照片留了下来。'),
+   peer('这张最像我们。','smile')
+  ]),say('你看，画着鸭子的草稿我还留着。',[
+   tell('你递给他那张旧草稿。他愣了一下，认真在鸭子底下添了两条腿。'),
+   jie('这回跟得上你俩了。','smile'),tell('快门响了，三个人都没看镜头。')
+  ]))
  }
  const style=`<style>
  .youthChapter{display:grid;grid-template-columns:31% minmax(0,1fr);align-items:start;gap:18px;color:#214650;line-height:1.6}
@@ -140,10 +209,8 @@ const youth=(()=>{
  .youthChapter .ysPick{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
  .youthChapter .ysPick button{display:flex;align-items:center;gap:10px;text-align:left}
  .youthChapter .ysPick small{font-weight:400}
- .youthChapter .ysChoice,.youthChapter .ysPick button{padding:11px 13px;background:#fff;border-radius:12px;border:1px solid #cbded6;line-height:1.45;font-size:15px;font-weight:650;color:#1c5856;width:100%}
- .youthChapter .ysChoice{display:block;text-align:left;margin:7px 0}
- .youthChapter .ysChoice:hover,.youthChapter .ysPick button:hover{background:#e4f4e9;border-color:#4a9388}
- .youthChapter .ysChoice span{color:#a56237;margin-right:10px}
+ .youthChapter .ysPick button{padding:11px 13px;background:#fff;border-radius:12px;border:1px solid #cbded6;line-height:1.45;font-size:15px;font-weight:650;color:#1c5856;width:100%}
+ .youthChapter .ysPick button:hover{background:#e4f4e9;border-color:#4a9388}
  .youthChapter .ysMy{background:#e1efe9;padding:10px 13px;border-radius:10px;overflow-wrap:anywhere;font-weight:650}
  .youthChapter .ysReward{color:#955a24;font-weight:650;margin:7px 0}
  .youthChapter .ysNav{border-top:1px solid #d1e2db;display:flex;gap:7px;flex-wrap:wrap;margin-top:13px;padding-top:11px}
@@ -169,7 +236,7 @@ const youth=(()=>{
   .youthChapter p{font-size:14px;line-height:1.55;margin:5px 0 8px}
   .youthChapter small,.youthChapter .ysTeam,.youthChapter .ysMemo{font-size:12px}
   .youthChapter .ysTeam svg,.youthChapter .ysPick svg{width:26px;height:26px}
-  .youthChapter .ysChoice,.youthChapter .ysPick button,.youthChapter .ysActions button{font-size:14px;padding:8px 9px;gap:6px}
+  .youthChapter .ysPick button,.youthChapter .ysActions button{font-size:14px;padding:8px 9px;gap:6px}
   .youthChapter .ysNav,.youthChapter .ysActions{margin-top:7px;gap:6px;padding-top:6px}
  }
  </style>`;
@@ -261,7 +328,7 @@ const youth=(()=>{
   const serial=++generation,p=person();
   const team=p?'<div class="ysTeam">'+face(-1)+'<span>阿杰 · 铁哥们</span></div><div class="ysTeam">'+face(book.who)+'<span>'+p[0]+' · '+relation()+'</span></div>':'';
   const art='<aside>'+picture(i)+'<div class="ysLabel"><b>'+(p?i>=pages.length?'毕业纪念册':'第 '+dayOf(i)+' 天 · '+pages[i][0]:'三个人的约定')+'</b><div class="ysSteps">'+pages.map((_,j)=>'<i class="'+(j===i?'ysHere':j<step()?'ysDone':'')+'"></i>').join('')+'</div>'+team+'</div></aside>';
-  const nav=[['日记任务',journal],...(step()&&!history&&i<pages.length?[['从头重读',()=>replay(0)]]:[]),...(history?[['回到主线',open]]:[]),...(p?[['同窗来信',()=>classPostcards.choose(book.who)]]:[])];
+  const nav=[['同学与故事',()=>journal('friends')],...(step()&&!history&&i<pages.length?[['从头重读',()=>replay(0)]]:[]),...(history?[['回到主线',open]]:[]),...(p?[['同窗来信',()=>classPostcards.choose(book.who)]]:[])];
   const controls=nav.map(([t],j)=>'<button id="ysNav'+j+'" class="btn">'+t+'</button>').join('');
   const status=history?'重读第 '+(i+1)+' 页':p?'已完成 '+step()+' / '+pages.length:'同龄同学的虚构故事 · 可选友情或心动';
   modal('youth',title,status+(stored?'':'　·　保存失败，本次进度仅保留在当前页面'),style+'<div class="youthChapter">'+art+'<article>'+body+'<div class="ysNav">'+controls+'</div></article></div>',false);
@@ -278,11 +345,11 @@ const youth=(()=>{
   }).join('');
   panel(0,'<h3>“兄弟，等我两分钟！”</h3><p>第一次听见这句话，阿杰还在系鞋带。后来你才知道，他的两分钟，有时候够吃一顿饭，有时候够走完一整个高中。</p><p>'+(match>=0?'阿杰一把拉住你们俩。“正好，三个人一组。一起走？”':'阿杰摊开一本空白纪念册。“咱们仨，一人写一页。第三个人，叫上谁？”')+'</p><div class="ysPick">'+options+'</div><small style="margin-top:10px">同一组伙伴会陪你走完三天。完成校园活动后，从日记回来继续。</small>',actions)
  }
- function choose(i,j){
+ function choose(i,j,scene){
   if(step()!==i||!ready()||!person())return;
-  const {text,choices}=sceneFor(i),a=choices[j];if(!a)return;
-  if(a[2]&&!classPostcards.agree(book.who,a[2]==='date'?'dating':'friends'))return open();
-  const row={at:book.pending?.at||when(),text,pick:j,say:a[0],reply:a[1],diary:book.pending?.diary||''};
+  const a=scene.choices[j];if(!a)return;
+  if(a.effect&&!classPostcards.agree(book.who,a.effect))return open();
+  const row={at:book.pending?.at||when(),text:transcript(scene.lines),pick:j,say:a.text,reply:transcript(a.reply),diary:book.pending?.diary||''};
   book.log.push(row);book.pending=null;
   // Commit this choice before awarding anything. Reading memories has no effects.
   if(persist()){
@@ -290,8 +357,10 @@ const youth=(()=>{
    if(i===4)row.reward=term.study()||'已把互助笔记夹进复习册。';
    if(row.reward)persist()
   }
-  const t=i===pages.length-1?'收好毕业信':'下一页 · '+pages[i+1][0];
-  panel(i,receipt(row)+'<div class="ysActions">'+button('ysNext',t)+'</div>',{ysNext:open})
+  const lines=[['我',a.text,a.effect==='dating'?'blush':'normal'],...a.reply];
+  if(row.reward)lines.push(['旁白',row.reward]);
+  if(!stored)lines.push(['旁白','本次进度未能保存，关闭游戏后会丢失。']);
+  novel.show({title:pages[i][0],actor:stageActor(i),lines,next:open,back:()=>journal('friends')})
  }
  function receipt(r){
   return '<div class="ysMy">我　'+esc(r.say)+'</div><p>'+esc(r.reply)+'</p>'+(r.reward?'<small class="ysReward">'+esc(r.reward)+'</small>':'')
@@ -314,13 +383,12 @@ const youth=(()=>{
   const i=step(),next=pages[i];if(!next)return ending();
   let body='',actions={};
   if(ready()){
-   const {text,choices}=sceneFor(i);
+   const scene=sceneFor(i);
    const stamp=i===8?(graduated()?'毕业日':'想象中的毕业日 · 不改变学期进度'):i===5&&!book.pending?'从已经交过的试卷说起':book.pending?.at||when();
-   body='<small>'+esc(stamp)+'</small><p>'+esc(text)+'</p>';
-   choices.forEach(([t],j)=>{
-    const id='ysAnswer'+j;
-    body+='<button class="ysChoice" id="'+id+'"><span>'+(j+1)+'</span>'+esc(t)+'</button>';
-    actions[id]=()=>choose(i,j)
+   return novel.show({
+    title:next[0]+' · '+stamp,actor:stageActor(i),lines:scene.lines,
+    choices:scene.choices.map(({text},j)=>[text,()=>choose(i,j,scene)]),
+    back:()=>journal('friends')
    })
   }else{
    const q=chapter().q,follow=!!q&&(q.type===next[1]||i===2&&q.type==='sport'&&!edited);

@@ -1,0 +1,83 @@
+/* On small landscapes, use the stage above the dialogue box for choices. */
+body:has(#overlay:not([hidden]) #panel.novelPanel) #hud{visibility:hidden}
+#overlay:has(.novelPanel){padding:0;background:linear-gradient(110deg,#20282a15,#19344114);backdrop-filter:blur(3px)}
+#overlay #panel.novelPanel{width:100%;height:100%;max-height:100%;max-width:100%;background:none;box-shadow:none;border:none;border-radius:0}
+#panel.novelPanel>.top{display:none}
+#overlay #panel.novelPanel #content{position:relative;width:100%;height:100%;padding:0;overflow:hidden}
+.vn{--edge:clamp(22px,6vw,130px);--bottom:clamp(16px,5vh,62px);--text:clamp(156px,25vh,215px);--bar:clamp(44px,9vh,82px);position:absolute;inset:0;isolation:isolate;color:#153e4b;user-select:none;cursor:pointer;overflow:hidden;touch-action:manipulation;background:linear-gradient(0deg,#102d43b8,#12364408 48%,#15334d38)}
+.vnGlare{position:absolute;inset:0;z-index:-2;background:radial-gradient(circle at 15% 20%,#fff3c7a3,transparent 38%),radial-gradient(circle at 90% 55%,#d7ffef54,transparent 53%)}
+.vn[data-mood=blush] .vnGlare{background:radial-gradient(circle at 20% 28%,#ffd9caba,transparent 43%),linear-gradient(135deg,#d4848933,#ffdaf74d)}
+.vnArt{position:absolute;z-index:-1;height:92%;width:49%;left:3%;bottom:-1%;pointer-events:none;filter:drop-shadow(0 7px 12px #271b2430)}
+.vnArt svg{width:100%;height:100%;display:block;animation:vnAppear .22s ease-out}
+.vn header{position:absolute;display:flex;align-items:center;gap:10px;top:3.4%;left:3%;right:3%;color:white}
+.vn header strong,.vn header button,.vn header span{padding:7px 17px;border:1px solid #fffc;border-radius:24px;color:#174854;background:#fffc;font-size:14px;line-height:1.45;letter-spacing:.04em}
+.vn header strong{color:#fffdf2;border-color:#ffffff70;background:#18384dd9}
+.vn header span{margin-right:auto;font-size:13px;font-weight:700}
+.vn header button:hover{background:white}
+.vnBox{position:absolute;left:var(--edge);right:var(--edge);bottom:var(--bottom);height:var(--text);border-radius:22px;background:linear-gradient(109deg,#fffef7fa,#f2fffcf0);border:2px solid white;box-shadow:0 9px 36px #12374736,inset 0 0 0 5px #cbddce38;padding:35px 4% 26px}
+.vnSpeaker{position:absolute;top:-19px;left:3%;padding:9px 30px;min-width:112px;text-align:center;border-radius:20px 20px 20px 3px;background:linear-gradient(120deg,#176767,#217c6f);border:2px solid white;color:white;line-height:1.2;font-size:18px;letter-spacing:.1em;box-shadow:0 3px 6px #134e4b25}
+.vn[data-mood=blush] .vnSpeaker{background:#b4556b}
+.vnBox p{font-size:clamp(18px,1.6vw,25px);line-height:1.75;margin:0;max-height:100%;overflow:auto;white-space:pre-line;overflow-wrap:anywhere;letter-spacing:.028em;font-weight:500}
+.vnBox footer{display:flex;position:absolute;align-items:center;right:3%;bottom:8px;gap:12px;font-size:14px;color:#426866}
+#vnNext{animation:vnNext 1.3s infinite;color:#258371;font-size:18px;font-style:normal;line-height:1}
+#vnOptions{position:absolute;display:flex;flex-direction:column;justify-content:safe center;gap:11px;overflow:auto;top:calc(var(--bar) + 8px);bottom:calc(var(--bottom) + var(--text) + 23px);width:43%;right:var(--edge);padding:5px 0}
+#vnOptions button{display:flex;align-items:center;text-align:left;gap:15px;flex-shrink:0;font-weight:650;background:linear-gradient(105deg,#fffef6fc,#f4fffcf2);border:2px solid white;color:#184952;line-height:1.5;border-radius:17px 17px 17px 4px;padding:14px 17px;font-size:clamp(15px,1.22vw,20px);box-shadow:0 3px 8px #08474334}
+#vnOptions button:hover,#vnOptions button:focus-visible{background:#ffedbe;color:#604235}
+#vnOptions i{display:grid;place-items:center;flex:none;border-radius:50%;width:30px;height:30px;color:#fff;background:#20756b;font-size:14px;font-style:normal}
+@keyframes vnAppear{from{opacity:.5;transform:translateY(6px)}}
+@keyframes vnNext{50%{transform:translateY(3px)}}
+@media(max-height:535px),(max-width:800px){
+ .vn{--edge:4%;--bottom:3.2%;--bar:40px;--text:clamp(94px,28%,128px)}
+ .vn header{top:2.4%;gap:6px}
+ .vn header strong,.vn header button,.vn header span{padding:5px 11px;font-size:12px}
+ .vnBox{padding:20px 3% 20px;border-radius:15px}
+ .vnBox p{font-size:15px;line-height:1.45}
+ .vnArt{height:93%;left:-1%}
+ .vnSpeaker{padding:6px 17px;min-width:79px;top:-14px;font-size:14px}
+ .vnBox footer{font-size:12px;bottom:3px}
+ #vnOptions{gap:6px;width:49%;bottom:calc(var(--bottom) + var(--text) + 9px)}
+ #vnOptions button{font-size:14px;gap:9px;padding:8px 10px;border-radius:12px}
+ #vnOptions i{width:22px;height:22px;font-size:12px}
+}
+@media(max-height:310px){
+ .vn{--text:82px;--bottom:5px;--bar:31px}
+ #vnOptions button{padding:5px 9px;font-size:13px}
+ .vnBox p{font-size:13px;line-height:1.34}
+ .vnBox{padding:16px 3% 15px}
+ .vnBox footer{bottom:0}
+}
+@media(prefers-reduced-motion:reduce){.vnArt svg,#vnNext{animation:none}}
+.postcards .face{position:relative;overflow:hidden}
+.postcards .face .schoolPortrait{position:absolute;left:-25%;top:-4%;width:150%;height:202.5%}
+.classPrint{display:block;position:relative;width:100%;height:100%}
+.friendPhoto{display:block;background:#fffdf2;color:#124754}
+.friendPhoto img{display:block;width:100%;height:100%;object-fit:cover;object-position:50% 15%}
+.friendPhoto strong{display:none}
+.vnArt .friendPhoto{position:absolute;left:50%;top:7%;height:min(53vh,calc(100% - var(--text) - var(--bottom) - 12vh),412px);aspect-ratio:139/240;padding:.9vh .9vh 4.4vh;box-sizing:border-box;transform:translateX(-50%) rotate(-3deg);border-radius:4px;box-shadow:1px 8px 26px #192d3045}
+.vnArt .friendPhoto::before{content:"";position:absolute;top:-1.1vh;left:27%;width:46%;height:3vh;background:#ffdb89d9;transform:rotate(9deg)}
+.vnArt .friendPhoto strong{display:block;font-size:clamp(11px,1.95vh,17px);line-height:4.4vh;text-align:center;white-space:nowrap}
+@media(max-height:535px){
+ .vnArt .friendPhoto{top:8%;height:52vh;aspect-ratio:139/221;padding-bottom:.9vh}
+ .vnArt .friendPhoto strong{display:none}
+}
+.classPrint svg{width:100%;height:100%}
+.classPrint.printed svg{display:none}
+.inkPortrait{position:absolute;inset:0;overflow:hidden;opacity:0}
+.printed .inkPortrait{opacity:1}
+.inkPortrait img{position:absolute;max-width:none;max-height:none;pointer-events:none}
+.vnArt .classPrint{width:100%;height:auto;aspect-ratio:1;max-height:100%;max-width:85vh;margin:auto}
+.vnArt .classPrint:not(.printed) .inkPortrait{display:none}
+.vnArt .inkPortrait{mask-image:radial-gradient(ellipse 58% 84% at 50% 55%,black 70%,transparent 99%);animation:vnAppear .22s ease-out}
+.vnArt .classPrint{top:3%}
+.vn[data-mood=blush] .inkPortrait{filter:saturate(1.13) sepia(.06)}
+.postcards .face .inkPortrait{inset:-6% -26% auto;height:152%}
+@media(max-height:535px){.vnArt .classPrint{max-width:86vh}}
+@media(prefers-reduced-motion:reduce){.vnArt .inkPortrait{animation:none}}
+#vnOptions:has(button:nth-child(4)){gap:6px}
+@media(max-height:420px){
+ #vnOptions:has(button:nth-child(4)) button{padding:5px 10px}
+}
+@media(max-height:355px){
+ #vnOptions:has(button:nth-child(4)){gap:4px;top:42px;padding:0}
+ #vnOptions:has(button:nth-child(4)) button{padding:3px 9px;font-size:13px}
+}

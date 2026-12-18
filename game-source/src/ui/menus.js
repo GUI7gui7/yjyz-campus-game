@@ -9,7 +9,7 @@ const icons={
  book:'<path d="M2 4q5-1 10 2 5-3 10-2v15q-6-1-10 2-4-3-10-2zM12 6v15"/>',
 };
 const icon=(k,s=20)=>'<svg viewBox="0 0 24 24" width="'+s+'" height="'+s+'">'+icons[k]+'</svg>';
-$('mapBtn').innerHTML=icon('map')+'<span>地图</span>';$('timeBtn').innerHTML=icon('cal')+'<span>课表</span>';$('prefs').innerHTML=icon('gear',23);$('close').innerHTML=icon('close');
+$('close').innerHTML=icon('close');
 function esc(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
 let noticeTimer,tip='',placeTitle='',capTitle='',used='';function toast(msg){clearTimeout(noticeTimer);$('toast').textContent=msg;$('toast').style.opacity=1;noticeTimer=setTimeout(()=>$('toast').style.opacity=0,3000)}
 function indoorMap(canvas){
@@ -102,6 +102,10 @@ function paintMap(canvas,big=false){
  rect(79,-52.16,3.38,11.73,'#f7f5ed');rect(73.79,-47.68,13.55,3.54,'#fffdf5');
  c.beginPath();c.moveTo(67,-47.68);c.lineTo(79,-47.68);c.lineTo(79,-57.92);c.strokeStyle='#bb7241';c.lineWidth=1.16;c.stroke();dot(40.7,-72.8,4.16,4.16,'#3592a4');
  let targetPlace=goal(),[gx,gz]=gateAt(targetPlace),g={x:gx,z:gz};if(gateDepth(targetPlace)&&Math.abs(localX(targetPlace,P.x))<19&&localZ(targetPlace,P.z)<gateDepth(targetPlace))g=targetPlace;
+ if(walkGuide.active()){
+  walkGuide.trace(c,big);
+  [g.x,g.z]=routeStop.at
+ }
  if(!big){
   c.textAlign='center';c.textBaseline='middle';c.fillStyle='#244956';c.font='bold 5px Microsoft YaHei';
   for(let s of spots)if(s.id!=='walk'){let [x,y]=s.levels?footprint(s):[s.x,s.z+(s.id==='zhuangyuan'?6.13:0)];if(dist(P.x,P.z,x,y)>8)c.fillText(s.name,x,y,31)}
@@ -257,19 +261,30 @@ function pickWeek(custom,d){
  scheduleMenu(d);
  if(!saved)timetableNotice(false)
 }
+function pickTrack(track,d){
+ const saved=setCourseTrack(track);
+ scheduleMenu(d);
+ if(!saved)timetableNotice(false)
+}
 function scheduleMenu(d=day){
  const p=yearProfile(),hasCustom=!!yearSchedule().custom;
- const label=p.name+' · '+(edited?'自定义':'示例');
- const hint=edited?'各年级单独保存。切回示例课表时，会保留这里的修改。':
+ const track=courseTrack(),direction={general:'全科',arts:'文科',science:'理科'}[track];
+ const label=p.name+' · '+(edited?'自定义':direction+'示例');
+ const hint=edited?'各年级单独保存。切回示例会保留修改。'+(schoolYear>1?'可在示例课表里切换文理方向。':''):
   (hasCustom?'这份示例不会覆盖已保存的课表。点“我的课表”即可切回。':'课程和时刻为游戏示例，可按自己的作息调整。');
  const home=byId[p.school].name+' '+p.level+'0'+p.room+'　·　'+byId[p.dorm].name+' '+p.dormLevel+'0'+p.dormRoom;
  const choice=(name,action,chosen)=>'<button type="button" aria-pressed="'+chosen+'" onclick="'+action+'">'+name+'</button>';
+ const tracks=schoolYear===1||edited?'':'<div role="group" aria-label="文理方向">'+
+  choice('文科 · 史地政',"pickTrack('arts',"+d+")",track==='arts')+
+  choice('理科 · 物化生',"pickTrack('science',"+d+")",track==='science')+'</div>';
  let html=`<style>
  .weekbar{display:flex;align-items:center;gap:8px;flex-wrap:wrap;justify-content:space-between}
  .weekbar>div{display:flex;align-items:center;background:#e6efed;border-radius:12px;padding:3px;gap:2px}
  .weekbar button{flex:1;white-space:nowrap;padding:7px 16px;border-radius:9px;color:#325560;background:transparent;font-size:14px;font-weight:700}
  .weekbar button[aria-pressed=true]{background:#126f68;color:white;box-shadow:0 2px 4px #214d4e24}
  .weekbar>div+div button[aria-pressed=true]{background:white;color:#09655c}
+ #weekCard .classLink{margin:9px 0}
+ @media(max-width:780px){.weekbar button{padding:7px 8px;font-size:13px}}
  #weekCard{padding:12px 14px;margin-bottom:12px}
  #weekCard b{display:block;margin:9px 0 1px;font-size:14px;line-height:1.55;color:#28545e}
  #weekDays{margin-bottom:10px;gap:4px}#weekDays button{min-width:0}
@@ -291,14 +306,15 @@ function scheduleMenu(d=day){
  </style>`;
  html+='<div id="weekCard" class="card"><div class="weekbar"><div role="group" aria-label="年级">'+
   schoolYears.map((item,i)=>choice(item.name,'pickYear('+(i+1)+','+d+')',i+1===schoolYear)).join('')+
-  '</div><div role="group" aria-label="课表类型">'+choice('示例课表','pickWeek(false,'+d+')',!edited)+choice('我的课表','pickWeek(true,'+d+')',edited)+'</div></div>'+
+  '</div>'+tracks+'<div role="group" aria-label="课表类型">'+choice('示例课表','pickWeek(false,'+d+')',!edited)+choice('我的课表','pickWeek(true,'+d+')',edited)+'</div></div>'+
   '<div class="classLink"><button id="openClass" onclick="homeroom.open()"><strong>我的班级</strong><span>'+esc(formName(p))+'　›</span></button><button class="btn" onclick="homeroom.enter(true)">坐下听课</button></div><b>'+home+'</b><div id="timetableNote" role="status" class="muted">'+hint+'</div></div>';
  html+='<div id="weekDays" class="tabs row">'+daynames.map((t,i)=>btn(t,'scheduleMenu('+i+')',i===d?'active':'')).join('')+'</div>';
  html+='<div id="weekTools" class="row wrap between">'+btn('调整时间','clockMenu('+d+')')+btn('编辑作息与课程','editMenu('+d+')')+btn('前往当前地点','jumpNow()','go')+'</div><div id="weekItems">';
  const current=now();
  week[d].forEach((it,i)=>{
-  const b=byId[it.place],dst=destination(b,it);
-  html+='<div class="course '+(day===d&&it===current?'here':'')+'"><span class="time">'+fmt(it.a)+' – '+(it.b===1440?'24:00':fmt(it.b))+'</span><strong>'+esc(it.name)+'</strong><span class="muted">'+b.name+(b.levels?' '+dst.level+'0'+dst.room:'')+'</span>'+btn('快进至此','skip('+d+','+i+')')+'</div>'
+  const b=byId[it.place],dst=destination(b,it),prev=week[d][i-1];
+  if(prev&&prev.b<it.a)html+='<div class="recessLine">'+fmt(prev.b)+' – '+fmt(it.a)+'　'+(it.a-prev.b<=30?'课间休息':'自由活动')+' · '+(it.a-prev.b)+' 分钟</div>';
+  html+='<div class="course '+(day===d&&it===current&&time>=it.a?'here':'')+'"><span class="time">'+fmt(it.a)+' – '+(it.b===1440?'24:00':fmt(it.b))+'</span><strong>'+esc(courseLabel(it))+'</strong><span class="muted">'+b.name+(b.levels?' '+dst.level+'0'+dst.room:'')+'</span>'+btn('快进至此','skip('+d+','+i+')')+'</div>'
  });
  html+='</div><div class="muted">选择周几可预览当天安排。点“快进至此”切换到该时段，周五结束后回到周一。</div>';
  modal('time','一周课表 · '+label,'游戏时间 '+daynames[day]+' '+fmt(time)+'　打开面板时游戏暂停',html,false)
@@ -318,7 +334,7 @@ function applyCampusTime(){
  if(!setCampusTime(d,minutes)){$('clockError').textContent='请选择星期并填入 00:00 至 23:59 的有效时间。';return}
  closeMenu();toast(daynames[day]+' '+fmt(time)+' · '+(now().a>time?'下一项　':'')+now().name)
 }
-function jumpNow(){let b=byId[now().place],d=destination(b);go(b.id,d.level,d.room)}
+function jumpNow(){const it=now(),b=byId[it.place],d=destination(b,it);go(b.id,d.level,d.room)}
 function skip(d,i){if(!setCampusTime(d,week[d]?.[i]?.a))return;closeMenu();bell();toast(daynames[day]+' '+fmt(time)+' · '+now().name)}
 function roomOptions(it){
  const b=byId[it.place],d=destination(b,it);
@@ -387,12 +403,10 @@ function authorCard(){
 }
 function authorNote(){
  const privateCode=document.getElementById('campusAuthorCode');
- const note='<article class="diaryNote"><h3>下课了，一起走吧。</h3>'+
-  '<p>从⑤楼走过连廊，到饭堂替朋友留个座，再绕去天鹅池看一眼晚霞。那些上学时绕过的远路，后来倒成了最想再走一次的路。</p>'+
-  '<p>谢谢你来逛一中。愿你在这里碰见一个熟悉的瞬间。</p><footer>规7.</footer></article>';
+ const note='<article class="diaryNote"><h3>做好眼前的事</h3><footer>规7.</footer></article>';
  const actions='<div class="row wrap authorActions">'+btn('继续游戏','closeMenu()','go')+
   (privateCode?btn('当面打赏','showAuthorCode()'):'')+btn('返回设置','settings()')+'</div>';
- modal('author','校园日记','完整游戏免费，所有内容均可直接体验。',note+actions);
+ modal('author','作者的话','',note+actions);
 }
 function showAuthorCode(){
  const code=document.getElementById('campusAuthorCode');
@@ -409,7 +423,7 @@ function settings(){
  const paceHint=rate?'现实 1 分钟，校园里过去 '+(rate===.5?'30 秒':rate+' 分钟')+'。':'校园时钟已暂停，可以自由走动。';
  const html=turnPanel()+authorCard()+schoolMusic.card()+idCard()+classLink()+weatherSettings()+'<div class="statbox">'+stats.map(([k,v])=>'<div><b>'+v+'</b>'+k+'</div>').join('')+'</div>'+
  '<div class="card"><strong>游戏时间</strong><div class="row wrap line">'+speedChoices+'</div><p class="muted">'+paceHint+' 上课、吃饭和休息会单独推进时间。</p><strong>步行速度</strong><div class="row wrap line">'+walkChoices+'</div><p class="muted">步行每秒 '+walkSpeed+' 米，按住奔跑每秒 '+runPace()+' 米。设置会自动保存。</p>'+frameOptions()+'<div class="row wrap line">'+btn(sound?'音效已开':'音效已关','sound=!sound;initSound();settings()')+btn(graphic?'标准画质':'流畅画质','switchGraphics();settings()')+btn('回到起点',"go('walk')")+'</div><div class="row wrap" style="padding-top:12px">'+btn('调整时间','clockMenu(day,true)')+btn('高考倒计时','seniorBoard.config()')+btn('下一时段','nextSlot()')+btn('查看课表','scheduleMenu()','go')+'</div></div>'+
- '<div class="card"><h3>怎样逛校园</h3><p>按 WASD 行走，按住 Shift 跑步，按空格跳跃，落地后可以再次起跳。移动鼠标直接转头，移到界面或菜单上暂停转头。也可改为按住拖动。按 E 与附近的同学、房间或楼梯互动。按 M 打开地图，T 查看课表，H 打开这里，Esc 退出面板。</p><p>课表可切换高一、高二和高三，每个年级可单独编辑。点日程卡直接前往当前地点。走到走廊任一端，从梯间右侧上楼，在平台转身走另一段。</p><p>手机横屏用左侧摇杆走路、滑动右侧看四周，点「跳跃」可以边走边跳。进入房间后点互动提示。学习、吃饭、午休和运动会推进游戏时间。</p><span class="muted">本机保存课程修改、成长记录和校园卡。重新打开时从周一早晨出发。</span></div>'+
+ '<div class="card"><h3>怎样逛校园</h3><p>按 WASD 行走，按住 Shift 跑步，按空格跳跃，落地后可以再次起跳。移动鼠标转头，点击场景可隐藏光标连续转向，按 Esc 释放。也可在设置中选择按住拖动。按 Tab 打开任务手帐，切换主线、今日安排、同学、活动和全部功能。按 E 与附近的同学、房间或楼梯互动。按 M 打开地图，T 查看课表，H 打开这里，Esc 退出面板。</p><p>课表可切换高一、高二和高三，每个年级可单独编辑。点日程卡直接前往当前地点。走到走廊任一端，从梯间右侧上楼，在平台转身走另一段。</p><p>手机横屏用左侧摇杆走路、滑动右侧看四周，点「跳跃」可以边走边跳。进入房间后点互动提示。学习、吃饭、午休和运动会推进游戏时间。</p><span class="muted">本机保存课程修改、成长记录和校园卡。重新打开时从周一早晨出发。</span></div>'+
  '<div class="card muted"><h3>校园原型与资料</h3><p>以广东省阳江市第一中学城南高中部为背景。参照校园分布图和航拍，搭建教学连廊、中心湖、两座饭堂和宿舍区。前后座用来区分游戏中的入口。状元廊按白拱照片与卫星图摆放，首层通行路线、各处尺寸、假山与亭子点位均为推定。楼栋位置、楼层、室内格局、校服、人物和日程均为游戏设计，未经学校核实，不能作为现实导览或上课依据。</p><a href="https://www.sohu.com/a/146065617_689062" target="_blank" rel="noopener">招生简章</a><a href="https://yj.bendibao.com/news/2023718/7481.shtm" target="_blank" rel="noopener">新生报到</a><a href="https://static.nfnews.com/content/202506/11/c11387428.html?enterColumnId=2214" target="_blank" rel="noopener">校园景观</a><a href="https://pc.nfnews.com/83/2381918.html" target="_blank" rel="noopener">课堂报道</a></div>';
  modal('settings','阳江一中 · 校园日记','第一人称校园生活模拟　/　体验版',html)
 }
@@ -417,15 +431,24 @@ function nextSlot(){
  let i=week[day].findIndex(v=>v.a>time);if(i<0)skip((day+1)%5,0);else skip(day,i)
 }
 function taskMenu(){
+ const period=lessonStatus(),breakLink=period.rest&&!manual?btn(esc(period.title+' · '+period.detail),'term.recess()'):'';
+ if(walkGuide.active()){
+  const q=routeStop,nav=walkGuide.guidance();
+  return modal('task','步行指引 · '+q.title,period.title+' · '+period.detail,
+   '<div class="card"><h3>'+esc(nav.text)+'</h3><p>按小地图的橙色路线走，转身让金色箭头朝上。到达后互动即可'+esc(q.label)+'。</p></div><div class="row wrap">'+
+   btn(nav.here?esc(q.label):'继续步行',nav.here?'walkGuide.use()':'closeMenu()','go')+
+   btn('查看地图','mapMenu()')+btn('自由逛逛','walkGuide.pause()')+breakLink+'</div>')
+ }
  const b=goal(),f=destFloor(b),t=now(),active=!manual;
- modal('task',active?t.name:'地图标记',destText()+' · '+navigation().text,
- '<div class="card">'+(active?'<h3>'+daynames[day]+'　'+fmt(t.a)+' – '+(t.b===1440?'24:00':fmt(t.b))+'</h3><p>'+(t.a>time?'还有 '+Math.ceil(t.a-time)+' 分钟开始。':'当前活动还有 '+Math.ceil(t.b-time)+' 分钟。')+(b.levels?'走到楼梯口可按 E 选层，进房间后按 E 互动。':'到达后按 E 互动。')+'</p>':'<p>在小地图上找到橙色圆点，朝它走。</p>')+
+ modal('task',active?period.title:'地图标记',destText()+' · '+navigation().text,
+ breakLink+'<div class="card">'+(active?'<h3>'+daynames[day]+'　'+fmt(t.a)+' – '+(t.b===1440?'24:00':fmt(t.b))+'</h3><p>'+(t.a>time?'还有 '+Math.ceil(t.a-time)+' 分钟开始。':'当前活动还有 '+Math.ceil(t.b-time)+' 分钟。')+(b.levels?'走到楼梯口可按 E 选层，进房间后按 E 互动。':'到达后按 E 互动。')+'</p>':'<p>在小地图上找到橙色圆点，朝它走。</p>')+
  '<div class="row wrap">'+btn('查看地图',"mapMenu('"+b.id+"')")+btn('直接前往',active?'jumpNow()':"go('"+b.id+"')",'go')+btn(active?'下一时段':'取消标记',active?'nextSlot()':'manual=null;closeMenu()')+'</div></div>')
 }
 function result(text,minutes=0,learn=0,sport=0,friend=0,cost=0,event=''){
  if(progress.card<cost){toast('校园卡余额不足');return}
  const award=awardStage(event),invite=event?settleInvite(event):'',stamp=event==='lesson'?term.study():'',note=bondEvent(event),work=hwClass(event,now().name),story=youth.note(event);
- if(award||invite||note||stamp||work||story)text=[award||invite?'':text,award,invite,note,stamp,work,story].filter(Boolean).join('　');
+ const table=mealInvites.note(event),broadcast=chapterPath.note(event);
+ if(award||invite||note||stamp||work||story||table||broadcast)text=[broadcast,table,award||invite||table?'':text,award,invite,note,stamp,work,story].filter(Boolean).join('　');
  progress.study+=learn;progress.health+=sport;progress.social+=friend;progress.card-=cost;save();closeMenu();advance(minutes,false);tone(659,.22,0,.035);tone(880,.23,.1,.025);
  toast(text+(learn?'　学习 +'+learn:'')+(sport?'　活力 +'+sport:'')+(friend?'　交友 +'+friend:'')+(cost?'　余额 ¥'+progress.card:''))
 }
@@ -465,7 +488,7 @@ const friendBoard=(()=>{
   if(offer.home==='school'){place=profile.school;level=profile.level;room=profile.room}
   const site=byId[place];
   if(!site)return null;
-  const name=names[data.actor%names.length],bonus=offer.event==='lesson'?'study':sports.includes(offer.event)?'health':null;
+  const name=studentName(data.actor),bonus=offer.event==='lesson'?'study':sports.includes(offer.event)?'health':null;
   return {...offer,actor:data.actor,name,place,level,room,bonus,site,
    where:site.name+(level?' · '+level+'0'+room:''),
    reward:bonus?'交友 +2　'+(bonus==='study'?'学习':'活力')+' +1':'交友 +3'}
@@ -490,7 +513,7 @@ const friendBoard=(()=>{
  function list(){
   const active=current(),shift=offset()+rotation;
   let html=styles+(active?card(active,true):'');
-  html+='<div class="row between" style="margin:4px 0 10px"><strong>同学邀请板</strong>'+btn('换一批','friendBoard.rotate()')+'</div>';
+  html+='<div class="row between wrap" style="margin:4px 0 10px"><strong>同学邀请板</strong><div class="row">'+btn('找人聊聊','friendBoard.contacts()','go')+btn('换一批','friendBoard.rotate()')+'</div></div>';
   const choices=offers.filter(t=>t.id!==active?.id);
   for(let j=0;j<3;j++){
    const offer=choices[(shift*3+j)%choices.length];
@@ -555,24 +578,300 @@ const friendBoard=(()=>{
   save();
   return q.name+'说“'+q.done+'”　'+q.reward
  }
- function talk(w){
+ // Each answer has a different reply now and a consequence on the next visit.
+ // Familiar names share one conversation history even when several path
+ // segments use different walker IDs. Appointments still use the original ID.
+ const voices={
+  '大哥':['嘴硬护短','兄弟，水拿着。少想啊，买二送一，刚好多出来的。','别说谢，兄弟之间讲这个多生分。下回我投丢了，你可别笑。'],
+  '舍':['爱操心的开心果','你又没带伞吧？全寝的天气预报都靠我一个人看。','你先聊，我耳朵听着呢，手上还得给他们补个闹钟。'],
+  '小v':['满脑子漫画分镜','等下！你刚才转身那个动作，我要画进班刊里！','我得记下来。你刚才说这句话的时候，头顶上绝对有个小灯泡！'],
+  '丁真':['迷糊的发明家','见过我的笔吗？哦，耳朵上。先别笑，我有了个新点子。','我好像想到办法了，等下，我刚才想的是哪件事来着？'],
+  '分志':['好奇心旺盛','快看我相机的第三张，放大，左下角！看出什么没？','这儿有个细节挺有意思的，我得翻翻之前拍的照片。'],
+  '小林':['慢热又细心','你上次借我的笔，笔尖有点松。我给你拧好了。','嗯，我记得。上次你说这话的时候，还捏着笔帽。'],
+  '阿乐':['好胜又傲娇','谁在等你啊？我就站这儿……练习原地运球。喏，你的水。','碰个拳而已，别笑！我可没说下场还跟你一队。'],
+  '小晴':['爱做白日梦','我刚才又走神了。你觉得云落到地上会不会弹起来？','我刚在脑子里演了一遍。要是能把想的放给你看就好了。'],
+  '子轩':['严谨的数字迷','校门到教室是四百三十二步。你怎么比我少走了七步？','我算算……算了，这次信你的直觉。'],
+  '阿澄':['直爽的行动派','要帮忙就说。我把袖子都卷好了。','行！缺什么我去借，还有十分钟，来得及。'],
+  '晓雨':['温柔的倾听者','你慢慢说，没想好也没关系。我先陪你坐一会儿。','你刚才好像还有半句话没说完，我在听。'],
+  '小冉':['胆小却爱挑战','我刚才默念了三遍开场白。好啦，现在能跟你说话了。','要不我也试一次？你陪我站一小会儿就行。'],
+  '阿杰':['热心肠的吃货','跟你说，鸡腿要挑小的，入味。大的那只我帮你解决。','一说起这个我就想起咱们饭堂的窗口。先声明，我真没饿。'],
+  '小程':['爱拆爱修','有回形针吗？我保证这回装完一个零件都不多。','你手里那支笔能借我拆……啊，借我写两个字吗？'],
+  '柏言':['一本正经讲冷笑话','请问，迟到的钟该写检讨吗？它可是一秒都没旷过工。','我认真思考了整整两秒。结论是，还得再想两秒。'],
+  '阿昕':['节奏感十足','嘘，听听！楼上拖椅子，楼下拍球，正好一个八拍。','等一下，你把最后几个字再说一遍，正好踩在拍子上。'],
+  '嘉琪':['爱张罗也怕冷场','咱们还缺个能给我使眼色的，气氛不对你就眨两下。','一会儿我来喊大家。你也得来，一个都不许少。'],
+  '文浩':['爱逞强又敢认输','先说好啊，我已经练过了。要是没成，你可以笑三秒。','我要说我早就猜到了，你信吗？行吧，其实差一点。'],
+  '梓欣':['念旧的收藏家','这张旧饭票你还要吗？我差这一种就凑齐四个颜色了。','记不记得咱们头一次聊天？我还留着那天的日历页。'],
+  '雨桐':['耐心的自然迷','轻一点，那片叶子底下有颗卵。我盯了它整整三天。','你说话的时候，有只小蝴蝶停在窗台上。现在才飞走。'],
+  '阿源':['爱猫的观察派','换了新眼镜才发现，饭堂门口居然有两只一模一样的猫。','说来也怪，今天那两只猫都在跟着我。不会是眼镜反光吧？'],
+  '林溪':['细腻又含蓄','能坐一会儿吗？刚好有束光落在你的袖子上。','这句要是画下来，我想给你留一点空白。让你自己填。'],
+  '周遥':['在意每个声音','刚才有人叫你，我还以为是耳机里的录音。','嗯，接着说。耳机早就摘了，你说的我都听得见。'],
+  '许棠':['浪漫又直率','我想给今天取个颜色名，刚好缺个一起抬头看的人。','今天又多了个颜色。你猜我会用哪支笔记这件事？'],
+  '陆扬':['擅长为人加油','现在迎面走来的是本场最受欢迎的选手！别躲，说你呢。','精彩！要是刚刚有观众，现在一定有人在鼓掌。']
+ };
+ const penPals=['林溪','周遥','许棠','陆扬'];
+ const stories={
+  '小林':['借书卡上的空格','借来的书里有片叶子，夹在一句话中间。我怕弄碎了。',
+   ['折个纸袋，夹回原处。','我留个小窗，看得到叶脉。','新借书的人在小窗边画了个太阳。'],
+   ['交给图书管理员吧。','好，我记一下页码。','管理员找到失主了。那是她上学期的第一片书签。']],
+  '阿乐':['球场上的重赛','最后一球擦到我的指尖才出界，只有我看见了。要重来吗？',
+   ['跟大家说清楚。','好。输一分也比心里挂着这事强。','那一分还了！下一场他们点名要我当裁判。'],
+   ['我陪你去找裁判。','谢了。等我先开口。','那天咱俩过去才知道，对面也在找裁判说自己碰了球。']],
+  '小晴':['给云上门牌','我画了个住在云上的人，信往哪里寄才好呢？',
+   ['寄到教学楼的最高层。','收件人得自带梯子咯。','有人在我画的天台上放了个邮筒。'],
+   ['折成纸飞机投递。','快递员得挑个顺风天。','昨天飞机停在了树梢。看来收件人搬家了。']],
+  '子轩':['跑道的误差','同一圈你跑了六百步，我跑了六百四十步。咱们测测原因？',
+   ['换道跑一次。','控制变量，正合我意。','换完道你只多走三步，看来还有其他因素。'],
+   ['咱俩比比腿长？','这项数据我有点不想记。','我量过了。差两厘米，你别笑。']],
+  '阿澄':['倒下的招牌','义卖摊的招牌又倒了。我拿了胶带，你有主意吗？',
+   ['拿两本字典压住底边。','你按住牌子，我去借。','字典借来了，顺便抓出招牌上两个错字。'],
+   ['剪成两块挂在桌前。','剪刀就在这儿！','牌子稳了，来买东西的人都以为我们还接裁缝活。']],
+  '晓雨':['没说出口的话','同桌说月考没考好，问完分数又不说话了。要给她写点什么吗？',
+   ['写上我也没考好的那一科。','那我也写。先让她知道我们都懂。','她把纸条还给我了，背面写着一起加油。'],
+   ['先陪她去吃饭吧。','嗯，她不提我就不问。','走到饭堂她终于开口了，问我们周末能不能一起复习。']],
+  '小冉':['第一次举手','那题我会，可老师一回头，手就举不起来了。',
+   ['我先举，你来补充。','好，我先悄悄说给你听一遍。','你看见没？今天我自己举手了！'],
+   ['把解法写给老师看。','这个我能行。纸上又不会结巴。','老师让我把解法贴在后面，已经有三个同学来找我问题啦。']],
+  '阿杰':['最后一颗鱼丸','咱俩一人两颗，碗里还剩一颗。怎么分才公平？',
+   ['切开一人一半。','好，汤溅到谁谁先吃。','上次那颗鱼丸切开还有馅，今天我直接打了两份。'],
+   ['留给最后到的同学。','那我得忍住别盯着它看。','最后到的阿乐刚好也带了颗鱼丸。这下又多一颗。']],
+  '小程':['摇头的电扇','我的小风扇修好了，只剩底座没装。借我样东西当支架？',
+   ['试试长尾夹。','夹住笔筒就能转向，妙啊。','昨天风扇转了三圈，给我的笔全吹到桌底去了。'],
+   ['用我这个旧眼镜盒。','还能折叠，带回宿舍方便。','眼镜盒装上了！开盖吹风，合盖收摊。']],
+  '柏言':['冷笑话征集','我要去讲台上热场，可我的笑话只能降温。有什么补救办法？',
+   ['先问大家热不热。','不错，冷场也算对症了。','昨天大家喊热，听完一致要求关风扇。'],
+   ['我来当第一个笑的人。','麻烦笑得自然点，别吓着后排。','你笑得太自然了，我现在都怀疑自己挺幽默。']],
+  '阿昕':['打错的节拍','我把节拍打快了半拍，结果全班都跟着唱快了。要不要改回来？',
+   ['把副歌也改快点。','来，跟我试一次，三、四！','现在一到副歌全班都站起来了，像开演唱会。'],
+   ['放慢，留两拍换气。','对哦，后排快喘不过气了。','你留的那两拍全班一起吸气，声音比伴奏还齐。']],
+  '嘉琪':['合照里的空位','每次拍合照，举相机的人都不在里面。想个办法把大家都拍进去吧。',
+   ['用定时拍摄。','十秒足够我从相机后面跑回去吧？','赶上了！照片里的我两只脚都还没落地。'],
+   ['对着玻璃拍倒影。','前排蹲一蹲，让摄影师也露个脸。','合照洗出来了，背后的云也入镜了。']],
+  '文浩':['平衡挑战','我夸下海口，能把三本书顶在头上走完整条走廊。现在腿有点抖。',
+   ['先从一本开始。','那我先把最厚的放回去。','一本也掉了。好吧，我承认自己只适合端汤。'],
+   ['实话实说，换个项目。','行，我去跟他们认输。','认输了才发现，全班只有我把这事当真了。']],
+  '梓欣':['即将消失的铃声','听说下学期要换铃声了。怎样把现在这段留住呢？',
+   ['找周遥录一段。','好，我会记得写上日期。','周遥连大家抢着冲出门的声音也录进去了。'],
+   ['写成简谱，贴进日记。','我哼一遍，你帮我听听准不准。','谱子夹好了，翻到那一页我就想收书包。']],
+  '雨桐':['叶背的访客','小虫刚从卵里钻出来，明天打扫花坛，怎么提醒大家？',
+   ['做个小纸牌。','字写大些，远远就能看见。','大家都绕开了，还有人每天在牌子上记它的身长。'],
+   ['请值日生一起观察。','我把放大镜也带来。','值日组比我还上心，已经给它起名叫小叶了。']],
+  '阿源':['两只小橘','饭堂那两只橘猫，一只亲人一只怕生，总不能每次都认错吧？',
+   ['看看尾巴上的花纹。','你等会儿，我翻翻相册。','找到了！怕生那只的尾巴末端有个白点。'],
+   ['让它们自己决定靠不靠近。','嗯，那我就坐在树下看书。','这回两只都过来了。一只坐左边，一只趴我书上。']],
+  '林溪':['没画完的肖像','我画你画到一半，才发现你一直在看窗外。你在看什么？',
+   ['看影子爬上黑板。','那我给你添一点树荫。','你说的影子画好了。我把日期藏在了树影里。'],
+   ['看玻璃上的你呀。','啊……我还以为你没发现。','上次那张画，多了个窗户里低头画画的人。']],
+  '周遥':['空白的两秒','广播稿读完还剩两秒。我想留给那个总戴着耳机走路的人。',
+   ['留一声轻轻的晚安。','离话筒近一点，像说悄悄话。','晚安播出去以后，有人给广播站送了张写着早安的卡片。'],
+   ['放两秒真正的安静。','让大家听听自己身边的声音。','昨天那两秒刚好有鸟飞过。听众问我在哪儿录的。']],
+  '许棠':['晚霞的另一半','今天把橘色用光了，色卡上还差半边天。你会填什么？',
+   ['海面那种蓝。','好，就叫落进海里的橘子。','那格色卡我折了一下，合起来刚好是海平线。'],
+   ['留白，明天接着涂。','明天也陪我来啊，谁先走谁请喝汽水。','我等到橘色了。两天的天空拼在一起，竟然看不出接缝。']],
+  '陆扬':['替补的高光','替补整场没上场，却帮队里喊哑了嗓子。我的解说漏了他，该怎么补？',
+   ['请全场给他掌声。','我喊到他名字的时候，你第一个拍手！','他听到掌声愣住了，然后给大家鞠了个躬。'],
+   ['赛后单独采访他。','好主意。等他嗓子好了我就去。','他说喊得最大声那一下，是看见队友进了第一个三分球。']],
+  '大哥':['球场边的第六人','有个同学一到分组就假装系鞋带。刚才我数了，他那双鞋都没鞋带。怎么喊他上场才好？',
+   ['说我缺个传球搭档。','你先跑，我给你们两个掩护。','你那位搭档今天来得比谁都早，手里还抱着两个球。'],
+   ['我也坐下，问他想不想打。','那我先不催。给你们留两瓶水。','他其实更想当裁判。昨天吹我三次走步，哨子都快吹破了。']],
+  '舍':['宿舍门上的暗号','早上我替整间宿舍关了五个闹钟，全寝就我醒着。明天要不换个办法？',
+   ['录一段饭堂开窗的声音。','等我捋直舌头。下一位同学，蛋要几个？','这招真行。我话还没说完，上铺就伸出两根手指。'],
+   ['最后一个起床的负责点歌。','这算惩罚吗？我们宿舍五个主唱啊。','今天五个主唱全准时起了。原来谁也不想听别人唱。']],
+  '小v':['藏在班刊里的彩蛋','我给班刊留了个小角落。要画什么，翻到最后一页的人才会笑？',
+   ['让鸭子穿校服，背书包。','背带放哪儿啊？算了，书包里再放一只鸭子。','班刊发了。有人在那两只鸭子旁边写了咱俩的名字。'],
+   ['画一条回到第一页的捷径。','让小人从页脚跑过去，拐个弯，刚好追上扉页的公交车。','你那条捷径害得我同桌翻了三遍班刊。他说还想再坐一站。']],
+  '丁真':['纸飞机的返航线','折飞机用的这张草稿纸，背面全是错题。我想让它飞回来，你说怎么折？',
+   ['把右边机翼往上翘一点。','试试。要是飞到前排，帮我跟班长解释一下。','飞机绕了一圈回来了。班长给我把第三题改对了。'],
+   ['写个回信地址，交给风。','那就写靠窗第三排，午休请勿打扰。','飞机回来的时候多了张邮票，是隔壁班用橡皮刻的。']],
+  '分志':['湖边的失物招领','刚捡到一张画着天鹅池的地图，红叉画在水里。我要不要去找画地图的人？',
+   ['先把地图倒过来看看。','等等，倒过来这不就是饭堂门口吗？','红叉那边有台自动售卖机。失主说那是他最后一瓶汽水消失的地方。'],
+   ['问问每天来画画的同学。','带上夹子，今天湖边风大，别又飞走一张。','找到人了！那张图画的是倒影。红叉标的是今晚月亮的位置。']],
+  // Campus-chat punchlines have two different callbacks, just like personal stories.
+  mic:['康神开播了？','康神开播了？真的假的？我点开咱班校庆试播，屏幕上只有一个保温杯。还在冒烟！',
+   ['打个招呼，杯神早。','哈哈哈，他一抬杯子，后面小黑板上写着「调试中」。','康同学给杯子办了张工作证。我连夜补了张证件照。'],
+   ['让康同学把镜头抬高点。','他抬了。好，直播间从看杯子升级到看天花板了。','康同学说掌握诀窍了。今天终于拍到了他半边眉毛。']],
+  signal:['康神的试音','群里全在刷「康神开播了？真的假的」。我在广播站听了三遍，他刚才只说了一个字。',
+   ['我猜，是“喂”？','答对了。左耳一声喂，右耳一声喂，立体声。','康同学让我把两声「喂」剪成广播站片头，你来当监制吧。'],
+   ['那也得给人家点掌声。','收到，我录一段。三、二、一……怎么只有咱俩拍手？','那段掌声我放给他听了。他说第一次试音有两个观众，够了。']],
+  sleepy:['开机进度 1%','全寝都说自己醒了。我一关灯，六台设备同时进入省电模式。',
+   ['把闹钟备注改成“今天周六”。','你小子想让整层楼恢复出厂设置啊？','有人看见周六两个字，坐起来问了一句「那怎么还响」。'],
+   ['喊一句“早餐剩最后一份”。','这一嗓子，把隔壁寝都喊上线了。','早上室友给我带了两份早餐。说怕我跟人抢。']],
+  snark:['顺路的水','别瞎猜！我绕操场走两圈是为了凑步数。给你送水只是顺路。',
+   ['原来跑道还经过我们班啊。','……体育老师新画的！你快喝，冰都要化了。','你们班门口正式列入我的训练路线了。少得意，今天也顺路。'],
+   ['那我明天也顺路一回。','随便你。无糖的，别冰。记不住就算了。','我在操场慢慢走了两圈。才没有特意等你送水呢。']],
+  zaj:['群里的暗号','阿杰在群里只打了两个字「杂口」，楼下就有人举着筷子跑了。这是什么接头暗号？',
+   ['你也发个“杂口”试试。','好家伙，我才发出去，阿杰回了张饭堂空座的照片。','现在喊「杂口」，连值日生都知道要给我们留个座了。'],
+   ['先问阿杰是不是手滑。','他说自己本来想发“咋过来”，打到一半被人拉去排队了。','阿杰把群名改成「杂口分队」了，手滑还滑出个组织来。']],
+  chicken:['鸡腿保卫战','唔使跑，唔使跑！我啱啱睇过，窗口还剩……哎？我那么大盘鸡腿呢？',
+   ['刚才是谁说不用跑的？','我撤回！来份番茄炒蛋，给受伤的心补点颜色。','我练会看窗口了。先看阿姨手里有没有新盘子，再看鸡腿。'],
+   ['看你右手边，阿姨刚端来一盘。','救星啊兄弟！我刚想发个寻鸡启事。','窗口阿姨现在一见我就笑，问我今天有没有丢东西。']],
+  rest:['午睡体验卡','我感觉刚闭了三秒眼，午休怎么就快到期了？这个体验卡能续费吗？',
+   ['眼一闭一睁，直接周五。','这也太快了，我周四的奶茶还没喝！','上次那个梦续上了。真到周五了，奶茶店却没开门。'],
+   ['先把脸上那条书脊印擦掉。','怪不得同桌刚才喊我精装版。','我换本薄的垫着睡了。现在他们喊我平装版。']],
+  bug:['下课铃延迟','铃响了，老师还在说“最后一句”。你说咱们班的下课键是不是卡住了？',
+   ['按一下撤回上课。','好家伙，撤回失败。已超过四十分钟。','我给班里做了个纸键盘，最大那个键写着下课。'],
+   ['检查一下有没有开循环播放。','还真是！我在黑板上数到第三个“最后”了。','今天老师自己说漏了嘴，“我们再讲最后两句”。']],
+  formula:['大脑掉线','刚才那道题，老师一问“听懂了吗”，我点头的速度比网速快。现在脑子里只剩个等号。',
+   ['同款等号，凑一起能拼个井字。','正好拿来下棋。等等，答案好像就在等号左边。','那个井字我留着了。老师问我怎么把坐标系画成了四条线。'],
+   ['我给你开个热点，先看第一步。','收到，信号两格，已经能认出题目了！','今天老师又问懂没懂。我等自己真算出来才点头。']],
+  color:['今日限定皮肤','教学楼限时换装，橙粉渐变，免费体验。等云飘走就绝版啦！',
+   ['求返场，我刚低头系鞋带。','来我这边，玻璃窗里还有最后一小片。','上次错过的橙粉色，我补在色卡背面了，拿去吧。'],
+   ['你眼镜上还有隐藏款。','诶？你别动，我在你眼睛里也看见了。','隐藏款有名字了，叫“多看你一眼”。']],
+  quiet:['晚自习降噪','刚才全班安静到能听见肚子叫。后排有人小声问，是谁把音量开满了？',
+   ['有请下一位肚子老师。','我差点笑出声。别看我，我这边已经静音了。','同桌今天带了两片饼干，说给肚子老师发出场费。'],
+   ['往后传块饼干救个场。','收到，悄悄的，包装袋比肚子还响。','今天人家还了一盒饼干。你那块还会生利息呢。']],
+  duckClip:['最后一名逆袭','我把你喂鸭子那段配了个体育解说。最后那只一加速，旁边的人都站起来了。',
+   ['加一句，弯道超鸭！','好！就配在它两只脚疯狂划水的地方。','广播站说“弯道超鸭”一放，整个田径队都跟着笑了。'],
+   ['赛后采访一下冠军。','我问它获奖感言，它对着话筒啄了三下。','那三下啄话筒的声音被剪成了节拍，特别上头。']],
+  replay:['球场原声','你带回来的球场录音我听了。喊“再来一个”最大的那位，一直说自己没喊。要不要放慢听？',
+   ['放慢一半，听听破音那段。','哈哈哈哈哈，这动静！像拉开了宿舍那扇铁门。','慢放版已被本人认领。他说原速更帅。'],
+   ['给他留点面子，加段欢呼。','行，安排全场起立！下一秒全场都得跟着他喊。','配完了。现在这段听起来像咱班刚拿了总冠军。']],
+  coverShot:['合影显眼包','动漫社那张合影我放大看了，后排的心比歪了。咱们要不要抢救一下？',
+   ['帮它画只翅膀。','对喔，心都飞出去了，谁还能比得正！','我加了两条速度线，后排那位已经拿它当头像了。'],
+   ['保留原片，命名为心动超速。','这四个字好，我去找张亮色的纸。','照片贴出来了。后排那位拉着我又比了一遍，还是歪的。']],
+  bench:['赛后发布会','听说你跟大哥投完五个球，连球都被拉去开会了。来，接受一下本台采访！',
+   ['本场最佳，再次颁给捡球的人。','获奖者想说两句吗？哦，他抱着球跑了。','大哥说下场他负责投，你负责争取这个奖。'],
+   ['战术保密，详细情况请问篮筐。','篮筐保持沉默，看来两边都签了保密协议。','今天有个同学真去问篮筐了，篮筐给他回了个盖帽。']],
+  dawn:['早读前的一分钟','我一紧张就把背过的诗全忘了。趁老师还没来，帮我试试？',
+   ['你背上句，我接下句。','说好了，我要是接不上你就把声音放大点。','今天抽背我居然没卡壳。轮到下句时，我还下意识往你那边看。'],
+   ['把每句的第一个字画出来。','这句开头是风。我画一顶飞走的帽子。','帽子真管用。老师还问我为什么背诗前总是抬头。']],
+  break:['下课铃后','隔壁班每节课下课都有人准时来我们窗边站十秒。你猜他在看什么？',
+   ['这边能看到篮球场。','有道理。刚才他手里还捏着一张赛程表。','猜错啦，他是来给我们班的乌龟计时的。今天爬了半块砖。'],
+   ['去问他，顺便认识一下。','走。我负责开口，你别笑。','上回认识的那位让我带句话。他们班的小乌龟想跟我们班的比赛。']],
+  lesson:['课桌的秘密','刚才做题，橡皮一掉，桌底下居然还有三块和它长得一模一样的。',
+   ['排成一队，等失主来认。','我来写失物招领。认领时请描述缺角的位置。','四块橡皮认走了三块。最后一块是老师的，原来他上学期就丢了。'],
+   ['把自己的画个记号。','我画一颗星。下次再掉就能一眼认出来。','那颗星被同桌补成了北斗七星，他说这样更容易找。']],
+  lunch:['饭堂的最后一勺','今天汤里有块冬瓜切得特别像小船。给它起个名字？',
+   ['就叫乘风破浪号。','那我先给它腾块海面出来。','昨天那艘小船被阿杰一口吃了。他说这是进港。'],
+   ['叫它周五放学号。','这艘得开快点，我想早点到周五。','阿姨听说了咱们的船名，今天给我打了一整支舰队。']],
+  noon:['午休小插曲','我梦见自己在跑接力，一睁眼，手里竟然真的握着一支笔。',
+   ['下一棒交给我。','接稳了，终点是那张没写完的练习卷。','你接过那支笔之后我又睡着了。这回梦见你替我们拿了冠军。'],
+   ['你先看看脸上有没有公式。','有吗？完了，我刚才趴的是数学书。','镜子里只看见半行字，刚好是那道题最关键的一步。']],
+  sunset:['放学后的五分钟','楼顶的云只剩一点金边了。再走快些，还是停一下？',
+   ['等它变成粉色。','那就停一会儿。你看，连玻璃窗都变色了。','上回那片粉色的云，我用三支彩铅才调出来。'],
+   ['往湖边跑，争取看两片天。','书包带系紧，最后到的人帮忙拍照。','照片洗出来了，湖里的云比天上那片还清楚。']],
+  evening:['晚自习的纸条','晚自习最后十分钟，整层楼都在翻书。你有没有觉得像在听海？',
+   ['再加一支笔敲桌子就是雨。','那我轻一点，别让前排发现这场雨。','前排听见雨声了，还借给我一把伞。'],
+   ['听见了。明天也坐窗边吧。','我把靠窗的位置留给你。带件外套，风有点大。','你猜今天坐窗边听到了什么？操场上有人拿口琴吹下课铃。']],
+  free:['校服口袋里的宝藏','刚从旧校服里翻出一张小卖部的收据。上面那款冰棒早就不卖了。',
+   ['夹进毕业纪念册吧。','好，我把当时的价钱也描清楚。','现在纪念册里还有一张球票和一片树叶。都从校服口袋里找到的。'],
+   ['问问大家还记不记得味道。','我猜是菠萝。你负责问，我来数票。','全班一半说菠萝，一半说橘子。最后阿姨说那是芒果。']]
+ };
+ function timeTopic(){
+  const slot=now();
+  if(time<470)return 'dawn';
+  if(time>=1110)return 'evening';
+  if(time>=1020)return 'sunset';
+  if(isRecess(slot)||slot.a>time&&slot.a-time<=20)return 'break';
+  if(byId[slot.place]?.kind==='food'||time>=680&&time<750)return 'lunch';
+  if(time>=750&&time<850)return 'noon';
+  return ['school','lab','lib'].includes(byId[slot.place]?.kind)?'lesson':'break'
+ }
+ // Recognise a classmate across different paths and keep old saves readable.
+ const memory=w=>progress.smallTalk?.[w.name]??progress.smallTalk?.[w.i];
+ // All "live" chatter is local to the game. Nothing queries external streams.
+ const dated=()=>schoolYear+'-'+day+'-'+seniorBoard.interval();
+ function buzz(w){
+  const takes=progress.broadcast?.takes;
+  const action={
+   '分志':takes?.sound?.value==='ducks'&&'duckClip',
+   '周遥':takes?.sound?.value==='sport'&&'replay',
+   '林溪':takes?.cover?.value==='photo'&&'coverShot',
+   '陆扬':progress.brother?.rounds&&'bench'
+  }[w.name];
+  const seen=progress.heard??{};
+  if(action&&!seen[action])return action;
+  const moment=timeTopic();
+  const topic={
+   '舍':moment==='dawn'&&'sleepy',
+   '阿乐':'snark',
+   '阿源':['break','lunch','sunset'].includes(moment)&&'zaj',
+   '阿杰':['lunch','sunset'].includes(moment)&&'chicken',
+   '小晴':moment==='noon'&&'rest',
+   '小程':moment==='break'&&'bug',
+   '丁真':moment==='lesson'&&'formula',
+   '许棠':moment==='sunset'&&'color',
+   '晓雨':moment==='evening'&&'quiet',
+   '小v':'mic',
+   '周遥':'signal'
+  }[w.name];
+  if(!topic)return;
+  const stamp=dated();
+  if(seen[topic]===stamp||seen[w.name]===stamp||(['mic','signal'].includes(topic)&&seen.stream===stamp))return;
+  return topic
+ }
+ function contacts(){
+  const recent=(progress.chats||[]).slice(-4).reverse();
+  const guest=Number(Object.keys(campusNicknames)[day]);
+  const group=Object.keys(campusNicknames).map(Number);
+  const chatter=[...group,...names.keys()].filter(i=>walkers[i]&&buzz(walkers[i]));
+  const ids=[...recent,guest,...chatter,...Array.from({length:4},(_,j)=>(day*4+j)%names.length)];
+  const shown=new Set();
+  function card(w,action){
+   if(!w||shown.has(w.name))return '';
+   shown.add(w.name);
+   const last=memory(w),news=buzz(w);
+   const title=news?'群聊 · '+stories[news][0]:last&&stories[last.topic]?'接着聊 · '+stories[last.topic][0]:stories[w.name][0];
+   return '<button class="card row" style="text-align:left;gap:10px;width:100%;padding:6px 14px" onclick="'+action+'">'+
+    '<span style="display:block;width:51px;height:60px;overflow:hidden">'+schoolPortrait(w.name,'smile')+'</span><span><b>'+esc(w.name)+'</b> · '+voices[w.name][0]+'<br>'+esc(title)+'</span></button>'
+  }
+  const buttons=ids.map(i=>Number.isInteger(i)?card(walkers[i],'friendBoard.reconnect('+i+')'):'').join('');
+  const writers=penPals.map((name,i)=>card({name},'friendBoard.call('+i+')')).join('');
+  modal('invitations','找人聊聊','群里正聊的话题会随作息和经历变化。聊完一段对话经过 5 分钟。',btn('回到邀请板','invitations()')+buttons+'<h3>同窗来电</h3>'+writers)
+ }
+ function call(i){if(penPals[i])talk({name:penPals[i]},true)}
+ function reconnect(i){if(walkers[i])talk(walkers[i],true)}
+ function smallTalk(w,remote,personal,news){
+  const last=memory(w),previous=stories[last?.topic]?.[last?.answer+2];
+  const period=timeTopic();
+  const topic=news||(personal?w.name:last?.topic===period?'free':period);
+  const [title,question,...answers]=stories[topic];
+  const lines=previous?[[w.name,previous[2],'smile']]:[];
+  lines.push([w.name,question]);
+  function answer(index){
+   const [choice,reply]=answers[index];
+   const entry={topic,answer:index,personal:personal||!!last?.personal||last?.topic===w.name};
+   (progress.smallTalk??={})[w.name]=entry;
+   if(w.i!==undefined)progress.smallTalk[w.i]=entry;
+   if(news){
+    const seen=progress.heard??={};
+    seen[news]=seen[w.name]=dated();
+    if(['mic','signal'].includes(news))seen.stream=seen[news]
+   }
+   save();
+   const done=()=>w.i===undefined?result('和'+w.name+'聊了五分钟。',5):finishChat(w.i);
+   novel.show({title,actor:w.name,lines:[['我',choice],[w.name,reply,'smile']],next:done,back:done})
+  }
+  novel.show({title,actor:w.name,lines,choices:answers.map(([label],index)=>[label,()=>answer(index)]),
+   back:()=>talk(w,remote)})
+ }
+ function talk(w,remote=false){
+  const prior=memory(w),personal=!prior?.personal&&prior?.topic!==w.name;
+  const [trait,first,again]=voices[w.name],opening=prior?again:first;
+  const title=(remote?'同学来电 · ':'校园偶遇 · ')+trait;
+  const chats=[[prior?'接着上次聊':'聊一会儿',()=>smallTalk(w,remote,personal)]];
+  const news=buzz(w);
+  if(news)chats.push(['群聊 · '+stories[news][0],()=>smallTalk(w,remote,false,news)]);
+  else if(personal)chats.push(['聊聊现在的事',()=>smallTalk(w,remote,false)]);
+  if(w.i===undefined)return novel.show({title,actor:w.name,lines:[[w.name,opening]],choices:chats,back:contacts});
   const active=current(),same=active?.actor===w.i;
   const offer=offers[(w.i+day+count())%offers.length];
   const q=same?active:resolve({id:offer.id,actor:w.i,year:schoolYear});
   const last=resolve(progress.lastInvite);
-  const greeting=same?'还记得我们的约定吗？':last?.actor===w.i?'上次和你碰面挺开心的，今天还约吗？':
-   time<480?'早呀！刚才在楼梯口就看见你了。':time>=1110?'晚自习前还有空吗？':'刚好遇到你，想跟你商量件事。';
-  modal('chat',w.name+'同学',greeting,styles+card(q,same)+'<div class="row wrap">'+
-   btn('聊一会儿','finishChat('+w.i+')')+btn('看邀请板','invitations()')+btn('回头见','closeMenu()')+'</div>')
+  const greeting=same?'还记得我们的约定吗？':last?.actor===w.i?last.done:opening;
+  const choices=same?[['去约好的地方',travel],['在地图上标记',track]]:
+   [['好啊，'+q.title,()=>accept(offers.indexOf(offer),w.i)]];
+  novel.show({title,actor:w.name,lines:[[w.name,greeting],[w.name,same?reminder(q):q.ask,'smile']],
+   choices:[...chats,...choices,...(same&&chats.length>1?[]:[['看邀请板',list]])],back:remote?contacts:closeMenu})
  }
- return {current,list,talk,accept,cancel,track,travel,settle,rotate(){rotation++;list()}}
+ return {current,list,talk,contacts,reconnect,call,accept,cancel,track,travel,settle,rotate(){rotation++;list()}}
 })();
 function currentInvite(){return friendBoard.current()}
 function invitations(){friendBoard.list();$('content').insertAdjacentHTML('afterbegin','<div class="row between card"><b>室友约你去拿外卖</b>'+btn('去看看','openTakeout()')+'</div>')}
 function settleInvite(event){return friendBoard.settle(event)}
 function chat(w){friendBoard.talk(w)}
 function finishChat(i){
- const add=progress.chats.includes(i)?0:1;
- if(add)progress.chats.push(i);
- result('你们聊了五分钟，挥手道别。',5,0,0,add)
+ const chats=progress.chats??=[],previous=chats.indexOf(i);
+ if(previous>=0)chats.splice(previous,1);
+ chats.push(i);
+ result('你们聊了五分钟，挥手道别。',5,0,0,previous<0?1:0)
 }

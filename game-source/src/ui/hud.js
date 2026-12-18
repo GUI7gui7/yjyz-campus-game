@@ -3,7 +3,7 @@ function meal(){
  modal('meal','饭堂点餐','校园卡余额 ¥'+progress.card+'　·　游戏内用餐 20 分钟',html+'<div class="line">'+btn('同学纸条 · 围栏边的外卖','openTakeout()')+'</div>')
 }
 function sleepMenu(){
- modal('sleep','寝室休息','把书包放好，室友正在整理床铺。','<div class="choices">'+btn('小睡 30 分钟',"result('睡醒了。',30,0,3,0,0,'rest')")+btn('休息到下个上课时段','nap()')+bedtime.options()+'</div>')
+ modal('sleep','寝室休息','把书包放好，室友正在整理床铺。','<div class="choices">'+dormLife.link()+btn('小睡 30 分钟',"result('睡醒了。',30,0,3,0,0,'rest')")+btn('休息到下个上课时段','nap()')+bedtime.options()+'</div>')
 }
 function nap(){let t=week[day].find(v=>v.a>time&&['school','lab','lib'].includes(byId[v.place]?.kind));if(t)result('准备去上课。',max(1,t.a-time-5),0,3,0,0,'rest');else bedtime.open()}
 function tomorrow(){if(menu==='sleep'&&activeB?.kind==='dorm'&&roomAt(activeB)){awardStage('rest');settleInvite('rest');bondEvent('rest');save()}let d=(day+1)%5,late=seniorBoard.next();time=week[d][0].a;day=d;manual=null;youth.note("dawn");result(late||'早安，今天是'+daynames[day]+'。',0,0,5);if(late)homeworkMenu()}
@@ -25,8 +25,8 @@ function activity(){
   location='教学连廊 · '+(Math.round(P.y/H)+1)+' 楼';
   label='查看连廊方向';fn=galleryHelp
  }else if(insideB&&n){
-  location=(isHomeRoom(b,activeF,n)?formName(yearProfile(),true):b.name)+' · '+activeF+'0'+n;
-  [label,fn]=({school:['坐下听课',()=>listening.sit()],dorm:['整理床铺和休息',sleepMenu],food:['刷卡用餐',meal],lab:['做随堂练习',classMenu],lib:[activeF===3?'听讲座':'在图书馆自习',activeF===3?()=>result('做了一页讲座笔记。',30,2,0,0,0,'lesson'):classMenu],gym:['参加运动',exercise],office:activeF===2?['参观校史展',()=>result('从阳江学堂读到城南校园，写下了一段校史笔记。',10,2)]:['向老师请教',()=>result('弄懂了一道难题。',10,2)],admin:['校园卡模拟充值',()=>result('校园卡已充值 50 元。',0,0,0,0,-50)],flat:['参观样板间',()=>result('参观了公寓样板间。',5)]})[b.kind]
+  location=(isBrotherClass(b,activeF,n)?'高三（10）班':isHomeRoom(b,activeF,n)?formName(yearProfile(),true):b.name)+' · '+activeF+'0'+n;
+  [label,fn]=({school:['坐下听课',()=>listening.sit()],dorm:['宿舍日常和休息',sleepMenu],food:['刷卡用餐',meal],lab:['做随堂练习',classMenu],lib:[activeF===3?'听讲座':'在图书馆自习',activeF===3?()=>result('做了一页讲座笔记。',30,2,0,0,0,'lesson'):classMenu],gym:['参加运动',exercise],office:activeF===2?['参观校史展',()=>result('从阳江学堂读到城南校园，写下了一段校史笔记。',10,2)]:['向老师请教',()=>result('弄懂了一道难题。',10,2)],admin:['校园卡模拟充值',()=>result('校园卡已充值 50 元。',0,0,0,0,-50)],flat:['参观样板间',()=>result('参观了公寓样板间。',5)]})[b.kind]
   if(b.kind==='lib'&&activeF===2&&n===1){label='看学生美术作品展';fn=()=>result('看完展览，在日记里画下了最喜欢的风景。',15,1,1,0,0,'lesson')}
   if(b.kind==='dorm'){
    const handed=n%2?-1:1,side=handed*(u-roomXs(b,activeF)[n-1]),depth=v+7.9;
@@ -76,20 +76,68 @@ function activity(){
   if(P.x>57.5&&P.x<77.5&&abs(P.z+67.3)<4.85){location='高三楼外';label='查看高考倒计时';fn=seniorBoard.config}
   else if(P.x>80.9&&P.x<116&&abs(P.z+67.3)<4.85){location='高三庭院';label='去楼外看大屏';fn=seniorBoard.show}
   if(fair.near()){location='校庆广场';label='参加校园活动';fn=openEvents}
-  if(nearPerson&&!vista&&!fn){const w=nearPerson;label='和'+w.name+'同学说话';fn=()=>chat(w)}
+  if(nearPerson&&!vista&&!fn){
+   const w=nearPerson,event=encounters.offer(w);
+   label=event?.label||'和'+w.name+'同学说话';fn=event?.act||(()=>chat(w))
+  }
   if(manual&&atOutdoorGoal(manual)){toast('已到达'+manual.name);manual=null}
  }
+ if(walkGuide.active()&&walkGuide.reached(routeStop)){
+  label=routeStop.label;fn=walkGuide.use
+ }
+ if(bestFriend.near()){label='和大哥聊聊';fn=bestFriend.talk}
  action=fn;
- if(tip!==label){tip=label;$('action').hidden=!label;$('action').innerHTML='<kbd>E</kbd>'+label}
+ if(tip!==label){tip=label;$('action').hidden=!label;$('action').innerHTML='<kbd>E</kbd>'+esc(label)}
  if(location!==placeTitle){placeTitle=location;$('location').innerHTML=icon('pin',16)+location}
 }
-let usedQuestDay=-1;
-let invitedMeal='';
+let nextNotice=0,mailKey='',jobKey='',lastMapDraw=0;
+function jobHud(){
+ mealInvites.tick();
+ const food=mealInvites.summary(),heart=heartStory.summary(),q=chapterPath.info();
+ const done=chapterPath.finished(),exam=term.preview(),name=done?exam.title:q.title;
+ const alert=$('examAlert');
+ alert.hidden=!exam.urgent||exam.done;
+ if(!alert.hidden&&alert.textContent!==exam.title)alert.textContent=exam.title;
+ const nextJob=schoolYear+'|'+name+'|'+q.count;
+ if(jobKey!==nextJob){
+  jobKey=nextJob;
+  $('jCount').textContent=done?term.part()+'/3':q.count+'/'+chapterPath.places.length;
+  $('jobKind').textContent=done?'学期主线':'校庆主线';
+  $('jobTitle').textContent=name;
+  $('journalBtn').title='任务和全部功能 (Tab) · '+name
+ }
+ const msg=food.alert?food:heart.alert?heart:null;
+ const key=msg?msg.title+'|'+msg.detail:'';
+ if(mailKey!==key){
+  mailKey=key;
+  const ping=$('mailPing');
+  ping.hidden=!msg;
+  if(msg){
+   ping.classList.toggle('love',msg===heart);
+   ping.innerHTML='<i></i><b>'+esc(msg.title)+'</b><span>查看 ›</span>';
+   ping.title=msg.detail;
+   ping.onclick=msg===food?mealInvites.open:heartStory.open
+  }
+ }
+}
 function hud(){
- const t=now(),tstr=fmt(time),next=manual?'已标记地点':(time<t.a?'下一项':'进行中')+(' · '+yearProfile().name+(edited?'自定':'示例')),title=manual?manual.name:fmt(t.a)+'　'+t.name;
- let desc=manual?'查看地图':destText(),dis=navigation().text,key=[next,title,desc,dis].join('');
- if(started&&!menu&&!air&&!festival.active&&time>=t.a&&/午餐|晚餐/.test(t.name)&&invitedMeal!==day+'-'+t.a){invitedMeal=day+'-'+t.a;toast('同桌捎来纸条，约你去围栏边拿外卖。点任务可赴约。')}
- if(capTitle!==key){capTitle=key;$('taskHead').innerHTML=icon(manual?'pin':'book',17)+next;$('taskName').textContent=title;$('taskPlace').textContent=desc+'　·　'+dis+'　›'}
+ walkGuide.update();
+ const t=now(),tstr=fmt(time),period=lessonStatus(),guide=walkGuide.guidance();
+ const title=manual?manual.name:guide?routeStop.title:period.rest?period.title:t.name;
+ const desc=manual?'已标记':guide?'':period.rest?period.minutes+' 分':fmt(t.a),dis=guide?guide.text:period.rest?period.next?.name||'':navigation().text,key=[desc,title,dis].join('|');
+ const arrow=$('courseArrow');arrow.toggleAttribute('hidden',!guide||guide.here);
+ if(guide&&!guide.here)arrow.style.transform='rotate('+guide.angle+'rad)';
+ $('task').classList.toggle('guiding',!!guide);
+ const hint=guide?(period.rest?period.title+' · '+period.minutes+' 分':t.name+' · '+period.minutes+' 分'):'';
+ if($('lessonBrief').textContent!==hint)$('lessonBrief').textContent=hint;
+ if(capTitle!==key){
+  capTitle=key;$('taskHead').textContent=desc;
+  $('taskName').textContent=title;$('taskPlace').textContent=dis;
+  $('task').title=(manual?manual.name:guide?routeStop.title:destText())+' · '+dis
+ }
  if(used!==tstr+day+weatherLabel()){used=tstr+day+weatherLabel();$('hour').textContent=tstr;$('day').textContent=daynames[day];$('skyTag').textContent=weatherLabel();$('sunIcon').innerHTML=icon(time>1110||time<370?'moon':'sun',24)}
- if(usedQuestDay!==day){usedQuestDay=day;updateQuestBtn()}paintMap($('mini'));activity()
+ const stamp=performance.now();
+ if(stamp>=nextNotice){jobHud();nextNotice=stamp+240}
+ if(!lastMapDraw||stamp-lastMapDraw>145){paintMap($('mini'));lastMapDraw=stamp}
+ activity()
 }

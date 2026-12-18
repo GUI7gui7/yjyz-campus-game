@@ -12,9 +12,10 @@ function installCourses(){
   ['劳动与综合实践','劳动 综合实践活动 研究性学习 社会实践 志愿服务'],
   ['成长与校本','心理健康教育 校本课程 班会 社团活动 生涯规划'],
   ['学习安排','早读 自习 晚自习 阅读分享 写作训练 错题整理 试卷讲评 专题讲座 视频讲演课 月考 期中考 期末考 考试'],
-  ['校园作息','大课间 晨练 早餐 午餐 晚餐 午休 就寝']
+  ['校园作息','课间休息 大课间 晨练 早餐 午餐 晚餐 午休 就寝']
  ];
- const popular='语文 数学 英语 物理 化学 生物 政治 历史 地理 体育 自习'.split(' ');
+ const focus=courseTrack()==='arts'?'历史 地理 政治 物理 化学 生物':'物理 化学 生物 历史 地理 政治';
+ const popular=('语文 数学 英语 '+focus+' 体育 音乐 美术 信息技术 通用技术 心理健康教育 劳动 综合实践活动 班会 自习').split(' ');
  const toolbar=document.createElement('div');
  toolbar.id='courseTools';
  toolbar.innerHTML=`<style>
@@ -67,24 +68,12 @@ function installCourses(){
   if(a.top<minY)area.scrollTop+=a.top-minY-4;
   else if(a.bottom>maxY)area.scrollTop+=a.bottom-maxY+4
  }
- function destinationFor(name){
-  const p=yearProfile();
-  if(['午休','就寝'].includes(name))return [p.dorm,p.dormLevel,p.dormRoom];
-  if(['早餐','午餐','晚餐'].includes(name))return [name==='晚餐'?'food2':'food',1,2];
-  if(['体育','体育与健康','田径','大课间','晨练'].includes(name))return ['track'];
-  const special={
-   篮球:['court'],足球:['smalltrack'],游泳:['pool'],社团活动:['gym',1,2],
-   物理实验:['lab',3,1],化学实验:['lab',2,2],生物实验:['c',2,3],
-   信息技术:['lab',1,4],通用技术:['c',1,4],阅读分享:['lib',2,2],专题讲座:['lib',3,2],视频讲演课:['lib',3,2]
-  };
-  return special[name]||[p.school,p.level,p.room]
- }
  function apply(name){
   if(!selected||!rows.contains(selected))return;
   const [,,title,site,room]=selected.children;
   title.value=name;
   if(follow.checked){
-   const [id,level=0,n=0]=destinationFor(name);
+   const [id,level=0,n=0]=courseLocation(name);
    if(byId[id]){
     site.value=id;updateRooms(site);
     const code=String(level*100+n);

@@ -1,0 +1,168 @@
+/* Campus view. Keep the center clear for looking around. */
+#hud #miniBtn{position:absolute;inset:var(--pad) auto auto var(--pad);padding:4px;border:1px solid #ffffffbc;background:#fffdf3ed;box-shadow:0 4px 16px #0931374d}
+#miniBtn #location{display:flex;align-items:center;justify-content:center;gap:3px;position:absolute;top:calc(100% - 12px);left:50%;transform:translateX(-50%);width:max-content;max-width:175%;border:1px solid #ffffff44;background:#102f40e8;color:white;font-size:13px;line-height:18px;padding:5px 11px;border-radius:16px}
+#miniBtn #location svg{color:#9de5cc;margin:0}
+#hud #nav{display:flex;flex-direction:column;align-items:flex-end;gap:9px;width:clamp(225px,21vw,292px);pointer-events:none}
+#hud #journalBtn{width:100%;display:flex;position:static;align-items:center;justify-content:flex-start;gap:12px;height:auto;padding:12px 16px 13px 13px;border-radius:19px;border:1px solid #ffffff66;color:#fff;background:linear-gradient(120deg,#103743f5,#165956f5);text-align:left;box-shadow:0 5px 16px #102a3540}
+#hud #journalBtn:hover{background:#165858}
+#journalBtn .taskGlyph{flex:none}
+.jobLabel{flex:1;min-width:0}
+.jobMeta{display:flex;align-items:center;gap:6px;color:#ffe2a4;font-size:12px}
+#hud #journalBtn #jCount{display:inline;padding:0;background:none;color:#ffdf94;font-weight:bold}
+#hud .jobMeta small{margin-left:auto}
+.jobMeta small{color:#fff;font-size:11px}
+#jobTitle{display:block;font-size:18px;line-height:1.38;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:4px}
+#mailPing{display:flex;align-items:center;gap:7px;padding:10px 12px;border-radius:15px;color:#4f3917;background:#ffedc6;border:1px solid white;box-shadow:0 3px 12px #142b3c30;font-size:14px}
+#mailPing i{background:#ef764b;width:8px;height:8px;border-radius:50%}
+#mailPing.love{color:#824645;background:#ffe5e2}
+#mailPing span{font-size:12px}
+#examAlert{border-radius:14px;font-weight:700;padding:7px 12px;color:#7c381b;background:#ffe5bf;border:1px solid white;font-size:13px}
+#lessonBrief:not(:empty){display:block;font-size:12px;color:#e2f9f3;margin-top:3px;white-space:nowrap;text-overflow:ellipsis;overflow:hidden}
+#hud #task.guiding{background:#173f46eb;border:1px solid #ffe5a2b5;color:#fff;max-width:42%;display:flex;align-items:center}
+#hud #task.guiding #taskPlace{display:inline;flex:none;color:#ffdf93}
+#hud #task.guiding #taskHead{display:none}
+#courseArrow{flex:none;transform-origin:center}
+#courseArrow[hidden]{display:none}
+.recessLine{font-size:13px;color:#385e56;background:#e8f4e9;border-radius:8px;padding:7px 12px}
+@media(max-height:480px){
+ #lessonBrief:not(:empty){font-size:10px;margin-top:0}
+ #examAlert{font-size:11px;padding:4px 9px}
+ #hud #task.guiding{gap:5px;max-width:36%;padding-inline:6px}
+}
+#hud .clock{left:50%;transform:translateX(-50%);height:44px;padding:0 15px;gap:9px}
+#hud #task{display:flex;align-items:center;justify-content:center;gap:7px;left:50%;right:auto;transform:translateX(-50%);top:calc(var(--pad) + 49px);bottom:auto;min-width:0;width:max-content;max-width:36%;padding:5px 12px;border-radius:18px;background:#123244c9}
+#hud #task :is(#taskName,#taskHead,#taskPlace){font-size:13px;margin:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;letter-spacing:0}
+#taskHead{color:#a6f3dc;flex:none}
+#viewBtn{display:none}
+.touchGame #hud #viewBtn{position:absolute;display:flex;gap:4px;align-items:center;justify-content:center;background:#102f40c9;color:#fff;border:1px solid #fff8;left:var(--pad);top:calc(var(--pad) + var(--map) + 32px);border-radius:20px;font-size:12px;padding:7px 10px}
+.touchGame.shortGame #hud #viewBtn{top:calc(var(--pad) + var(--map) + 27px);padding:5px}
+.touchGame.lowGame #hud #viewBtn{top:var(--pad);left:calc(var(--pad) + 104px);width:35px;height:35px}
+.touchGame.lowGame #viewLabel{display:none}
+#hud #toast{top:23%;max-width:min(47%,560px);text-wrap:pretty}
+#hud #miniBtn,#hud #journalBtn,#hud #task,#hud .clock,#hud #controls{backdrop-filter:none}
+@media(pointer:fine) and (max-width:820px){
+ #hud #controls{display:flex;font-size:11px;gap:6px;padding:7px 10px}
+ #hud :is(#joystick,#useMobile,#jump,#run){display:none}
+}
+@media(pointer:fine) and (min-width:590px){
+ #controls span:nth-child(2){display:inline}
+}
+@media(pointer:fine) and (max-width:500px){
+ #hud #controls span:nth-child(3),#hud #mouseHint{display:none}
+}
+@media(pointer:coarse),(max-width:900px),(max-height:510px){
+ #hud #nav{width:clamp(181px,27vw,232px);gap:6px}
+ #hud #journalBtn{border-radius:14px;gap:7px;padding:9px}
+ .taskGlyph{width:36px;height:36px}
+ .jobMeta{font-size:11px}
+ #jobTitle{font-size:15px;margin-top:1px}
+ #mailPing{padding:8px 10px;font-size:13px;border-radius:12px}
+ .touchGame #hud #miniBtn{inset:var(--pad) auto auto var(--pad)}
+ .touchGame #hud #location{font-size:11px;line-height:16px;top:calc(100% - 8px);padding:2px 8px;white-space:nowrap;max-width:125%;overflow:hidden}
+ .touchGame #hud #location svg{display:none}
+ .touchGame #hud .clock{left:50%;transform:translateX(-50%);height:34px}
+ .touchGame #hud #task{top:calc(var(--pad) + 38px);min-width:0;padding:3px 10px;max-width:34%}
+ .touchGame #hud #task :is(#taskName,#taskHead,#taskPlace){font-size:11px}
+ .touchGame #hud #taskPlace{display:none}
+ .touchGame #hud #toast{top:26%;max-width:45%;font-size:12px}
+}
+@media(max-width:680px),(max-height:330px){
+ #hud #nav{width:163px}
+ #hud #journalBtn{gap:5px;padding:6px 8px}
+ .taskGlyph{width:31px;height:31px}
+ #jobTitle{font-size:13px}
+ .jobMeta small,#mailPing span{display:none}
+ #hud #taskPlace{display:none}
+ .touchGame #hud #task{max-width:25%}
+}
+@media(max-width:510px){
+ #hud #nav{width:148px}
+ #hud .clock,.touchGame #hud .clock{left:46%}
+ #hud #task,.touchGame #hud #task{display:none}
+ #hud #journalBtn #jCount{display:none}
+ #hud #toast{top:42%}
+}
+/* Handwritten notes, invitation cards and the six recordings. */
+.deskTabs{display:flex;gap:5px;border-bottom:1px solid #d9e4da;padding:0 0 12px;margin-bottom:14px}
+.deskTabs button{flex:1;display:flex;align-items:center;justify-content:center;gap:8px;background:none;color:#456662;font-weight:700;font-size:15px;padding:10px 6px;border-radius:11px}
+.deskTabs button:hover{background:#e6ede1}
+.deskTabs button[aria-pressed=true]{background:#155b56;color:white}
+#missionBoard .storyGrid{grid-template-columns:minmax(0,1.47fr) minmax(0,1fr)}
+#mbCard.storyPoster{min-height:255px;gap:16px}
+#mbCard.storyPoster p{font-size:15px;max-width:75%;text-shadow:0 1px 4px #0c373c}
+#mbCard.storyPoster p b{color:#ffde96}
+.deskStack{display:grid;grid-template-rows:repeat(4,minmax(0,1fr));gap:10px}
+.deskTiles{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.deskTiles.toolGrid{grid-template-columns:repeat(3,minmax(0,1fr))}
+.diaryEntry{display:flex;align-items:center;gap:12px;border-radius:16px;background:#fffefa;border:1px solid #dce5d9;padding:13px 15px;text-align:left;min-width:0;color:#194649}
+.diaryEntry i{width:43px;height:43px;flex:none;display:grid;place-items:center;background:#dcefe7;color:#14665f;border-radius:15px}
+.diaryEntry.bowl i,.diaryEntry.sun i{background:#fff0d2;color:#a96512}
+.diaryEntry.heart i{background:#fbe0de;color:#b45051}
+.diaryEntry.star i,.diaryEntry.moon i{background:#ebe2fc;color:#7053a1}
+.diaryEntry.ball i,.diaryEntry.cal i{background:#dfecff;color:#305f92}
+.diaryEntry span{flex:1;min-width:0;overflow-wrap:anywhere}
+.diaryEntry strong{font-size:22px;color:#7b9a94;font-weight:400}
+.diaryEntry b{display:block;font-size:16px;line-height:1.4}
+.diaryEntry small{display:block;color:#57736f;margin-top:4px}
+.diaryEntry em{margin-left:6px;background:#c05137;color:#fff;font-size:11px;border-radius:6px;font-style:normal;vertical-align:middle;padding:1px 5px}
+.diaryEntry:hover,.tapeTrail:hover{border-color:#76aa96;background:#f3fcf4}
+.deskTop{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 16px;margin-bottom:13px;background:#e3efe5;color:#25594d;border-radius:12px}
+.deskTop span{font-size:12px}
+.afterTiles{margin-top:14px}
+.tapeTrail{background:#fffffb;border:1px solid #dae4d8;border-radius:15px;padding:12px 14px;text-align:left;color:#2a5551}
+.tapeTrail small{float:right;color:#538075}
+.tapeTrail div{display:flex;margin-top:9px}
+.tapeTrail span{flex:1;position:relative;text-align:center;color:#65817d;font-size:12px}
+.tapeTrail i{display:grid;place-items:center;background:#ecf0e9;color:#53746c;width:21px;height:21px;border-radius:50%;margin:0 auto 4px;font-weight:700;font-style:normal}
+.tapeTrail span+span:before{content:"";position:absolute;height:2px;top:10px;left:calc(-50% + 14px);right:calc(50% + 14px);background:#d8e3db}
+.takeDone i{background:#1b816e;color:white}
+.takeActive i{background:#f8c36d;color:#61451d}
+.tapeTrail .takeActive{color:#74480a;font-weight:700}
+.castChat>div{display:flex;align-items:start;gap:12px;margin-bottom:12px}
+.castChat p{margin:0;padding:11px 16px;line-height:1.65;background:#edf5ec;color:#204944;border-radius:4px 16px 16px}
+.castChat p b{display:block;font-size:13px;color:#237266}
+.castChoice{display:flex;gap:9px;flex-wrap:wrap;margin-top:13px}
+.mbLead .castChoice{margin-top:0}
+.castRecord{padding:18px 23px;border-radius:18px;background:linear-gradient(130deg,#154258,#197363);color:#fff9ea}
+.castRecord small{color:#ffdf9b}
+.castTape{list-style:none;padding:0;margin:0 0 12px}
+.castTape li{border-bottom:1px dashed #c0d3c6;padding:12px 0;color:#607a75}
+.castTape li.collected{color:#125552}
+.castTape li span{float:right;font-size:12px}
+.castTape li p{margin:6px 0 0}
+@media(max-height:535px),(max-width:760px){
+ .deskTabs{margin-bottom:8px;padding-bottom:7px}
+ .deskTabs button{padding:6px 4px;font-size:13px;gap:4px}
+ #missionBoard .storyGrid{gap:9px}
+ #mbCard.storyPoster{min-height:154px;padding:13px 15px;gap:7px}
+ #mbCard.storyPoster h3{font-size:20px}
+ #mbCard.storyPoster p{font-size:13px;line-height:1.45;max-width:86%}
+ #mbCard.storyPoster .mbActions button{padding:7px 11px}
+ .deskStack,.deskTiles{gap:7px}
+ .diaryEntry{padding:8px 11px;gap:8px;border-radius:12px}
+ .diaryEntry i{width:34px;height:34px;border-radius:10px}
+ .diaryEntry b{font-size:14px}
+ .diaryEntry small{margin-top:1px}
+ .tapeTrail{padding:7px 9px;font-size:12px;border-radius:11px}
+ .tapeTrail div{margin-top:4px}
+ .tapeTrail span{font-size:11px}
+ .tapeTrail i{width:18px;height:18px;margin-bottom:2px}
+ .castChat>div{margin-bottom:7px}
+ .castChat p{padding:7px 11px;font-size:14px}
+ .deskTop{padding:7px 10px;margin-bottom:7px}
+}
+@media(max-width:690px){
+ .deskTiles.toolGrid{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .diaryEntry strong{display:none}
+ #missionBoard .storyGrid{grid-template-columns:minmax(0,1.35fr) minmax(0,1fr)}
+}
+@media(max-width:550px){
+ #missionBoard .storyGrid,.deskTiles,.deskTiles.toolGrid{grid-template-columns:minmax(0,1fr)}
+ .deskTabs svg{display:none}
+ .deskTop{flex-wrap:wrap}
+}
+#savePing{position:absolute;bottom:calc(var(--pad) + 54px);left:50%;transform:translateX(-50%);padding:6px 14px;font-size:13px;font-weight:600;border-radius:18px;background:#173f46e6;color:#e3fff5;white-space:nowrap;pointer-events:none}
+.saveCard{display:flex;align-items:center;justify-content:space-between;gap:8px;border-radius:14px;background:#e9f4ee;color:#1b5652;padding:12px 18px;margin-bottom:12px}
+.saveCard small{display:block;font-size:12px;margin-top:4px}
+.saveCard .btn{white-space:nowrap;background:white}
+@media(max-height:535px){#savePing{bottom:calc(var(--pad) + 3px);font-size:11px}.saveCard{padding:6px 10px;font-size:13px}}

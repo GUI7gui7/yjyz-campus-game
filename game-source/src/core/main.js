@@ -75,7 +75,7 @@ function switchGraphics(){
  graphic=1-graphic;putItem('quality',graphic);renderer.shadowMap.enabled=!!graphic;renderer.shadowMap.needsUpdate=true;
  resetBudget();scene.traverse(o=>{if(o.material)o.material.needsUpdate=true});resize()
 }
-function resetMotion(){land();viewTailX=viewTailY=0;clearHover();for(let k in keys)keys[k]=false;drag=null;joyId=null;stick.x=stick.z=0;$('knob').style.transform=''}
+function resetMotion(){land();resetLook();for(let k in keys)keys[k]=false;drag=null;joyId=null;stick.x=stick.z=0;$('knob').style.transform=''}
 function start(){started=true;initSound()}
 function interact(){if(menu)return;start();activity();if(action)action();else toast('靠近楼梯、房间或同学再互动。点地图可以直接去楼前。')}
 addEventListener('resize',queueResize);
@@ -85,7 +85,12 @@ document.addEventListener('fullscreenchange',queueResize);
 document.addEventListener('webkitfullscreenchange',queueResize);
 window.visualViewport?.addEventListener('resize',queueResize);
 window.visualViewport?.addEventListener('scroll',queueResize);
-addEventListener('blur',resetMotion);document.addEventListener('visibilitychange',()=>{resetMotion();last=performance.now()});
+function pauseInput(){
+ resetMotion();
+ if(document.pointerLockElement===canvas)document.exitPointerLock();
+ last=performance.now();due=0
+}
+addEventListener('blur',pauseInput);document.addEventListener('visibilitychange',pauseInput);
 addEventListener('keydown',e=>{
  if(portraitPaused)return;
  if(listening.active()){
@@ -94,8 +99,17 @@ addEventListener('keydown',e=>{
  }
  if(festival.active){if(e.code==='Escape')festival.stop();if(e.code==='Space'&&!e.repeat)festival.angle();e.preventDefault();return}
  if(air&&['Escape','KeyM','KeyH','KeyT','KeyE'].includes(e.code)){exitAir();return}
- if(e.code==='Escape'){if(menu)closeMenu();return}
+ if(e.code==='Escape'){
+  if(menu)closeMenu();
+  else if(document.pointerLockElement===canvas)document.exitPointerLock();
+  return
+ }
  if(e.ctrlKey||e.metaKey||e.altKey||/INPUT|SELECT|TEXTAREA/.test(e.target.tagName))return;
+ if(e.code==='Tab'&&!air&&!e.shiftKey&&(!menu||menu==='journal')){
+  e.preventDefault();
+  if(!e.repeat){start();if(menu)closeMenu();else journal()}
+  return
+ }
  if(['KeyM','KeyT','KeyH','KeyE','KeyW','KeyS','KeyA','KeyD','ArrowLeft','ArrowRight','ArrowUp','ArrowDown'].includes(e.code))e.preventDefault();
  if(!menu&&!air&&e.code==='Space'&&e.target.tagName!=='BUTTON'){
   e.preventDefault();if(!e.repeat)jump();return
@@ -106,7 +120,8 @@ addEventListener('keydown',e=>{
  if(e.code==='KeyV')toggleBehind();if(e.code==='KeyJ')journal();if(e.code==='KeyM')mapMenu();if(e.code==='KeyT')scheduleMenu();if(e.code==='KeyE')interact();if(e.code==='KeyH')settings();
 });
 addEventListener('keyup',e=>keys[e.code]=false);
-let hover=null, followMouse=getItem('mouseFollow',true)!==false;
+let followMouse=getItem('mouseFollow',true)!==false;
+let hovering=false,hoverX=0,hoverY=0,freeCursor=false,lockFailed=false;
 const phoneInput=matchMedia('(pointer: coarse)').matches||(navigator.maxTouchPoints>0&&matchMedia('(hover: none)').matches);
 renderer.shadowMap.enabled=!!graphic;
 const savedFrames=getItem('frameTarget',null);
@@ -138,12 +153,20 @@ function monitorBudget(elapsed){
 }
 const rotateScreen=$('rotateScreen');
 let portraitPaused=false,focusBeforeTurn=null;
-function clearHover(){hover=null}
-function modeHint(){
- $('mouseHint').textContent=followMouse?'移动鼠标转头':'按住拖动转头';
- canvas.style.cursor=followMouse?'crosshair':'grab'
+function clearHover(){hovering=false}
+function resetLook(){
+ clearHover();pendingX=pendingY=viewTailX=viewTailY=0
 }
-function toggleFollow(){followMouse=!followMouse;putItem('mouseFollow',followMouse);clearHover();modeHint();settings()}
+function canLockLook(){
+ return followMouse&&!phoneInput&&!menu&&!air&&!listening.active()&&!festival.active&&!portraitPaused&&!document.hidden
+}
+function modeHint(){
+ const locked=document.pointerLockElement===canvas;
+ const manual=!followMouse||lockFailed||!canvas.requestPointerLock;
+ $('mouseHint').textContent=locked?'Esc 释放鼠标':manual?'按住拖动转头':'点击画面隐藏光标';
+ canvas.style.cursor=locked?'none':manual?'grab':'default'
+}
+function toggleFollow(){followMouse=!followMouse;putItem('mouseFollow',followMouse);lockFailed=freeCursor=false;resetLook();modeHint();settings()}
 function viewOption(){return phoneInput?btn(document.fullscreenElement||document.webkitFullscreenElement?'退出全屏':'横屏全屏','wideView()'):btn(followMouse?'转头 · 跟随鼠标':'转头 · 按住拖动','toggleFollow()')}
 function orientationCheck(){
  const hold=phoneInput&&innerWidth<=innerHeight;
@@ -183,18 +206,38 @@ $('goWide').onclick=wideView;
 modeHint();
 canvas.addEventListener('pointerleave',clearHover);
 canvas.addEventListener('pointerenter',clearHover);
+function lockError(){
+ if(lockFailed||document.pointerLockElement===canvas)return;
+ lockFailed=true;resetLook();modeHint();
+ if(!menu)toast('未能锁定鼠标，按住画面拖动也能转向。')
+}
+document.addEventListener('pointerlockerror',lockError);
+document.addEventListener('pointerlockchange',()=>{
+ resetLook();drag=null;
+ if(document.pointerLockElement===canvas){
+  if(!canLockLook()||!document.hasFocus()){document.exitPointerLock();return}
+  lockFailed=false
+ }else{
+  // Esc returns a usable cursor without steering toward a HUD control.
+  freeCursor=true
+ }
+ modeHint()
+});
 canvas.onpointerdown=e=>{
- if(menu||drag||portraitPaused||festival.active)return;
+ if(menu||drag||portraitPaused||festival.active||document.pointerLockElement===canvas||e.button!==0)return;
  start();clearHover();
- if(e.pointerType==='mouse'&&followMouse&&!air&&!listening.active())return;
- drag={id:e.pointerId,x:e.clientX,y:e.clientY};canvas.setPointerCapture(e.pointerId)
+ // Keep a working drag even if this browser denies the lock request.
+ drag={id:e.pointerId,x:e.clientX,y:e.clientY};canvas.setPointerCapture(e.pointerId);
+ if(e.pointerType==='mouse'&&canLockLook()&&canvas.requestPointerLock){
+  try{canvas.requestPointerLock()?.catch(lockError)}catch{lockError()}
+ }
 };
 
-// The controller integrates every pointer delta exactly once. A short, bounded
-// lag only affects the rendered camera and is dropped on pause or navigation.
+// High polling-rate mice can deliver many deltas per frame. Accumulate them
+// before integration so smoothing and direction changes use the render clock.
 let lookMode=Number(getItem('lookMode-2',1));
 if(![0,1,2].includes(lookMode))lookMode=1;
-let viewTailX=0,viewTailY=0;
+let pendingX=0,pendingY=0,viewTailX=0,viewTailY=0;
 function changeTurn(){
  lookMode=(lookMode+1)%3;putItem('lookMode-2',lookMode);resetMotion();settings()
 }
@@ -206,7 +249,7 @@ function setSensitivity(v){
  if(!Number.isFinite(amt))return;
  lookSensitivity=clamp(Math.round(amt/5)*5,40,200);
  putItem('lookSensitivity',lookSensitivity);
- viewTailX=viewTailY=0;clearHover();
+ resetLook();
  const slider=$('lookSlider');
  if(slider){
   slider.value=lookSensitivity;
@@ -221,8 +264,12 @@ function turnPanel(){
   '<div class="row wrap">'+turnOptions()+viewOption()+'</div></div>'
 }
 function pointerLook(dx,dy,s){
- const k=s*(lookSensitivity/100)*(air?1:[1,.78,1.25][lookMode]),a=P.yaw,b=P.pitch;
- look(dx,dy,k);
+ pendingX+=dx*s;pendingY+=dy*s
+}
+function consumeLook(){
+ if(pendingX===0&&pendingY===0)return;
+ const k=(lookSensitivity/100)*(air?1:[1,.78,1.25][lookMode]),a=P.yaw,b=P.pitch;
+ look(pendingX,pendingY,k);pendingX=pendingY=0;
  if(air||lookMode!==1||listening.active())return;
  const x=a-P.yaw,y=b-P.pitch;
  if(x*viewTailX<0&&abs(x)>.005)viewTailX*=.25;
@@ -232,7 +279,7 @@ function pointerLook(dx,dy,s){
 function easeView(dt){
  if(viewTailX===0&&viewTailY===0)return;
  if(dt>.07||air||listening.active()||festival.active){viewTailX=viewTailY=0;return}
- const settle=Math.exp(-dt/.036);
+ const settle=Math.exp(-dt/.018);
  viewTailX*=settle;viewTailY*=settle;
  if(abs(viewTailX)<.00021)viewTailX=0;
  if(abs(viewTailY)<.00021)viewTailY=0;
@@ -245,18 +292,20 @@ function look(x,y,s){
  P.yaw-=x*s;P.pitch=clamp(P.pitch-y*s,-1.39,1.4)
 }
 canvas.onpointermove=e=>{
- if(menu||portraitPaused||festival.active||document.hidden){clearHover();return}
+ if(document.pointerLockElement===canvas||menu||portraitPaused||festival.active||document.hidden){clearHover();return}
  if(drag&&drag.id===e.pointerId){
   pointerLook(e.clientX-drag.x,e.clientY-drag.y,e.pointerType==='touch'?.0054:.004);
   drag.x=e.clientX;drag.y=e.clientY;return
  }
- if(e.pointerType!=='mouse'||!followMouse||air||drag||listening.active())return;
- const prior=hover;
- hover={x:e.clientX,y:e.clientY};
- if(!prior)return;
- const dx=e.clientX-prior.x,dy=e.clientY-prior.y;
- pointerLook(dx,dy,.00415)
+ if(e.pointerType!=='mouse'||drag||freeCursor||lockFailed||!canvas.requestPointerLock||!canLockLook())return;
+ if(hovering)pointerLook(e.clientX-hoverX,e.clientY-hoverY,.00415);
+ hovering=true;hoverX=e.clientX;hoverY=e.clientY
 };
+// Locked pointer events carry fixed screen coordinates. Read only the relative
+// mouse stream, never both pointermove and mousemove for the same motion.
+document.addEventListener('mousemove',e=>{
+ if(document.pointerLockElement===canvas&&canLockLook())pointerLook(e.movementX,e.movementY,.00415)
+});
 canvas.onlostpointercapture=canvas.onpointercancel=canvas.onpointerup=e=>{if(drag?.id===e.pointerId)drag=null};
 
 const joy=$('joystick');
@@ -272,7 +321,7 @@ joy.onlostpointercapture=joy.onpointerup=joy.onpointercancel=e=>{if(joyId===e.po
 $('jump').onpointerdown=e=>{e.preventDefault();jump()};
 $('jump').onclick=e=>{if(e.detail===0)jump()};
 $('run').onpointerdown=e=>{keys.Run=true;$('run').setPointerCapture(e.pointerId)};$('run').onlostpointercapture=()=>keys.Run=false;
-$('mapBtn').onclick=$('miniBtn').onclick=()=>mapMenu();$('timeBtn').onclick=()=>scheduleMenu();$('brand').onclick=$('prefs').onclick=settings;
+$('miniBtn').onclick=()=>mapMenu();
 $('task').onclick=taskMenu;$('close').onclick=closeMenu;$('overlay').onclick=e=>{if(e.target===$('overlay'))closeMenu()};
 $('action').onclick=$('useMobile').onclick=interact;
 // Tapping immediately after a swipe can suppress the browser's synthesized click.
@@ -324,17 +373,19 @@ function tick(t){
  due=due&&t-due<period?due+period:t+period;
  const elapsed=t-last,dt=clamp(elapsed*.001,0,.09);last=t;
  monitorBudget(elapsed);
+ if(document.pointerLockElement===canvas&&!canLockLook())document.exitPointerLock();
  if(!document.hidden&&!portraitPaused)duckPond.tick(dt);
  if(!document.hidden&&!menu&&!portraitPaused){
+  consumeLook();
   if(!air&&!festival.active&&!listening.active()&&started&&rate>0){
    const old=time,entry=now();advance(dt*rate/60,false);
    if(old<entry.a&&time>=entry.a){bell();toast(entry.name+'开始了 · '+destText())}else if(entry.b<=time&&entry.b<1440)bell()
   }
   const simDt=started?dt:dt*.36;
-  gameSec+=simDt;if(air)aerialTick(dt);else if(!festival.active&&!listening.active())move(dt);easeView(dt);people(simDt);lighting();castTick();if(listening.active())listening.frame();weatherTick(dt);festival.tick(dt);fair.tick();
+  gameSec+=simDt;if(air)aerialTick(dt);else if(!festival.active&&!listening.active())move(dt);easeView(dt);people(simDt);lighting();castTick();companion.tick(dt);if(listening.active())listening.frame();weatherTick(dt);festival.tick(dt);fair.tick();
   hudAge+=dt;if(!listening.active()&&hudAge>.083){hudAge=0;hud()}
   drawCampus(cam);
  }
  requestAnimationFrame(tick)
 }
-resize();move(0);people(0);lighting();weatherTick(0);hud();drawCampus(cam);$('loading').hidden=true;requestAnimationFrame(tick);
+resize();campusSave.restore();move(0);people(0);lighting();weatherTick(0);hud();drawCampus(cam);$('loading').hidden=true;requestAnimationFrame(tick);

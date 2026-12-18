@@ -4,6 +4,7 @@ function stages(){
  const list=week[day],student=yearProfile(),missions=[];
  if(edited){
   for(const item of list){
+    if(isRecess(item))continue;
     const b=byId[item.place],d=destination(b,item),loc=item.place;
     let type=['court','track','smalltrack','gym','pool'].includes(loc)?'sport':['school','lab','lib'].includes(b.kind)?'lesson':b.kind==='food'?'meal':b.kind==='dorm'?'rest':['lake','chunhui','swan','zhuangyuan'].includes(loc)?'visit':'arrive';
     const title=item.name;
@@ -55,14 +56,9 @@ function awardStage(event){
  }else if(event!=='sport'){
    if(q.place!==activeB?.id||q.level!==activeF||q.room!==roomAt(activeB))return ''
  }
- logBook[id]=n+1;putItem('dailyLog',logBook);updateQuestBtn();
+ logBook[id]=n+1;putItem('dailyLog',logBook);
  if(n+1===seq.length){progress.social+=2;progress.health+=2;return '日记已完成 · 交友和活力各 +2'}
  return '已完成「'+q.title+'」 · 下一站 '+byId[seq[n+1].place].name
-}
-function updateQuestBtn(){
- if(!$('journalBtn'))return;
- const {n,seq}=chapter();$('jCount').textContent=n+'/'+seq.length;
- $('journalBtn').title='主线任务与运动 (J) · '+n+'/'+seq.length
 }
 function questFeed(){
  const {q}=chapter();
@@ -79,27 +75,8 @@ function questGo(){
 }
 function confirmVisit(){
  const r=awardStage('arrive');if(!r){$('sub').textContent='到达本项任务的指定位置后即可打卡。';return}
- save();journal();$('sub').textContent=r
+ save();journal('day');$('sub').textContent=r
 }
-function journal(){
- const {seq,n,q}=chapter();
- const invite=currentInvite();
- let h=idCard()+youth.link()+classLink()+'<div class="storyShortcuts"><button onclick="term.home()"><b>学期主线　›</b><small>'+term.title()+'</small></button><button onclick="editMenu(day)"><b>自由排课　›</b><small>'+daynames[day]+' · 自选科目和时间</small></button><button onclick="openBonds()"><b>同窗来信　›</b><small>'+esc(bondProgress())+'</small></button><button onclick="openAlbum()"><b>校园摄影　›</b><small>'+albumProgress()+'</small></button></div><div class="row wrap line" style="margin:8px 0 14px">'+btn(invite?invite.name+' · '+invite.title:'同学邀请','invitations()','go')+btn('校园活动','openEvents()','go')+btn('运动场','exercise()')+btn(homeworkTitle(),'homeworkMenu()',homeworkTitle().includes('老师')?'go':'btn')+btn('围栏外卖','openTakeout()')+(schoolYear===3?btn('高考倒计时','seniorBoard.config()'):'')+btn('调整时间','clockMenu()')+festival.link()+'</div><div class="row between wrap"><b>'+yearProfile().name+' · '+daynames[day]+'　'+n+' / '+seq.length+'</b>'+btn('切换年级与时间','scheduleMenu()')+'</div>';
- h+='<div class="routebar"><i style="width:'+n*100/seq.length+'%"></i></div>';
- if(!q)h+='<div class="card"><h3>这一天，写进了校园日记</h3><p>获得一枚日记印章。已收集 '+Object.entries(logBook).filter(([k,v])=>k.split(".").length-2===v).length+' 枚。下个上学日会有不同的校园终点。</p>'+btn('下一上学日','bedtime.open()','go')+'</div>';
- seq.forEach((e,i)=>{
-  const on=i===n;
-  h+='<div class="jrow '+(on?'jactive':i<n?'jdone':'')+'"><span>'+(i<n?'✓':i+1)+'</span><div><b>'+esc(e.title)+'</b>　<small>'+(e.item?fmt(e.item.a)+' · ':'')+(e.type==='sport'&&!edited?'任选运动':byId[e.place].name+(e.level?' '+e.level+'0'+e.room:''))+'</small>';
-  if(on)h+='<p>'+e.prompt+'</p><div class="row wrap">'+btn(e.type==='sport'?'选择运动':e.item?'按课表时间前往':'直接前往','questGo()','go')+btn('查看地图',"mapMenu('"+e.place+"')")+(e.type==='arrive'?btn('确认打卡','confirmVisit()'):'')+'</div>';
-  h+='</div></div>'
- });
- h+='<div class="row between wrap line"><small>按顺序完成互动可获得印章。</small>'+btn('运动场 · 自由练习','exercise()')+'</div>';
- if(getItem('goldenHour',false))h+='<div class="card" style="background:linear-gradient(110deg,#fff0d8,#ffdcd8 64%,#e3d8ed);color:#683c44"><b>收藏 · 那天的晚霞</b><p>放学时抬头，天空正好变成了橘子汽水的颜色。</p></div>';
- modal('journal','校园日记','每日任务跟随课表更新，可直接跳到对应时间和地点。',h)
-}
-$('journalBtn').onclick=journal;
-addEventListener('campus-schedule-change',updateQuestBtn);
-updateQuestBtn();
 function westBasket(){
  return westPitches.find(q=>abs(P.x-q.x)<6.5&&abs(P.z-q.z)<10.97&&P.y<.25)||null
 }
@@ -121,12 +98,13 @@ function playSport(mode){
 function finishSport(mode,score){
  const titles={basket:'五球投篮',run:'100 米短跑',swim:'25 米自由泳'};
  athletics[mode]=String(score);putItem('athletics',athletics);
- const earned=[awardStage('sport',mode),typeof settleInvite==='function'?settleInvite(mode):'',bondEvent(mode),eventScore(mode,score),youth.note(mode,score)].filter(Boolean).join('　');progress.health+=3;save();closeMenu();advance(15,false);tone(524,.21,0,.04);tone(784,.21,.13,.04);
+ const earned=[bestFriend.scored(mode,parseInt(score,10)),chapterPath.note('sport'),awardStage('sport',mode),typeof settleInvite==='function'?settleInvite(mode):'',bondEvent(mode),eventScore(mode,score),youth.note(mode,score)].filter(Boolean).join('　');progress.health+=3;save();closeMenu();advance(15,false);tone(524,.21,0,.04);tone(784,.21,.13,.04);
  modal('podium','挑战完成','活力 +3　·　游戏时间 +15 分钟','<div class="card"><h3>'+titles[mode]+'</h3><p>'+esc(String(score))+'</p><strong>'+earned+'</strong></div><div class="row wrap">'+btn('再来一场',"playSport('"+mode+"')",'go')+btn('换个项目','exercise()')+btn('运动会','schoolFair.enter(1)')+btn('主线任务','journal()')+btn('返回校园','closeMenu()')+'</div>')
 }
 // Free throws use the actual court, board and rim in the campus scene.
 function basketball(){
  if(menu)closeMenu();
+ companion.reset();
  if(document.pointerLockElement)document.exitPointerLock();
  if(guideTeacher)guideTeacher.visible=false;if(heroModel)heroModel.visible=false;
  resetMotion();menu='basket';$('hud').hidden=true;
@@ -146,6 +124,8 @@ function basketball(){
  const orb=new T.Mesh(geo,mat);orb.frustumCulled=false;scene.add(orb);
  const localCourt=westBasket(),origin=localCourt?.x??131,hoopZ=localCourt?localCourt.z-localCourt.rim:-10.74,rimY=localCourt?3.096:3.05,startZ=hoopZ+4.9,h0=1.82,gravity=9.81,arcTime=1.05;
  const cursor=$('aim').querySelector('em'),range=$('aim').querySelector('i'),note=$('feedback');
+ const together=localCourt&&bestFriend.waiting();
+ if(together)$('throwInfo').querySelector('b').textContent='和大哥投五球';
  let attempts=0,points=0,released=0,startedAt=performance.now(),aim=0,target=.5,off=0,done=false,hit=false;
  const spread=.132;
  function prepare(){
@@ -174,6 +154,7 @@ function basketball(){
   view.aspect=playView.w/playView.h;
   view.fov=view.aspect>1.8?59:66;view.updateProjectionMatrix();view.position.set(origin,1.575,startZ+1.27);view.lookAt(origin,2.588,hoopZ);
   sky.position.copy(view.position);
+   if(together)bestFriend.sideline(origin,hoopZ,t/1000);
   if(!released){
    const phase=(t-startedAt)*(.00058+attempts*.000032);
    aim=.5-.5*cos(phase*2*PI);cursor.style.left=aim*100+'%';
@@ -189,6 +170,7 @@ function basketball(){
      done=true;
      if(hit){points++;note.textContent='空心入网！';tone(784,.17,0,.043);tone(1046,.23,.1,.048)}
      else{note.textContent=off>0?'偏右了 · 下次早点出手':'偏左了 · 再来一次';tone(148,.13,0,.05)}
+     if(together)note.textContent=hit?'大哥喊“漂亮！再来一个！”':'大哥喊“没事，'+(off>0?'下球早点出手！':'再等半拍！')+'”';
      $('goals').textContent='进球 '+points
     }
     const rim=!hit&&abs(off)<.37;

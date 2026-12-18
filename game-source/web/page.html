@@ -2,7 +2,7 @@
 <html lang="zh-CN">
 <head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
 <title>阳江一中 · 校园日记</title>
-<meta name="author" content="规7."><meta name="campus-build" content="mobile-11">
+<meta name="author" content="规7."><meta name="campus-build" content="campus-12">
 <meta name="description" content="规7. 创作的免费校园模拟游戏。穿过连廊，找个座位，和同学一起走过高中三年。">
 <style>
 *{box-sizing:border-box}html,body{padding:0;margin:0;height:100%;overflow:hidden;font-family:"Microsoft YaHei","PingFang SC",system-ui,sans-serif;color:#142d3e;background:#bddfe9;font-size:14px}
@@ -130,15 +130,26 @@ input,select{max-width:100%;min-width:0;padding:7px 5px;border:1px solid #c5d8d7
 <body>
 <canvas id="scene" aria-label="第一人称三维校园"></canvas>
 <div id="hud">
- <button id="brand" class="badge row" title="校园日记与游戏说明">
- <svg class="logo" viewBox="0 0 44 44"><circle cx="22" cy="22" r="22" fill="#136864" stroke="none"/><circle cx="22" cy="22" r="19" stroke="#a7dcce" stroke-width="1"/><circle cx="22" cy="15" r="5.7" fill="#fac773" stroke="none"/><path stroke="#fff" d="M8 19Q16 19 22 25Q28 19 36 19 M9 24Q16 24 22 29Q28 24 35 24 M12 29Q18 30 22 33Q26 30 32 29"/></svg>
- <div style="text-align:left"><div class="brand">阳江一中</div><div class="micro">校园日记</div></div><div id="location"></div></button>
  <div class="clock row"><span id="sunIcon"></span><span id="hour">06:50</span><span id="day">周一</span><span id="skyTag"></span></div>
- <div id="nav" class="row"><button id="journalBtn" class="menuBtn">任务<span id="jCount"></span></button><button id="mapBtn" class="menuBtn" title="校园地图 (M)"></button><button id="timeBtn" class="menuBtn" title="一周课表 (T)"></button><button id="prefs" class="menuBtn" title="设置与玩法 (H)"></button></div>
- <button id="task"><div class="row cap" id="taskHead"></div><div id="taskName"></div><div id="taskPlace"></div></button>
- <div id="controls"><span><kbd>WASD</kbd>移动</span><span><kbd>Shift</kbd>跑步</span><span><kbd>空格</kbd>跳跃</span><span id="mouseHint">移动鼠标转头</span><span><kbd>E</kbd>互动</span></div>
+ <div id="nav">
+  <button id="journalBtn" aria-keyshortcuts="Tab J" title="任务和全部功能 (Tab)">
+   <svg class="taskGlyph" width="46" height="46" viewBox="0 0 48 48" aria-hidden="true"><g transform="rotate(-8 24 24)" stroke-linejoin="round" stroke-linecap="round">
+    <rect x="7" y="5" width="34" height="39" rx="6" stroke="#286662" fill="#82c8b0"/>
+    <rect x="10" y="3" width="32" height="37" rx="5" stroke="#ffe1a1" fill="#fff7df"/>
+    <path d="M6 12h7M6 21h7M6 30h7" stroke="#203e49" stroke-width="3.7"/>
+    <path d="M18 15l2 2 4-5m3 3h9M18 24l2 2 4-5m3 3h9" stroke="#20635c" stroke-width="2.3"/>
+    <path d="M29 31h8v14l-4-3-4 3z" fill="#ff915e" stroke="#c85636"/></g></svg>
+   <span class="jobLabel"><span class="jobMeta"><b id="jobKind">校庆主线</b><span id="jCount"></span><small>全部 ›</small></span><strong id="jobTitle">校庆的空白节目单</strong><span id="lessonBrief"></span></span>
+  </button>
+  <button id="examAlert" onclick="term.home()" hidden></button>
+   <button id="mailPing" hidden></button>
+ </div>
+ <button id="task" title="查看当前日程或路线"><svg id="courseArrow" hidden width="19" height="19" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2 21 21 12 16 3 21Z" style="fill:#ffda83;stroke:#fff;stroke-width:1.3"/></svg><span id="taskHead"></span><span id="taskName"></span><span id="taskPlace"></span></button>
+ <div id="controls"><span><kbd>WASD</kbd>移动</span><span><kbd>Shift</kbd>跑步</span><span><kbd>空格</kbd>跳跃</span><span id="mouseHint">移动鼠标转头</span><span><kbd>E</kbd>互动</span><span><kbd>V</kbd>第一 / 第三人称</span><span><kbd>Tab</kbd>任务</span></div>
+ <button type="button" id="viewBtn" aria-label="切换第一和第三人称" aria-pressed="false"><svg width="18" height="18" viewBox="0 0 24 24"><circle cx="12" cy="8" r="3.5"/><path d="M5 21v-2a7 5 0 0 1 14 0v2M2 8V3h5m10 0h5v5"/></svg><span id="viewLabel">第三人称</span></button>
  <div id="cross"></div><div id="hintWrap"><button id="action" class="act" hidden></button></div><div id="toast"></div>
- <button id="miniBtn" title="展开校园地图"><canvas id="mini" width="360" height="360"></canvas></button>
+ <span id="savePing" role="status" hidden></span>
+ <button id="miniBtn" title="校园地图 (M)"><canvas id="mini" width="360" height="360"></canvas><span id="location"></span></button>
  <div id="joystick"><div id="knob"></div></div><button id="run">跑步</button><button id="jump">跳跃</button><button id="useMobile">互动</button>
 </div>
 <div id="overlay" hidden><section id="panel" role="dialog" aria-modal="true" aria-labelledby="title"><div class="top row between"><div><h2 id="title"></h2><div id="sub"></div></div><button id="close" class="close" aria-label="关闭"></button></div><div id="content"></div></section></div>

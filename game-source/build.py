@@ -10,6 +10,7 @@ SOURCE = Path(__file__).resolve().parent
 OUTPUT = SOURCE.parent / "outputs"
 DIST = SOURCE.parent / "dist"
 GAME = "阳江一中·校园日记.html"
+PORTRAITS = ("classmates.webp", "boys.webp", "girls.webp", "brother.png")
 
 
 def read(name):
@@ -42,13 +43,18 @@ def replace_once(text, marker, value):
 def build_game(modules):
     library = "/*\n" + read("vendor/three/LICENSE.txt") + "\n*/\n" + read("vendor/three/three.min.js")
     code = "\n".join(read(Path("src") / name) for name in modules)
-    page = replace_once(read("web/page.html"), "</style>", read("web/features.css") + "\n</style>")
+    styles = "\n".join(read("web/" + name) for name in ("features.css", "diary.css", "novel.css"))
+    page = replace_once(read("web/page.html"), "</style>", styles + "\n</style>")
     return page, library, code, (SOURCE / "assets/breeze.mp3").read_bytes()
 
 
 def build_standalone(page, library, code, music):
     song = "data:audio/mpeg;base64," + base64.b64encode(music).decode("ascii")
     code = replace_once(code, "__CAMPUS_SONG__", song)
+    for index, name in enumerate(PORTRAITS):
+        image = (SOURCE / "assets" / name).read_bytes()
+        mime = "image/" + Path(name).suffix[1:]
+        code = replace_once(code, f"__PORTRAIT_{index}__", f"data:{mime};base64," + base64.b64encode(image).decode())
     page = replace_once(page, "/*LIB*/", library)
     return replace_once(page, "/*GAME*/", code)
 
@@ -65,6 +71,9 @@ def build_site(page, library, code, music):
     # Both scripts download in parallel. Defer preserves the classic script order.
     code = replace_once(code, "__CAMPUS_SONG__", asset_url("breeze.mp3", music))
     files = {"breeze.mp3": music, "favicon.svg": read("assets/favicon.svg").encode()}
+    for index, name in enumerate(PORTRAITS):
+        files[name] = (SOURCE / "assets" / name).read_bytes()
+        code = replace_once(code, f"__PORTRAIT_{index}__", asset_url(name, files[name]))
     scripts = {}
     for marker, name, source in [("LIB", "three.js", library), ("GAME", "campus.js", code)]:
         data = files[name] = source.encode()
@@ -82,11 +91,13 @@ def build_site(page, library, code, music):
     files["index.html"] = page.encode()
     # Install only a complete, matching game. The music is optional.
     manifest = {"./": integrity(files["index.html"]), **scripts, "./favicon.svg": integrity(files["favicon.svg"])}
+    photo = files["brother.png"]
+    manifest[asset_url("brother.png", photo)] = integrity(photo)
     worker = replace_once(read("web/campus-offline.js"), "__MANIFEST__", json.dumps(manifest))
     revision = hashlib.sha256(worker.encode()).hexdigest()[:16]
     files["campus-offline.js"] = replace_once(worker, "__REV__", revision).encode()
     for name, data in files.items():
-        if name != "breeze.mp3" and re.search(
+        if name not in ("breeze.mp3", *PORTRAITS) and re.search(
                 rb'wxid_|xwechat_files|weixin://|wxpay://|id="campusAuthorCode"|'
                 rb'/orders/|data:image/[^;]{1,20};base64,[a-z0-9+/]{50}', data, re.I):
             raise ValueError(f"Check {name} for private or embedded payment material")

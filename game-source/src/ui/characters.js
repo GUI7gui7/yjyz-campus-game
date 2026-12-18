@@ -51,14 +51,59 @@ function characterMenu(subject='班主任'){
  for(const n of ['tName','hairSelect','shirt','spec'])$(n).oninput=edit;
  window.storeCast=()=>{
    Object.assign(character,{name:$('heroName').value.trim()||'小阳',sex:+$('heroSex').value,chase:$('behind').checked,teachers:draft});
-   putItem('character-v1',character);journal();$('sub').textContent='已更新角色和老师。室外跟随视角可在角色设置中开关。'
+   putItem('character-v1',character);syncViewButton();journal();$('sub').textContent='已更新角色和老师。室外第三人称可在角色设置中开关。'
  };
  show()
 }
-function toggleBehind(){character.chase=!character.chase;putItem('character-v1',character);toast(character.chase?'已开启室外跟随视角':'已切换第一人称')}
+const viewButton=$('viewBtn'),viewLabel=$('viewLabel'),viewDot=$('cross');
+let viewStatus='',insideFollow=false;
+function followIndoors(){return !!(P.y>.1||inside(activeB)||inGallery(P.x,P.z,1))}
+function syncViewButton(){
+ const next=!character.chase?'first':followIndoors()?'indoor':'follow';
+ if(next===viewStatus)return;
+ viewStatus=next;
+ const label=character.chase?'第一人称':'第三人称';
+ viewLabel.textContent=label;
+ viewButton.setAttribute('aria-pressed',String(!!character.chase));
+ viewButton.title=next==='indoor'?'室内暂用第一人称，按 V 关闭室外跟随':'切换到'+label+' (V)';
+ viewButton.setAttribute('aria-label',viewButton.title)
+}
+function toggleBehind(){
+ character.chase=!character.chase;putItem('character-v1',character);
+ syncViewButton();
+ insideFollow=viewStatus==='indoor';
+ toast(insideFollow?'楼内暂用第一人称，出楼自动跟随':character.chase?(phoneInput?'第三人称 · 滑动转向':'第三人称 · 移动鼠标转向'):'已切换第一人称')
+}
+viewButton.onclick=()=>{
+ start();toggleBehind();viewButton.blur()
+};
+syncViewButton();
 const playerOutfits=new Map();
 let guideTeacher,heroModel,heroSeed,lastTeacher,heroLast=0;
+// Keep only nearby static obstacles in the camera sweep. The fair's stage and
+// the curved library wall need their own collision checks.
+const followRig={near:[],x:Infinity,z:Infinity,radius:0,last:0,stride:0};
+function suspendFollow(){
+ followRig.radius=followRig.stride=0;
+ if(viewDot.hidden)viewDot.hidden=false
+}
+function followClearance(dx,dz){
+ const rig=followRig,limit=4.8;
+ if(abs(P.x-rig.x)>.6||abs(P.z-rig.z)>.6){
+  rig.x=P.x;rig.z=P.z;rig.near.length=0;
+  const margin=limit/METRE+.6+.2;
+  for(const box of outsideBlocks){
+   if(box[0]<=P.x+margin&&box[2]>=P.x-margin&&box[1]<=P.z+margin&&box[3]>=P.z-margin)rig.near.push(box)
+  }
+ }
+ for(let i=1;i<=24;i++){
+  const d=i*limit/24,x=P.x+dx*d,z=P.z+dz*d;
+  if(!perimeter.inBounds(x,z,.47)||around(x,z,.29)||hit(rig.near,x,z,.2)||libraryBarrier(x,z,P.y)||fair.wall(x,z))return d-limit/24
+ }
+ return limit
+}
 function castTick(){
+ bestFriend.draw();
  const ts=lookupMentor(),room=roomAt(activeB);
  const show=activeB?.kind==='school'&&room&&inside(activeB)&&!air&&!menu;
  if(guideTeacher)guideTeacher.visible=false;
@@ -74,15 +119,25 @@ function castTick(){
   guideTeacher.userData.pose(0,0,gameSec)
  }
  if(heroModel)heroModel.visible=false;
- if(!character.chase||air||menu||P.y>.1||inside(activeB)||inGallery(P.x,P.z,1))return;
- const dx=sin(P.yaw),dz=cos(P.yaw);
- let reach=0;
- for(let d=.12;d<4.97/METRE;d+=.14/METRE){
-   const x=P.x+dx*d,z=P.z+dz*d;
-   if(!perimeter.inBounds(x,z,.47)||around(x,z,.29)||hit(outsideBlocks,x,z,.18))break;
-   reach=d
+ syncViewButton();
+ const rig=followRig;
+ if(!air&&!menu){
+  if(!insideFollow&&viewStatus==='indoor')toast('楼内暂用第一人称，出楼自动跟随');
+  insideFollow=viewStatus==='indoor'
  }
- if(reach<2.492/METRE)return;
+ if(viewStatus!=='follow'||air||menu||festival.active||listening.active())return suspendFollow();
+ // Orbit around the upper body in real metres. Use the same smoothed yaw and
+ // pitch as first person rather than snapping to the latest raw mouse delta.
+ const yaw=P.yaw+viewTailX,angle=clamp((P.pitch+viewTailY)*.75-.31,-1.12,.18);
+ const dx=sin(yaw)*cos(angle)/METRE,dz=cos(yaw)*cos(angle)/METRE;
+ const clearance=followClearance(dx,dz);
+ // Pull in immediately, ease back out, and use separate enter/exit distances
+ // to prevent flicker as a wall or post passes the camera.
+ if(clearance<(rig.radius?1.8:2.3))return suspendFollow();
+ if(!viewDot.hidden)viewDot.hidden=true;
+ const now=performance.now(),dt=clamp((now-rig.last)*.001,0,.1);
+ rig.last=now;
+ rig.radius=rig.radius&&clearance>rig.radius?clearance+(rig.radius-clearance)*Math.exp(-dt/.16):clearance;
  const equipped=Number.isInteger(character.costume)&&character.costume>=0&&character.costume<6;
  const modelKey=equipped?'suit-'+character.costume:character.sex;
  if(!heroModel||heroSeed!==modelKey){
@@ -90,7 +145,12 @@ function castTick(){
   if(!playerOutfits.has(modelKey))playerOutfits.set(modelKey,equipped?makeCosplayer(character.costume):makeStudent(character.sex?7:4));
   heroModel=playerOutfits.get(modelKey);scene.add(heroModel)
  }
- heroModel.visible=true;heroModel.position.set(P.x,P.y+.036+leap.height/HEIGHT_UNIT,P.z);heroModel.rotation.y=P.yaw+PI;
- heroModel.userData.pose(P.step,Math.abs(heroLast-P.step)>.0005?1:0,gameSec,clamp(leap.height/.48,0,1));heroLast=P.step;
- cam.position.set(P.x+dx*reach,Math.max(.5,(2.46+leap.height*.82-reach*METRE*sin(P.pitch))/HEIGHT_UNIT),P.z+dz*reach);cam.rotation.set(clamp(P.pitch-.218,-1,1),P.yaw,0);sky.position.copy(cam.position)
+ const floorY=P.y+archLift(P.x,P.z,true),moving=abs(heroLast-P.step)>.0005?1:0;
+ rig.stride+=(moving-rig.stride)*(1-Math.exp(-dt/.065));
+ heroModel.visible=true;heroModel.position.set(P.x,floorY+.036+leap.height/HEIGHT_UNIT,P.z);heroModel.rotation.y=yaw+PI;
+ heroModel.userData.pose(P.step,rig.stride,gameSec,clamp(leap.height/.48,0,1));heroLast=P.step;
+ const aim=angle+.085,height=1.4+leap.height*.72-rig.radius*sin(angle);
+ cam.position.set(P.x+dx*rig.radius,floorY+height/HEIGHT_UNIT,P.z+dz*rig.radius);
+ // drawCampus applies the inverse conversion for non-uniform map units.
+ cam.rotation.set(Math.atan2(sin(aim)*METRE,cos(aim)*HEIGHT_UNIT),yaw,0);sky.position.copy(cam.position)
 }

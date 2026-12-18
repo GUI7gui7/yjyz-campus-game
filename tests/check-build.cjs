@@ -15,6 +15,10 @@ const site = read('dist/index.html');
 const offline = read('outputs/阳江一中·校园日记.html');
 
 for (const [name, html] of [['site', site], ['standalone', offline]]) {
+  const hints = html.match(/<div id="controls">([\s\S]*?)<\/div>/)?.[1] || '';
+  for (const key of ['WASD', 'V', 'Tab']) {
+    assert.ok(hints.includes('<kbd>' + key + '</kbd>'), name + ': missing grouped hint for ' + key);
+  }
   const scripts = [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)];
   assert.equal(scripts.length, name === 'site' ? 1 : 2, `${name}: unexpected inline scripts`);
   for (const [index, match] of scripts.entries()) {
@@ -24,6 +28,18 @@ for (const [name, html] of [['site', site], ['standalone', offline]]) {
 }
 
 const music = bytes('game-source/assets/breeze.mp3');
+for (const name of ['classmates.webp','boys.webp','girls.webp','brother.png']) {
+  const source = bytes('game-source/assets/' + name);
+  const ext = path.extname(name).slice(1);
+  if (ext === 'png') {
+    assert.equal(source.toString('ascii', 1, 4), 'PNG');
+    assert.equal(source.readUInt32BE(20), 221);
+  } else assert.equal(source.toString('ascii', 8, 12), 'WEBP');
+  assert.deepEqual(bytes('dist/' + name), source);
+  assert.ok(read('dist/campus.js').includes(versioned(name, source)));
+  assert.ok(offline.includes('data:image/' + ext + ';base64,' + source.toString('base64')));
+}
+assert.doesNotMatch(read('dist/campus.js'), /__PORTRAIT_\d+__/);
 assert.deepEqual(bytes('dist/breeze.mp3'), music);
 assert.ok(offline.includes('data:audio/mpeg;base64,' + music.toString('base64')));
 assert.ok(offline.includes('drawCampus(cam)'));
@@ -44,11 +60,16 @@ for (const [i, name] of ['three.js', 'campus.js'].entries()) {
 }
 assert.ok(read('dist/campus.js').includes(versioned('breeze.mp3', music)));
 assert.ok(read('dist/campus.js').includes('drawCampus(cam)'));
+for(const source of [read('dist/campus.js'),offline]){
+  assert.ok(source.includes('<h3>做好眼前的事</h3><footer>规7.</footer>'));
+}
 assert.doesNotMatch(site, /breeze\.mp3|data:audio\/mpeg/);
 assert.ok(site.includes("serviceWorker.register('./campus-offline.js'"));
 assert.ok(!offline.includes('serviceWorker.register('));
 assert.equal(read('dist/favicon.svg'), read('game-source/assets/favicon.svg'));
 const worker = read('dist/campus-offline.js');
+const photo = bytes('dist/brother.png');
+expected[versioned('brother.png',photo)] = integrity(photo);
 assert.ok(!worker.includes('__REV__'));
 assert.deepEqual(JSON.parse(worker.match(/const manifest=(.*);/)[1]), expected);
 new Script(worker, { filename: 'campus-offline.js' });

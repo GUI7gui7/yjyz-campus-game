@@ -15,7 +15,96 @@ const term=(()=>{
    r.study=Math.min(r.study+n,6);persist();
    return !was&&ready()?'可以参加'+names[part()]+'了':'备考 '+r.study+' / 6'
  }
- function title(){let i=part();return i===3?'学期成绩单':names[i]+(ready()?' · 可考试':' · '+record().study+'/'+needed(i))}
+ // The playable school week compresses a term. These are suggestions only.
+ // Keep custom periods, slot references and saved assignment IDs unchanged.
+ function forecast(i){
+   let d=i*2,slot;
+   if(edited){
+     const namedDay=index=>week.findIndex(list=>list.some(t=>isExamSlot(t,index)&&t.name!=='考试'));
+     const named=namedDay(i);
+     if(named>=0){d=named;slot=week[d].find(t=>isExamSlot(t,i)&&t.name!=='考试')}
+     else{
+       const exams=week.flatMap((list,day)=>list.filter(t=>isExamSlot(t,i)&&t.name==='考试').map(t=>({day,t})));
+       const number=names.slice(0,i).filter((_,index)=>namedDay(index)<0).length;
+       if(exams[number]){d=exams[number].day;slot=exams[number].t}
+     }
+   }
+   const a=slot?.a??week[d].find(t=>t.a>=1080&&/自习/.test(t.name))?.a??1140;
+   const left=(d-day)*1440+a-Math.floor(time);
+   const late=day>d||day===d&&time>=(slot?.b??a+45);
+   return {left,late,when:daynames[d]+' '+fmt(a),label:late?'补考开放':left<=0?'正在开考':
+     left<=60?'还剩 '+left+' 分':(day===d?'今天':day+1===d?'明天':daynames[d])+' '+fmt(a)}
+ }
+ const timeLimit=240;
+ let timer=null;
+ function timeText(){
+   const n=record().seconds;
+   return n>0?String(Math.floor(n/60)).padStart(2,'0')+':'+String(n%60).padStart(2,'0'):'加时'
+ }
+ function preview(){
+   const i=part(),r=record();
+   if(i>=3)return {title:'学期成绩单',detail:'三场考试已完成',urgent:false,ready:false,done:true};
+   const exam=forecast(i),started=Number.isFinite(r.seconds);
+   const title=names[i]+' · '+(started?'答卷 '+timeText():exam.label);
+   const detail=started?'已答 '+r.draft.filter(Number.isInteger).length+' / 6 · 继续答卷':
+     !ready()?'备考 '+r.study+'/'+needed(i)+' · 再上 '+(needed(i)-r.study)+' 节课':
+     exam.late?'老师留了补考卷 · 不扣分':exam.left>0?'可提前进场 · 六道选择题':'准考证已就绪 · 现在进场';
+   return {title,detail,urgent:started||exam.left<=60,ready:ready(),done:false}
+ }
+ function title(){return preview().title}
+ function stopTimer(){
+   if(timer===null)return;
+   clearInterval(timer);timer=null;persist()
+ }
+ function startTimer(){
+   const r=record(),year=schoolYear;
+   if(practice||!r.seconds)return;
+   timer=setInterval(()=>{
+     if(menu!=='exam'||schoolYear!==year||practice)return stopTimer();
+     if(document.hidden)return;
+     r.seconds--;
+     const display=$('paperTime');
+     if(display)display.textContent=timerLabel();
+     if(!r.seconds)stopTimer();
+     else if(r.seconds%5===0)persist()
+   },1000)
+ }
+ function timerLabel(){
+   return record().seconds>0?'冲刺 '+timeText()+' · 按时交卷学习 +1':'加时答题 · 不扣分，请慢慢检查'
+ }
+ function recess(){
+   const s=lessonStatus();
+   if(!s.rest)return scheduleMenu();
+   const next=s.next;
+   let h='<div class="card"><h3>'+esc(next?'下一节 · '+courseLabel(next):'今天的课都结束了')+'</h3><p>铃声一响，阿杰把手里的笔一扔，转过来朝你晃了晃拳头。</p><div class="row wrap">'+
+     btn('和阿杰猜拳','term.fingers()','go')+btn('趴桌小憩','term.rest()')+
+     (s.minutes>=8?btn('知识翻牌 · 8 分钟','term.pairs()'):'')+'</div></div>';
+   if(next)h+=btn('快进到 '+fmt(next.a),'term.resume()')+' ';
+   modal('recess',s.title,s.detail,h+btn('自由走走','closeMenu()'))
+ }
+ function rest(){
+   const s=lessonStatus();closeMenu();
+   if(!s.rest)return;
+   advance(Math.min(s.minutes,3),false);
+   toast('你枕着校服眯了一会儿，同桌轻轻拍了拍你的肩。')
+ }
+ function resume(){
+   const s=lessonStatus();closeMenu();
+   if(!s.rest||!s.next)return;
+   setCampusTime(day,s.next.a);bell();toast(fmt(time)+' · '+s.next.name)
+ }
+ function fingers(move){
+   const s=lessonStatus();
+   if(!s.rest)return closeMenu();
+   const hands=['石头','剪刀','布'];
+   if(move==null)return novel.show({title:'课间 · 一局定胜负',actor:'阿杰',lines:[['阿杰','输了的人帮忙擦黑板！三、二、一……','smile']],
+     choices:hands.map((name,j)=>['出'+name,()=>fingers(j)]),back:recess});
+   const other=Math.floor(Math.random()*3),outcome=(other-move+3)%3;
+   advance(Math.min(2,s.minutes),false);
+   novel.show({title:'课间 · '+['平局','你赢了','阿杰赢了'][outcome],actor:'阿杰',
+     lines:[['旁白','你出了'+hands[move]+'，阿杰出了'+hands[other]+'。'],['阿杰',['怎么又跟我一样！那就一人擦一半？','好吧，我擦。你可别把黑板上那道题忘了抄。','嘿，今天轮到你了！粉笔灰多，我帮你抖板擦。'][outcome],'smile']],
+     next:()=>lessonStatus().rest?recess():closeMenu()})
+ }
  function score(i){let r=record().papers[i];return Math.round(r.filter((a,j)=>a===bank(i)[j].k).length*100/6)}
  function isExamSlot(it,i){
    return edited&&!!names[i]&&[names[i],names[i]+'试','考试'].includes(it.name)&&
@@ -31,9 +120,17 @@ const term=(()=>{
    return !!d&&inside(activeB)&&activeB.id===d.school&&activeF===d.level&&roomAt(activeB)===d.room
  }
  function home(){
+   stopTimer();
    let i=part(),r=record(),p=examAt(i)||yearProfile(),h='';
    if(i<3){
-     h+='<div class="card termCover"><small>第 '+(i+1)+' 章　·　'+byId[p.school].name+' '+p.level+'0'+p.room+'</small><h3>'+names[i]+'前的铃声</h3><p>'+story[i]+'</p><b>备考印章　'+r.study+' / '+needed(i)+'</b><div class="routebar"><i style="width:'+Math.min(r.study/needed(i)*100,100)+'%"></i></div><p>'+(ready()?'六道综合选择题。可随时暂离，交卷后记入成绩单。':'完成一次课堂互动或一局知识翻牌，各获一枚印章。多出的印章可留到下次考试。')+'</p><div class="row wrap">'+(ready()?btn(r.draft.some(Number.isInteger)?'继续答卷':'进入考场','term.start()','go'):'')+btn('按课表上课','term.lesson()',ready()?'btn':'go')+btn('知识翻牌','term.pairs()')+'</div></div>';
+     const exam=forecast(i),status=preview(),started=Number.isFinite(r.seconds);
+     const info=started?'答题进度已保留，回到考场再继续计时。':exam.late?'老师把试卷留在讲台。备考完成就能补考，分数照常记录。':
+       status.urgent?'走廊里响起广播，同桌把备用的笔递给你。「别慌，先做会的。」':story[i];
+     const help=ready()?'六道选择题，4 分钟内交卷额外获得学习 +1。暂离暂停计时，超时仍可继续作答。':'完成一次课堂互动或一局知识翻牌，各获一枚印章。多出的印章可留到下次考试。';
+     h+='<div class="card termCover"><small>建议考期 '+exam.when+'　·　'+byId[p.school].name+' '+p.level+'0'+p.room+'</small>'+
+       '<h3>'+status.title+'</h3><p>'+info+'</p><b>备考印章　'+r.study+' / '+needed(i)+'</b><div class="routebar"><i style="width:'+Math.min(r.study/needed(i)*100,100)+'%"></i></div>'+
+       '<p>'+help+'</p><div class="row wrap">'+(ready()?btn(started||r.draft.some(Number.isInteger)?'继续答卷':exam.late?'参加补考':'进入考场','term.start()','go'):'')+
+       btn('按课表上课','term.lesson()',ready()?'btn':'go')+btn('知识翻牌','term.pairs()')+(lessonStatus().rest?btn('课间休息','term.recess()'):'')+'</div></div>';
    }else{
      const avg=Math.round([0,1,2].reduce((s,j)=>s+score(j),0)/3);
      h+='<div class="card termCover"><small>本学期已完成　·　'+yearProfile().name+'</small><h3>'+esc(character.name)+' 的成绩单　'+avg+' 分</h3><p>'+(schoolYear===3?'最后一张卷子也交了。全班约好在①高三楼的走廊上，让写满草稿的旧试卷再飞一次。':'最后一场铃声响了，放假前再和同桌玩一局吧。')+'</p><div class="row wrap">'+(schoolYear===3?btn('毕业 · 让试卷飞','festival.graduate()','go'):btn('切换年级','scheduleMenu()','go'))+btn('知识翻牌','term.pairs()')+'</div></div>';
@@ -46,7 +143,7 @@ const term=(()=>{
    const p=yearProfile();
    for(let offset=0;offset<=5;offset++){
      let d=(day+offset)%5;
-     const it=week[d].find(t=>t.b>(offset===0?time:0)&&(['school','lab'].includes(byId[t.place]?.kind)||isExamSlot(t,part())));
+     const it=week[d].find(t=>!isRecess(t)&&t.b>(offset===0?time:0)&&(['school','lab'].includes(byId[t.place]?.kind)||isExamSlot(t,part())));
      if(!it)continue;
      setCampusTime(d,Math.max(it.a,offset===0?Math.floor(time):0));jumpNow();classMenu();return
    }
@@ -60,16 +157,18 @@ const term=(()=>{
  function start(i=part(),inClass=false){
    if(!Number.isInteger(i)||i<0||i>2||i>part()||i===part()&&!ready())return home();
    const p=(i===part()&&examAt(i))||yearProfile(),r=record();if(!inClass)go(p.school,p.level,p.room);
+   stopTimer();
    practice=i<part();
+   if(!practice&&!Number.isFinite(r.seconds)){r.seconds=timeLimit;persist()}
    if(practice)r.retry=[];
    r.which=i;
    cursor=Math.max(0,bank(i).findIndex((_,j)=>!Number.isInteger(answers()[j])));
-   draw()
+   draw();startTimer()
  }
  function answers(){return practice?record().retry:record().draft}
  function draw(){
    const i=record().which,arr=answers(),all=bank(i),q=all[cursor],done=arr.filter(Number.isInteger).length;
-   let h='<div class="examN">'+all.map((_,j)=>'<button class="'+(j===cursor?'focus':Number.isInteger(arr[j])?'hit':'')+'" onclick="term.jump('+j+')">'+(j+1)+'</button>').join('')+'</div><div class="card examQ"><small>'+q.s+'　·　单选</small><h3>'+esc(q.q)+'</h3>';
+   let h=(practice?'':'<b id="paperTime">'+timerLabel()+'</b>')+'<div class="examN">'+all.map((_,j)=>'<button class="'+(j===cursor?'focus':Number.isInteger(arr[j])?'hit':'')+'" onclick="term.jump('+j+')">'+(j+1)+'</button>').join('')+'</div><div class="card examQ"><small>'+q.s+'　·　单选</small><h3>'+esc(q.q)+'</h3>';
    q.a.forEach((a,j)=>{h+='<button aria-pressed="'+(arr[cursor]===j)+'" class="examOpt" onclick="term.choose('+j+')"><b>'+letters[j]+'</b><span>'+esc(a)+'</span></button>'});
    h+='</div><div class="row between wrap">'+btn(practice?'退出练习':'暂离考场','term.home()')+(cursor?btn('上一题','term.jump('+(cursor-1)+')'):'')+(done===all.length?btn('交卷','term.hand()','go'):btn(cursor<5?'下一题':'找未答题','term.jump('+(cursor<5?cursor+1:all.findIndex((_,j)=>!Number.isInteger(arr[j])))+')','go'))+'</div>';
    modal('exam',yearProfile().name+' · '+names[i]+(practice?'重练':''),'已答 '+done+' / 6　·　'+(practice?'本次练习不改首考分数。':'进度自动保存，可点上方题号检查。'),h)
@@ -84,15 +183,20 @@ const term=(()=>{
    if(practice)r.repeat[i]=points;
    else{
      if(i!==part()||!ready())return;
-     if(atExamRoom(i)){awardStage('lesson');settleInvite('lesson');bondEvent('lesson')}
-     r.papers.push([...a]);r.draft=[];hwExam(points,names[i]);progress.study+=3+Math.floor(points/20);save();advance(45,false);bell()
+     if(atExamRoom(i)){awardStage('lesson');settleInvite('lesson');bondEvent('lesson');chapterPath.note('lesson')}
+     stopTimer();
+     const bonus=r.seconds>0?1:0;
+     (r.timings??=[])[i]={bonus,late:forecast(i).late};delete r.seconds;
+     r.papers.push([...a]);r.draft=[];hwExam(points,names[i]);progress.study+=3+bonus+Math.floor(points/20);save();advance(45,false);bell()
    }
    persist();if(!practice)youth.note('exam',i);report(i,practice)
  }
  function report(i,retry=false){
    let r=record();if(!r.papers[i])return home();
    let answers=retry?r.retry:r.papers[i],value=retry?r.repeat[i]:score(i);
-   let h='<div class="card termCover"><small>'+esc(character.name)+'　·　'+(retry?'重练':'首次考试')+'</small><h3>'+value+' 分　'+(value===100?'全对！':value>=80?'只差一步满分':'看看错在哪里吧')+'</h3><p>'+(['午休时，同桌带着两瓶汽水来找你对答案。','老师把你的卷子折好，夹了一张期末寄语。','最后的铃声响起，教室里传来一阵欢呼。'][i])+'</p><div class="row wrap">'+(i===2&&schoolYear===3?btn('毕业 · 让试卷飞','festival.graduate()','go'):'')+btn(part()===3?'学期成绩单':'继续学期主线','term.home()','go')+btn('重新练习','term.start('+i+')')+'</div></div>';
+   const timing=!retry&&r.timings?.[i];
+   const feedback=timing?(timing.late?'补考':'首考')+(timing.bonus?' · 交卷及时，学习 +1':' · 已加时，成绩照常记录'):retry?'重练':'首次考试';
+   let h='<div class="card termCover"><small>'+esc(character.name)+'　·　'+feedback+'</small><h3>'+value+' 分　'+(value===100?'全对！':value>=80?'只差一步满分':'看看错在哪里吧')+'</h3><p>'+(!retry&&value<60?'老师在卷角圈出一道题。「先别收书包，一起看看你是从哪一步开始走偏的。」':['午休时，同桌带着两瓶汽水来找你对答案。','老师把你的卷子折好，夹了一张期末寄语。','最后的铃声响起，教室里传来一阵欢呼。'][i])+'</p><div class="row wrap">'+(i===2&&schoolYear===3?btn('毕业 · 让试卷飞','festival.graduate()','go'):'')+btn(part()===3?'学期成绩单':'继续学期主线','term.home()','go')+btn('重新练习','term.start('+i+')')+'</div></div>';
    bank(i).forEach((q,j)=>{
      let correct=answers[j]===q.k;
      h+='<details class="examResult" '+(correct?'':'open')+'><summary><b style="color:'+(correct?'#0d7565':'#ae432b')+'">'+(correct?'✓':'×')+' '+(j+1)+'　'+q.s+'</b>　'+esc(q.q)+'</summary><p>你的选择　'+letters[answers[j]]+'　'+esc(q.a[answers[j]])+'</p><b>正确选项　'+letters[q.k]+'　'+esc(q.a[q.k])+'</b><p>'+esc(q.e)+'</p></details>'
@@ -129,5 +233,5 @@ const term=(()=>{
      modal('paired','全部配对成功','用时 '+turns+' 轮　·　最佳 '+r.best+' 轮','<div class="card"><h3>学习 +2　'+stamp+'</h3><p>下课铃响了。你把最后两张卡片夹回了书里。</p>'+btn('学期主线','term.home()','go')+' '+btn('再来一次','term.pairs()')+'</div>')
    },ok?360:950)
  }
- return {home,lesson,scheduled,start,choose,jump,hand,report,study,title,pairs,flip,part}
+ return {home,preview,recess,rest,resume,fingers,lesson,scheduled,start,choose,jump,hand,report,study,title,pairs,flip,part}
 })();

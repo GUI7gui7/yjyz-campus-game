@@ -74,15 +74,21 @@ const fair=(()=>{
    flush()
   }finally{({target,queue,blocks,ox,oy,oz}=prev)}
  }
- function activate(kind,team=0){
+ function prepare(team=0){
    if(!group)build();
    if(team&&cast.length===3)for(let j=0;j<3;j++){
      const m=makeCosplayer(j+3);m.position.copy(cast[j].position);m.rotation.copy(cast[j].rotation);cast.push(m);group.add(m)
    }
    actors=cast.slice(team*3,team*3+3);
    cast.forEach(m=>m.visible=actors.includes(m));
+   if(!enabled)renderer.shadowMap.needsUpdate=true;
+   enabled=group.visible=true
+ }
+ function activate(kind,team=0){
+   prepare(team);
+   if(kind!=='cos'&&near())return;
    if(heroModel)heroModel.visible=false;if(guideTeacher)guideTeacher.visible=false;
-   enabled=group.visible=true;go('walk');P.yaw=0;
+   go('walk');P.yaw=0;
    const scale=Math.max(1,.92/cam.aspect);
    if(kind==='cos'){P.x=8.7;P.z=22.56+Math.max(3.72,4.13*scale);P.pitch=-.025}
    else if(kind==='sale'){P.x=-8.4;P.z=22.2+5.3*scale;P.pitch=-.023}
@@ -97,6 +103,7 @@ const fair=(()=>{
    for(let i=0;i<actors.length;i++)actors[i].userData.pose(i+.86*gameSec,0,gameSec);
    for(let a of volunteers)a.userData.pose(0,0,gameSec)
  }
- return {tick,activate,wall:(x,z)=>enabled&&hit(bounds,x,z,.235),near:()=>enabled&&Math.abs(P.x)<14&&P.z>19&&P.z<31}
+ const near=()=>enabled&&Math.abs(P.x)<14&&P.z>19&&P.z<32;
+ return {tick,activate,prepare(){if(enabled)return false;prepare();return true},wall:(x,z)=>enabled&&hit(bounds,x,z,.235),near}
 })();
 function eventPlaza(kind='anniversary',team=0){fair.activate(kind,team)}

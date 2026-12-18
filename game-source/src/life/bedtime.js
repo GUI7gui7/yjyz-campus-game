@@ -72,9 +72,12 @@ const bedtime=(()=>{
  }
  function open(){
   if(active)return;
-  modal(menu==='sleep'?'sleep':'bedPlan','今晚怎么睡？','醒来时，你会回到自己的寝室。',options())
+  const home=room();
+  modal(menu==='sleep'?'sleep':'bedPlan','今晚怎么睡？','醒来地点 · '+home.b.name+' '+home.level+'0'+home.room+' 室',options())
  }
- function room(){
+ function room(forRoute=false){
+  if(!forRoute&&activeB?.kind==='dorm'&&inside(activeB)&&roomAt(activeB))
+   return {b:activeB,level:activeF,room:roomAt(activeB)};
   const p=yearProfile(),night=week[day].find(it=>byId[it.place]?.kind==='dorm'&&/就寝|晚寝|熄灯|夜宿|睡觉/.test(it.name));
   if(night)return {b:byId[night.place],...destination(byId[night.place],night)};
   return {b:byId[p.dorm],level:p.dormLevel,room:p.dormRoom}
@@ -89,6 +92,9 @@ const bedtime=(()=>{
   s.pending=menu;s.reward=$('toast').textContent;
   const {b,level,room:n}=s.home;
   go(b.id,level,n);
+  walkGuide.release('dorm');
+  dormLife.awake();
+  campusSave.write();
   menu='bedtime';$('hud').hidden=true;
   s.place=b.name+' · '+level+'0'+n+' 室';
   const cx=roomXs(b,level)[n-1],y=(level-1)*H;
@@ -173,7 +179,8 @@ const bedtime=(()=>{
   menu=s.pending;$('overlay').hidden=!menu;
   resetMotion();move(0);lighting();weatherTick(0);castTick();hud();drawCampus(cam);
   if(menu)$('close').focus({preventScroll:true});
-  else toast(s.reward)
+  else toast(s.reward);
+  campusSave.write(true)
  }
  function act(s,id){
   if(s!==active)return;
@@ -201,5 +208,5 @@ const bedtime=(()=>{
   }
  },true);
  window.addEventListener('resize',()=>{const s=active;if(s)requestAnimationFrame(()=>render(s))});
- return {open,options,begin,active:()=>!!active}
+ return {open,options,begin,room,active:()=>!!active}
 })();

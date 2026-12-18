@@ -24,6 +24,8 @@
     "life/daily-challenges.js",
     "activities/racing.js",
     "ui/characters.js",
+    "ui/portrait.js",
+    "ui/novel.js",
     "world/weather.js",
     "activities/volley.js",
     "school/exam-bank.js",
@@ -45,8 +47,16 @@
     "school/listen.js",
     "life/bedtime.js",
     "life/youth.js",
+    "life/meal-invites.js",
+    "world/companion.js",
+    "life/roommates.js",
+    "life/encounter.js",
+    "life/broadcast.js",
+    "life/brother.js",
+    "life/route-guide.js",
     "life/mission-board.js",
     "activities/feed-ducks.js",
+    "life/checkpoint.js",
     "core/main.js"
   ]
 }

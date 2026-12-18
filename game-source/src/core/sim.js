@@ -29,6 +29,18 @@ function isHomeRoom(b,f,n){
  const p=yearProfile();
  return b?.id===p.school&&f===p.level&&n===p.room
 }
+// Four rooms per floor. A player's custom class takes precedence over the
+// default room assignment, including a saved relocation of class 10.
+function brotherRoom(){
+ const p=yearProfile(3);
+ if(p.classNo===10)return p;
+ return {school:'t1',level:3,room:p.school==='t1'&&p.level===3&&p.room===2?3:2}
+}
+function isBrotherClass(b,f,n){
+ if(b?.kind!=='school'||!isSeniorBlock(b))return false;
+ const p=brotherRoom();
+ return b.id===p.school&&f===p.level&&n===p.room
+}
 // Old weeks have no flag. Only infer a link for the exact previous classroom.
 // Mark other classrooms as fixed even if a later transfer puts the class there.
 function bindHomeLessons(custom,from,to){
@@ -49,29 +61,61 @@ function saveHomeroom(year,home){
  entry.home=next;
  return changeSchoolYear(year)
 }
+// These are game presets. A custom week is an independent snapshot, so
+// selecting a direction must never rewrite previously edited lessons.
+function courseTrack(year=schoolYear){
+ return timetables.years[year-1].track
+}
+function setCourseTrack(track){
+ if(schoolYear===1||!['arts','science'].includes(track))return false;
+ yearSchedule().track=track;
+ return edited?putItem('timetables',timetables):activateSchedule()
+}
+function courseLocation(name,p=yearProfile()){
+ if(['午休','就寝'].includes(name))return [p.dorm,p.dormLevel,p.dormRoom];
+ if(['早餐','午餐','晚餐'].includes(name))return [name==='晚餐'?'food2':'food',1,2];
+ if(['体育','体育与健康','田径','大课间','晨练'].includes(name))return ['track'];
+ const special={
+  篮球:['court'],足球:['smalltrack'],游泳:['pool'],社团活动:['gym',1,2],
+  物理实验:['lab',3,1],化学实验:['lab',2,2],生物实验:['c',2,3],
+  信息技术:['lab',1,4],通用技术:['c',1,4],阅读分享:['lib',2,2],专题讲座:['lib',3,2],视频讲演课:['lib',3,2]
+ };
+ return Object.hasOwn(special,name)?special[name]:[p.school,p.level,p.room]
+}
 function defaults(year=schoolYear){
  const p=yearProfile(year);
  const periods=[
-  [380,410,'早餐','food'],[420,450,'早读'],
-  [460,500],[510,550],[550,580,'大课间','track'],[580,620],[630,670],
-  [675,730,'午餐','food'],[750,835,'午休',p.dorm],
+  [380,410,'早餐'],[420,450,'早读'],
+  [460,500],[510,550],[550,580,'大课间'],[580,620],[630,670],
+  [675,730,'午餐'],[750,835,'午休'],
   [850,890],[900,940],[955,995],[1005,1045],
-  [1050,1110,'晚餐','food2'],[1140,1230,'晚自习一'],[1245,1320,'晚自习二'],[1350,1440,'就寝',p.dorm]
+  [1050,1110,'晚餐'],[1140,1230,'晚自习一'],[1245,1320,'晚自习二'],[1350,1440,'就寝']
  ];
+ const humanities=courseTrack(year)==='arts';
  const plans=[
-  ['语文 数学 英语 物理 历史 生物 体育 班会','数学 英语 化学 地理 语文 政治 物理 自习','英语 数学 语文 生物 化学 历史 音乐 体育','数学 语文 英语 物理 政治 地理 生物 美术','语文 数学 化学 英语 地理 体育 历史 视频讲演课'],
-  ['数学 英语 物理 语文 生物 化学实验 体育 班会','语文 语文 数学 英语 生物 物理 信息技术 自习','英语 化学 数学 物理实验 语文 生物 体育 阅读分享','物理 数学 英语 生物 化学 语文 艺术鉴赏 自习','数学 物理 语文 英语 化学 生物 社团活动 班会'],
-  ['英语 数学 语文 历史 地理 政治 体育 班会','数学 数学 历史 英语 语文 地理 试卷讲评 自习','语文 写作训练 数学 政治 英语 历史 地理 错题整理','英语 数学 地理 语文 政治 历史 体育 自习','数学 英语 语文 历史 政治 地理 专题讲座 班会']
+  ['语文 数学 英语 物理 历史 生物 体育 班会',
+   '数学 英语 化学 地理 语文 政治 信息技术 心理健康教育',
+   '英语 数学 语文 生物 化学 历史 音乐 体育',
+   '数学 语文 英语 物理 政治 通用技术 美术 视频讲演课',
+   '语文 数学 化学 英语 地理 体育 劳动 综合实践活动'],
+  ['数学 英语 物理 语文 生物 化学实验 体育 班会',
+   '语文 语文 数学 英语 生物 物理 信息技术 音乐',
+   '英语 化学 数学 物理实验 语文 生物 体育 阅读分享',
+   '物理 数学 英语 生物实验 化学 语文 美术 通用技术',
+   '数学 物理 语文 英语 劳动 心理健康教育 社团活动 综合实践活动'],
+  ['英语 数学 语文 物理 化学 生物 体育 班会',
+   '数学 数学 物理 英语 语文 化学 信息技术 音乐',
+   '语文 写作训练 数学 生物 英语 物理 化学 综合实践活动',
+   '英语 数学 化学 语文 生物 物理 体育 美术',
+   '数学 英语 语文 生物 通用技术 劳动 心理健康教育 专题讲座']
  ];
- const locations={体育:'track',视频讲演课:'lib',专题讲座:'lib',化学实验:'lab',物理实验:'lab',阅读分享:'lib',社团活动:'gym'};
+ const arts={物理:'历史',化学:'地理',生物:'政治',物理实验:'历史',化学实验:'地理',生物实验:'政治'};
  return plans[year-1].map(line=>{
-  const courses=line.split(' ');
-  return periods.map(([a,b,title,site])=>{
-   const name=title||courses.shift(),place=site||locations[name]||p.school,slot={a,b,name,place};
-   if(place===p.school)Object.assign(slot,{level:p.level,room:p.room,followHome:true});
-   if(place===p.dorm)Object.assign(slot,{level:p.dormLevel,room:p.dormRoom});
-   if(place==='lib')Object.assign(slot,{level:name==='阅读分享'?2:3,room:2});
-   if(place==='lab')Object.assign(slot,{level:name==='化学实验'?2:3,room:2});
+  const courses=line.split(' ').map(name=>humanities&&arts[name]||name);
+  return periods.map(([a,b,title])=>{
+   const name=title||courses.shift(),[place,level,room]=courseLocation(name,p),slot={a,b,name,place};
+   if(level)Object.assign(slot,{level,room});
+   if(place===p.school)slot.followHome=true;
    return slot
   })
  })
@@ -91,7 +135,9 @@ function readTimetables(){
   if(custom)for(const daily of custom)for(const it of daily)if(/^d[456]$/.test(it.place))it.place=byId[it.place].id;
   const home=checkedHomeroom(i+1,v?.home);
   bindHomeLessons(custom,home||base,home||base);
-  return {home,custom,useCustom:!!custom&&(v?.useCustom===true||!!old&&getItem('edited',true)===true)}
+  // Old examples already leaned towards sciences in year two and arts in year three.
+  const track=i===0?'general':['arts','science'].includes(v?.track)?v.track:i===1?'science':'arts';
+  return {home,custom,track,useCustom:!!custom&&(v?.useCustom===true||!!old&&getItem('edited',true)===true)}
  });
  return {selected:[1,2,3].includes(data?.selected)?data.selected:1,years}
 }
@@ -139,6 +185,35 @@ function now(){
  }
  return freeSlot
 }
+// Keep the actual slot object (and therefore saved assignments, teachers and
+// diary IDs) intact. Gaps belong to the clock, not to the editable timetable.
+function isRecess(it){
+ return /^(?:小课间|大课间|课间操|课间|课间休息|下课休息|休息)$/.test(it.name.trim())
+}
+const courseTopics=new WeakMap();
+function courseLabel(it){
+ const {name,place}=it;
+ if(!['school','lib','lab'].includes(byId[place]?.kind)||isRecess(it)||typeof lectureFor!=='function')return name;
+ const cached=courseTopics.get(it);
+ if(cached?.year===schoolYear&&cached.name===name)return cached.label;
+ const topic=lectureFor(name,schoolYear)[0]?.title.split(' · ')[1];
+ const label=topic&&!name.includes(topic)?name+' · '+topic:name;
+ courseTopics.set(it,{year:schoolYear,name,label});
+ return label
+}
+function lessonStatus(){
+ const it=now(),list=week[day],index=list.indexOf(it);
+ if(time<it.a||isRecess(it)){
+  const gap=time<it.a,next=gap?it:list[index+1];
+  const minutes=Math.ceil((next?.a??it.b)-time);
+  const before=list[index-1];
+  const title=!gap?it.name:before&&it.a-before.b<=30?'课间休息':
+    !before&&['school','lab','lib'].includes(byId[it.place]?.kind)?'课前准备':'自由活动';
+  return {title,detail:next?minutes+' 分钟后 · '+next.name:'还剩 '+minutes+' 分钟',rest:true,minutes,next}
+ }
+ const minutes=Math.ceil(it.b-time),lesson=['school','lab','lib'].includes(byId[it.place]?.kind);
+ return {title:courseLabel(it),detail:minutes+' 分钟后'+(lesson?'下课':'结束'),rest:false,minutes,next:index<0?null:list[index+1]}
+}
 const TIME_RATES=[0,.5,1,3,12,60],WALK_SPEEDS=[1.1,1.52,2.45,3.83],RUN_SPEED=3.15;
 // The legacy fast walk is opt-in. Sprint should still accelerate in that mode.
 function runPace(){return walkSpeed>RUN_SPEED?4.41:RUN_SPEED}
@@ -149,7 +224,11 @@ function rememberedSpeed(key,allowed,defaultSpeed){
 let walkSpeed=rememberedSpeed('walkPace',WALK_SPEEDS,1.52);
 let day=0,time=410,rate=rememberedSpeed('dayPace',TIME_RATES,1),started=false,sound=true,audioCtx=null,
  progress=getItem('stats',{study:0,health:0,social:0,card:300,visited:[],chats:[]}),manual=null,menu='',action=null,nearPerson=null,graphic=getItem('quality',1)===0?0:1;
-function save(){putItem('stats',progress)}
+function save(){
+ const ok=putItem('stats',progress);
+ save.onChange?.(ok);
+ return ok
+}
 function mark(id){if(!progress.visited.includes(id)&&byId[id]){progress.visited.push(id);save()}}
 function advance(mins,ring=true){
  const prev=now();time+=mins;
@@ -167,8 +246,11 @@ function tone(freq,duration,delay,vol){
  o.connect(g).connect(audioCtx.destination);o.start(t);o.stop(t+duration+.03)
 }
 function bell(){[659,523,587,392].forEach((v,i)=>{tone(v,.98,i*.37,.086);tone(v*2,.39,i*.37,.016)})}
-function goal(){return manual||byId[now().place]||byId.a}
+// A map pin temporarily takes priority over the quest. Clearing it resumes the walk.
+let routeStop=null;
+function goal(){return manual||routeStop?.site||byId[now().place]||byId.a}
 function destination(b,it=now()){
+ if(arguments.length===1&&!manual&&b===routeStop?.site)return {level:routeStop.level,room:routeStop.room};
  const side=arguments.length===1&&b===manual&&typeof currentInvite==='function'&&currentInvite();
  if(side&&side.place===b.id&&side.level)return {level:side.level,room:side.room};
  if(!b.levels)return {level:0,room:0};
@@ -384,7 +466,7 @@ function go(id,level=0,room=0){
   if(level){
    level=clamp(level,1,b.levels);if(!hasRoom(b,level,room))room=0;
    P.x+=room?roomXs(b,level)[room-1]:0;P.z-=room?4.36:1.83;P.y=(level-1)*H;
-   P.yaw=room?(b.kind==='school'?.71:0):PI/2;P.pitch=room?-.092:-.04;
+   P.yaw=room?(b.kind==='school'&&!isBrotherClass(b,level,room)?.71:0):PI/2;P.pitch=room?-.092:-.04;
   }else{P.z+=gateDepth(b)+(id==='office'?13:id==='lib'?21.2:b.kind==='food'?13.5:5.34);P.pitch=.19;P.x+=id==='lib'||gateDepth(b)||turn(b)||staffB(b)?0:1.04}
   [P.x,P.z]=pointAt(b,P.x-b.x,P.z-b.z);P.yaw+=yawOf(b);
   if(b.kind==='gym'){[P.x,P.z,P.yaw]=arena.spawn(level,room);P.pitch=level?.01:.21}
@@ -404,6 +486,9 @@ function go(id,level=0,room=0){
  updateLayer();move(0);toast(b.name+(level?' · '+level+' 楼':'')+(room?' · '+roomName(b,level,room):''))
 }
 const walkers=[],names=['小林','阿乐','小晴','子轩','阿澄','晓雨','小冉','阿杰','小程','柏言','阿昕','嘉琪','文浩','梓欣','雨桐','阿源'];
+// One fixed spot per nickname. Keep the original rotating list and invite IDs.
+const campusNicknames={233:'小v',238:'丁真',250:'舍',254:'大哥',258:'分志'};
+const studentName=id=>campusNicknames[id]||names[id%names.length];
 // Keep the full rig only for nearby students. A stable actor ID keeps the same
 // uniform, name and invitations when the player comes back from another area.
 const studentPool=Array.from({length:32},()=>[]);
@@ -422,7 +507,7 @@ function walker(i,points,offset,speed,mode=0,zone='plaza',rank=0,face=null){
   return {x,z,dx:X-x,dz:Z-z,end:d,len,angle:Math.atan2(X-x,Z-z)}
  });
  walkers.push({i,mesh,body:null,speed,segs,d,offset,mode,zone,rank,face,phase:i*1.73,angle:null,
-  building:mode===2?sites[i-92]:null,side:0,nextPose:0,name:names[i%names.length]})
+  building:mode===2?sites[i-92]:null,side:0,nextPose:0,name:studentName(i)})
 }
 function lane(x,start,sign){let z1=-23,z2=70;return [ [[x,z1],[x,z2]], sign>0?start-z1:z2-z1+z2-start ]}
 // Parallel routes give companions the same pace without putting anyone
@@ -518,7 +603,7 @@ function crowdPeriod(){
  const it=now(),kind=byId[it.place]?.kind,doing=it.a<=time;
  if(time>=1350||time<340)return 6;
  if(doing&&kind==='food')return 3;
- if(doing&&['school','lab','lib'].includes(kind))return 1;
+ if(doing&&['school','lab','lib'].includes(kind)&&!isRecess(it))return 1;
  if(time>=1320)return 5;
  if(doing&&kind==='dorm'&&time>=715&&time<850)return 4;
  if(time<450)return 0;
@@ -531,6 +616,7 @@ function people(dt){
  const limit=compact?19:32,range=compact?38:53,canChat=!activeB||localZ(activeB,P.z)>=-3.2||activeB===byId.office&&P.y<.1&&abs(P.x)<17.65;
  const px=aerial?.x??P.x,pz=aerial?.z??P.z,dir=cam.getWorldDirection(crowdView);
  nearPerson=null;let nearest=2.8;
+ const partner=typeof mealInvites!=='undefined'?mealInvites.companion?.()?.name:null;
  crowdNearby.length=crowdShown.length=0;
  for(const w of walkers){
   const {segs,d,zone}=w;
@@ -538,6 +624,7 @@ function people(dt){
   w.offset=(w.offset+dt*w.pace/METRE+d)%d;
   w.phase+=dt*w.pace*5.03;
   w.keep=false;
+  if(w.i===254||w.name===partner)continue; // Keep IDs for contacts without duplicating a special character.
   if(w.rank>=crowdRhythm[zone][period]||w.mode===2&&(period===1||period===4)&&w.building!==activeB)continue;
   let s=segs[w.segment||0];
   if(w.offset>=s.end||w.offset<s.end-s.len){

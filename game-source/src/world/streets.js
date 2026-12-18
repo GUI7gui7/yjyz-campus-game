@@ -50,40 +50,88 @@ const streets=(()=>{
   let state=17;
   const r=()=>{state=(Math.imul(state,1664525)+1013904223)>>>0;return state/4294967296};
   const map=texture(512,512,(c,w)=>{
-   c.fillStyle=isBrick?'#af8570':'#c9c8c2';c.fillRect(0,0,w,w);
+   c.fillStyle=isBrick?'#916352':'#c9c8c2';c.fillRect(0,0,w,w);
    if(isBrick){
     for(let j=0;j<16;j++)for(let i=-1;i<8;i++){
      const x=i*64+(j%2)*32,y=j*32;
-     c.fillStyle=['#bb7156','#b86950','#cc8464','#c37a60','#b56a54','#c17459'][floor(r()*6)];
-     c.fillRect(x+1.1,y+1,62,30);c.fillStyle='#ffe6be67';c.fillRect(x+1,y+1,62,1.5);
+     c.fillStyle=['#b7745e','#b26b53','#be7d66','#bf7a62','#b57059','#ba7159'][floor(r()*6)];
+     c.fillRect(x+1.1,y+1,62,30);c.fillStyle='#ffe6be48';c.fillRect(x+1,y+1,62,1.5);
      c.fillStyle='#7f40252b';c.fillRect(x+62,y+2,1,29)
     }
    }else{
-    c.fillStyle='#999991';c.fillRect(0,0,2.9,w);c.fillStyle='#ecebdc';c.fillRect(3.5,0,1.6,w);
+    c.fillStyle='#9d9c94';c.fillRect(0,0,2.9,w);c.fillRect(0,0,w,2.2);
+    c.fillStyle='#e3e2d6';c.fillRect(3.5,0,1.6,w);c.fillRect(0,2.5,w,1.3);
     for(let y=0;y<512;y++){c.fillStyle=r()>.49?'#ffffff09':'#54453708';c.fillRect(0,y,w,1)}
    }
    for(let j=0;j<58000;j++){
     c.fillStyle=r()>.46?'#ffffff27':'#432d2020';c.fillRect(r()*512,r()*512,r()*1.9+.5,r()*1.5+.3)
    }
   });
-  const v=[],uv=[],idx=[],scale=isBrick?3.24:4.16;
+  const v=[],uv=[],idx=[],shade=[],scale=isBrick?1.62:4.16;
+  // Each strip shares its edge coordinates with its neighbours. Accumulate
+  // distance along its own centreline so the brick courses turn with the road.
+  function strip(ring,a,b,lum=1){
+   const offset=v.length/3,mid=(a[0]+b[0])/2;
+   const lengths=[0];
+   for(let i=1;i<ring.length;i++){
+    const p=ring[i-1],q=ring[i];
+    lengths.push(lengths[i-1]+dist(p.x+p.nx*mid,p.z+p.nz*mid,q.x+q.nx*mid,q.z+q.nz*mid))
+   }
+   const total=lengths[lengths.length-1],repeats=Math.round(total/scale);
+   for(let i=0;i<ring.length;i++){
+    const {x,z,nx,nz}=ring[i];
+    for(const [d,y] of [a,b]){
+     v.push(x+nx*d,y,z+nz*d);
+     uv.push(lengths[i]*repeats/total,(d-mid)/scale);
+     shade.push(lum,lum,lum)
+    }
+    if(i){
+     const j=offset+(i-1)*2;
+     idx.push(j,j+1,j+3,j,j+3,j+2)
+    }
+   }
+  }
   function rect(ew,l,h,a,b,y,origin){
    const offset=v.length/3;
    for(const [i,j] of [[l,a],[l,b],[h,b],[h,a]]){
     if(ew)v.push(i,y,j);else v.push(j,y,i);
-    uv.push((i-origin)/scale,j/scale)
+    uv.push((i-origin)/scale,j/scale);shade.push(1,1,1)
    }
    for(const n of (ew?[0,1,2,2,3,0]:[0,3,2,2,1,0]))idx.push(offset+n)
   }
   function finish(){
    const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(v,3));
    g.setAttribute('uv',new T.Float32BufferAttribute(uv,2));g.setIndex(idx);g.computeVertexNormals();
-   const ob=new T.Mesh(g,new T.MeshLambertMaterial({map}));ob.receiveShadow=true;scene.add(ob)
+   g.setAttribute('color',new T.Float32BufferAttribute(shade,3));
+   const ob=new T.Mesh(g,new T.MeshLambertMaterial({map,vertexColors:true}));ob.receiveShadow=true;scene.add(ob)
   }
-  return {rect,finish}
+  return {rect,strip,finish}
+ }
+ function ringRoad(paving,brick){
+  const path=perimeter.path,n=path.length;
+  const ring=path.map(([x,z],i)=>{
+   const [u,v]=path[(i+n-1)%n],[p,q]=path[(i+1)%n];
+   const a=Math.atan2(z-v,x-u),b=Math.atan2(q-z,p-x);
+   const half=Math.atan2(sin(b-a),cos(b-a))*.5;
+   return {x,z,nx:-sin(a+half)/cos(half),nz:cos(a+half)/cos(half)}
+  });
+  ring.push(ring[0]);
+  // 5.1-unit concrete carriageway with a shallow bevel and eight courses
+  // of fired clay on each side. No coplanar overlays or painted joint meshes.
+  paving.strip(ring,[-2.55,.065],[2.55,.065]);
+  for(const side of [-1,1]){
+   const edge=[[2.55,.065],[2.62,.094],[2.68,.094],[3.49,.094],[3.60,.087],[3.62,-.036]];
+   const band=(material,i,lum)=>{
+    const [a,b]=edge.slice(i,i+2).map(([d,y])=>[d*side,y]);
+    material.strip(ring,side>0?a:b,side>0?b:a,lum)
+   };
+   band(paving,0,.72);band(paving,1,1.18);
+   band(brick,2,1);band(paving,3,.86);band(paving,4,.59)
+  }
  }
  function build(){
   const paving=surface(false),brick=surface(true);
+  ringRoad(paving,brick);
   const keep=sites.map(b=>footprint(b));
   keep.push([0,-61.25,31,5.3],[73,-48,12,29.5],[79,-67,4.5,22],[40.7,-72.8,10,10],[102,-67.84,43,15],[103,-34,5,4]);
   const roadbeds=paths.filter(([x,z,w,d])=>max(w,d)>14&&min(w,d)>=4.1&&min(w,d)<6.3);

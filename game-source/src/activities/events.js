@@ -95,7 +95,8 @@ const schoolFair=(()=>{
   }
   input.push(i);if(input.length<4)return playLights();
   playing=false;state.lights=true;save();bell();
-  view('校庆日 · 演出成功','全场的掌声响起来了。',stage('四盏灯全部亮起，获得「舞台之光」徽章。',sequence)+act('再来一轮','lights()'),false,true)
+  chapterPath.note('lights');
+  view('校庆日 · 演出成功','全场的掌声响起来了。',stage('四盏灯全部亮起，获得「舞台之光」徽章。',sequence)+chapterPath.continueLink()+act('再来一轮','lights()'),false,true)
  }
  function score(mode,raw){
   const rank=sports.find(([id])=>id===mode);if(!rank)return '';
@@ -130,7 +131,7 @@ const schoolFair=(()=>{
   if(progress.card<cost)return sale('校园卡余额不足。去饭堂模拟充值后再来吧。');
   if(!confirmed)return view('确认支持这件手作？','只扣除游戏内校园卡余额。','<div class="card"><h3>'+name+'　¥'+cost+'</h3><p>'+desc+'</p>余额　¥'+progress.card+' → ¥'+(progress.card-cost)+'</div>'+
     '<div class="row between">'+act('取消','sale()')+act('确认扣除 ¥'+cost,'buy('+i+',true)',true)+'</div>',false,true);
-  progress.card-=cost;state.goods.push(i);save();sale('已收藏'+name+'，点亮「爱心摊主」。')
+  progress.card-=cost;state.goods.push(i);save();chapterPath.note('sale');sale('已收藏'+name+'，点亮「爱心摊主」。')
  }
  function wear(i){
   if(!actors[i]&&i!==-1)return;
@@ -171,7 +172,7 @@ const schoolFair=(()=>{
    return view('暂时无法拍照','请回到广场，重新进入动漫社再试。',act('返回动漫社','club()'),false,true)
   }
   if(!state.photos.includes(i))state.photos.push(i);
-  save();const kept=putItem('fair-shot-'+i,livePhoto);
+  save();chapterPath.note('photo');const kept=putItem('fair-shot-'+i,livePhoto);
   album(i,kept?'已收进本机相册，获得「定格青春」。':'本机相册空间不足，请先保存这张照片。',livePhoto)
  }
  function album(i=state.photos.at(-1),note='',fresh=''){
@@ -183,7 +184,7 @@ const schoolFair=(()=>{
   }else html+='<p>这里还没有可查看的合影。</p>'+act('去拍照','club()',true);
   view('动漫社相册',note||'照片只保存在当前浏览器内，可另存到自己的设备。',html,true,true)
  }
- return {home,enter,score,lights,begin,replay,hit,sale,buy,club,pose,snap,album,wear}
+ return {home,enter,score,lights,begin,replay,hit,sale,buy,club,pose,snap,album,wear,stamps}
 })();
 function openEvents(){schoolFair.home()}
 function eventScore(mode,score){return schoolFair.score(mode,score)}

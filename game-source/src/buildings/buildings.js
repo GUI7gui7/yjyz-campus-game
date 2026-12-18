@@ -1,6 +1,7 @@
 const wall=0xfff7e6, ivory=0xfffdf4, frame=0x355875,teal=0x17687c, railing=0x51798b;
 function roomName(b,f,n){
  let code=f+'0'+n;
+ if(isBrotherClass(b,f,n))return code+' 高三（10）班';
  if(b.kind==='gym')return (f===1?['器材区','热身区','体能训练区','乒乓球区']:['舞台','西羽毛球场','东羽毛球场','篮球场'])[n-1];
  if(b.kind==='office'&&f===2)return code+' '+['学堂旧影','百年校史','城南新校','校友风采'][n-1];
  if(b.kind==='lib'&&f===2&&n===1)return code+' 学生美术作品展';
@@ -303,8 +304,9 @@ function makeBuilding(b,k){
 }
 sites.forEach(makeBuilding);
 let roomLayer=null,currentLayerKey='',roomBlocks=[],activeB=null,activeF=1;
-function sit(id,x,z,angle){
+function sit(id,x,z,angle,lift=0){
  const m=makeStudent(id,true);m.position.set(ox+x,oy,oz+z);m.rotation.y=angle;
+ if(lift){m.position.y+=lift;m.scale.multiplyScalar(.91)}
  m.userData.pose(0,0,0);m.traverse(o=>o.castShadow=false);target.add(m);indoorPeople.push(m)
 }
 function layer(b,f){
@@ -324,7 +326,7 @@ function layer(b,f){
  for(let i=0;i<4;i++){
   if(!hasRoom(b,f,i+1))continue;
   const cx=roomXs(b,f)[i],myClass=typeof formName==='function'&&isHomeRoom(b,f,i+1);
-  sign(myClass?f+'0'+(i+1)+' · '+formName(yearProfile(),true):roomName(b,f,i+1),cx,3.035,-3.263,myClass?3.16:2.34,.59,myClass?'#0d7566':'#155472','#ffffff');
+  sign(myClass?f+'0'+(i+1)+' · '+formName(yearProfile(),true):roomName(b,f,i+1),cx,3.035,-3.263,myClass||isBrotherClass(b,f,i+1)?3.16:2.34,.59,myClass?'#0d7566':'#155472','#ffffff');
   ox=b.x+cx;oz=b.z-7.9;
   if(b.kind!=='dorm'&&b.kind!=='food'&&!(b.kind==='office'&&f===2&&abs(cx)<6)){
   box(0,.926,-4.31,7.45,.061,.3,0xfaf4e7);

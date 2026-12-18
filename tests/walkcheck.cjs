@@ -18,6 +18,10 @@ const document={getElementById(id){if(!nodes.has(id))nodes.set(id,canvasElement(
 // and GPU drawing are stubbed for this headless traversal test.
 const src=path.join(__dirname,'..','game-source','src');
 const scripts=simulation.map(file=>fs.readFileSync(path.join(src,file),'utf8'));
+// Run the walking guide against unmodified campus geometry, with fresh state.
+const routes=fs.readFileSync(path.join(src,'life/route-guide.js'),'utf8');
+const guideTests=fs.readFileSync(path.join(__dirname,'guide-routes.js'),'utf8');
+eval([...scripts,routes,guideTests].join('\n'));
 scripts.push(fs.readFileSync(path.join(__dirname,'walkcheck-routes.js'),'utf8'));
 const source=scripts.join('\n');
 eval(source);

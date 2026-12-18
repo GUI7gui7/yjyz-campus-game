@@ -63,32 +63,10 @@ const perimeter=(()=>{
   }
   // Recessed rails between the two south gate pillars.
   for(let j=-1;j<=1;j++)box(j*5.29,1.18,77,.13,2.36,.14,iron);
-  function strip(a,b,y,color){
-   const v=[],n=path.length;
-   const pt=(i,d)=>{
-    let [x,z]=path[i],[u,t]=path[(i+n-1)%n],[p,q]=path[(i+1)%n];
-    let r=Math.atan2(z-t,x-u),s=Math.atan2(q-z,p-x),m=r+Math.atan2(sin(s-r),cos(s-r))*.5;
-    return [x-sin(m)*d,y,z+cos(m)*d]
-   };
-   for(let i=0;i<n;i++){
-    const next=(i+1)%n,A=pt(i,a),B=pt(i,b),C=pt(next,a),D=pt(next,b);
-    v.push(...A,...B,...D,...A,...D,...C)
-   }
-   let g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(v,3));g.computeVertexNormals();
-   let m=new T.Mesh(g,new T.MeshLambertMaterial({color,side:T.DoubleSide}));m.receiveShadow=true;scene.add(m)
-  }
-  strip(-3.76,3.45,.063,0xc9c8be);
-  strip(-3.72,-2.24,.068,0xbe795e);
-  strip(-2.35,-2.27,.073,0xffebce);strip(3.15,3.26,.073,0xfff3dc);
-  strip(3.33,3.45,.074,0x9e968a);strip(-3.76,-3.62,.074,0xe9d4be);
+  // The continuous ring and sidewalks share the campus paving meshes in streets.js.
   for(let i=0;i<path.length;i++){
    const [x,z]=path[i],[p,q]=path[(i+1)%path.length],d=dist(x,z,p,q);
    const yaw=Math.atan2(z-q,p-x);
-   for(let j=2;j<d-1;j+=4.25){
-    const a=x+cos(yaw)*j,b=z-sin(yaw)*j;
-    flat(a+.48*sin(yaw),.073,b+.48*cos(yaw),.031,5.56,0xaaa89f,whiteMat,yaw);
-    if(j+2<d)flat(a-2.99*sin(yaw),.074,b-2.99*cos(yaw),1.24,.071,0xffeac4,whiteMat,yaw)
-   }
    for(let j=11;j<d-6;j+=21.5){
     let a=x+cos(yaw)*j-5.32*sin(yaw),b=z-sin(yaw)*j-5.32*cos(yaw);
     if(abs(a)<21&&b>64)continue;lamp(a,b)

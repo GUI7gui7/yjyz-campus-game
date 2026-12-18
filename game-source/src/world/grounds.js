@@ -439,7 +439,7 @@ road(103,-67,56,5,.022);
 for(const b of sites){
  if(b.kind==='dorm'||b.kind==='flat'||b.kind==='food')continue;
  if(b.kind==='lib')continue;
- const l=b.id==='annex'?12:9;
+ const l=b.id==='annex'||b.kind==='lab'?12:9;
  walkNS(b.x,worldZ(b,0),worldZ(b,l),5,.024);
  if(b.kind!=='school'&&b.kind!=='lab'&&b.kind!=='gym')continue;
  for(const s of [-1,1])lamp(b.x+s*5.86,worldZ(b,b.kind==='gym'?1.65:3.41))
@@ -617,9 +617,15 @@ walkEW(-132.95,-215.5,-110,3.25,.032);
 walkNS(-99,-245.5,-94,5.1,.027);
 walkNS(-33,-245.5,-143,5.1,.027);
 walkNS(-165,-245.5,-92,5,.029);
-walkNS(46,-231,-143,4.6,.029);
-walkNS(122,-160,-94,4.6,.029);
+// Turn between the dorm and the extended west wing of the staff flats.
+walkNS(46,-245,-162.5,4.6,.029);
+walkEW(-164.8,31.7,48.3,4.6,.031);
+walkNS(34,-164.8,-143,4.6,.029);
+walkNS(122,-167,-94,4.6,.029);
 walkEW(-105,108,176.5,4.64,.031);
+walkEW(-67,131,176.5,4.2,.033);
+walkNS(123,55,69.5,3.35,.033);
+walkNS(162,59.8,69.5,3.35,.033);
 walkEW(-227,-99,46,4.2,.026);
 walkEW(-192,-33,-26.5,5.31,.038);
 walkNS(-132,-184.2,-179,5.22,.032);

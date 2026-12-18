@@ -110,7 +110,7 @@ function furnish(kind,n,floor,id) {
   }
   if(kind==='school') {
     const own=typeof formName==='function'&&isHomeRoom(byId[id],floor,n),hom=own?yearProfile():null;
-    board(own?formName(hom):'志　爱　勤　礼　洁',['学而不思则罔　思而不学则殆','sin²α ＋ cos²α ＝ 1','Knowledge is power.','实践是认识的基础'][key%4]);
+    board(own?formName(hom):isBrotherClass(byId[id],floor,n)?'高三（10）班':'志　爱　勤　礼　洁',['学而不思则罔　思而不学则殆','sin²α ＋ cos²α ＝ 1','Knowledge is power.','实践是认识的基础'][key%4]);
     notice('学　习　园　地');
     // Forty seats in paired desks. Keep the cross aisle at x=0 open.
     const occupied=new Set([2+key%3,9+key%6,19+key%4,28+key%5]);
@@ -176,6 +176,15 @@ function furnish(kind,n,floor,id) {
         for(const i of [.542,.962])b(i,.91,.603,.051,1.816,.054,steel);
         for(let i=0;i<5;i++)b(.753,.267+.311*i,.601,.435,.04,.086,iron);
       }
+    }
+    // Roommates sit on the back bunks, leaving the narrow aisle clear.
+    for(const s of sides){
+      sit((id==='d2'?1:0)+2*((n+floor+(s>0?5:0))%14),s*1.04,-.15,-s*R,.196);
+      const pack=s*1.75;
+      box(pack,2.295,1.51,.302,.351,.402,paints[(n+floor+s)%paints.length]);
+      box(pack,2.32,1.51,.33,.026,.42,ivory);
+      box(s*1.438,2.304,1.22,.102,.36,.102,teal);
+      box(s*1.438,2.499,1.22,.089,.031,.089,white)
     }
     // Two beds and one four-door cabinet against each wall.
     for(const s of sides){

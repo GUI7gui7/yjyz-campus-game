@@ -144,8 +144,8 @@ const festival=(()=>{
    }
    sky.position.copy(cam.position)
  }
- function link(){return trophy.sky||trophy.invite?btn(trophy.sky?'重看烟花':'赴约 · 看烟花','festival.night()','go'):''}
- return {tick,stop,link,get active(){return !!state},night(){if(trophy.invite||trophy.sky||trophy.paper)open('sky')},graduate(){if(schoolYear===3&&term.part()===3)open('paper')},angle(){view=(view+1)%3},toss:throwPages,hi(){shout()}}
+ function link(){return trophy.sky||trophy.invite||chapterPath.finished()?btn(trophy.sky?'重看烟花':'赴约 · 看烟花','festival.night()','go'):''}
+ return {tick,stop,link,get active(){return !!state},night(){if(trophy.invite||trophy.sky||trophy.paper||chapterPath.finished())open('sky')},graduate(){if(schoolYear===3&&term.part()===3)open('paper')},angle(){view=(view+1)%3},toss:throwPages,hi(){shout()}}
 })();
 
 
