@@ -47,7 +47,7 @@ const schoolFair=(()=>{
  let sequence=[],input=[],playing=false,livePhoto='',selected=0;
  function view(title,note,html,wide=false,plaza=false){
   const foot='<div class="row between wrap foot">'+
-   (plaza?btn('到广场看现场','closeMenu()','go'):btn('返回校园','closeMenu()'))+act('活动中心','home()')+'</div>';
+   (plaza?btn('回到广场','closeMenu()','go'):btn('返回校园','closeMenu()'))+act('活动中心','home()')+'</div>';
   modal('events',title,note,styles+'<div class="sf">'+html+foot+'</div>',!wide)
  }
  function home(){
@@ -57,15 +57,20 @@ const schoolFair=(()=>{
    '<div class="grid">'+cards.map(([id,tag,title,text,bg,ink],i)=>
    '<button class="tile" style="background:'+bg+';color:'+ink+'" onclick="schoolFair.enter('+i+')"><span class="row between"><strong>'+tag+'</strong><small class="earned">'+(earned[i]?'✓ 已点亮':'待收集')+'</small></span><b>'+title+'　›</b><small>'+text+'</small></button>').join('')+'</div>'+
    '<div class="row between wrap">'+btn('回到日记','journal()')+btn('返回校园','closeMenu()')+'</div>';
-  modal('events','校园活动中心','进入校庆、义卖或动漫社会直接前往升旗广场。活动情节均为游戏创作。',styles+'<div class="sf">'+html+'</div>',false)
+  modal('events','校园活动中心','选择项目，跟着金线走到现场，再按 E 或点互动。',styles+campusAgenda.card()+'<div class="sf">'+html+'</div>',false)
  }
  function enter(i){
-  if(i===1)return meet();if(i===3)return club();
+  if(i===1)return meet();
   if(![0,2,3].includes(i))return;
-  eventPlaza(cards[i][0]);
-  if(i===0)lights();
-  if(i===2)sale();
-  
+  const at=i===0?[0,28.5]:i===2?[-8.4,27.5]:[8.7,27.4];
+  const name=i===0?'校庆舞台':i===2?'爱心义卖摊':'动漫社摄影棚';
+  const action=i===0?'点亮舞台':i===2?'挑选手作':'和社员合影';
+  return walkGuide.to('walk',0,0,'升旗广场 · '+name,action,()=>{
+   fair.prepare();
+   if(i===0)return lights();
+   if(i===2)return sale();
+   club()
+  },{at,radius:i===2?4:3,group:cards[i][1],prepare:true})
  }
  function lights(){
   playing=false;input=[];sequence=[0,1,2,3];
@@ -112,10 +117,10 @@ const schoolFair=(()=>{
   const ranks=[['本班',total()],['晴空班',185],['海风班',235]].sort((a,b)=>b[1]-a[1]);
   const html='<div class="head"><b>'+yearProfile().name+' · 本班 '+total()+' / 300 分</b><br><small>'+ranks.map(([n,v])=>n+' '+v).join('　·　')+'</small></div>'+
    sports.map(([id,label],i)=>'<div class="card row between wrap"><div><b>'+label+'</b><div class="muted">'+(team()[id]===undefined?'未参赛':'本班最佳 '+team()[id]+' 分')+'</div></div>'+
-    btn('开始'+['短跑','投篮','游泳'][i],"playSport('"+id+"')",'go')+'</div>').join('')+
+    btn('去'+['大田径场','篮球场','游泳池'][i],"playSport('"+id+"')",'go')+'</div>').join('')+
     '<div class="muted">短跑、游泳按赛后分数计分，投篮每中一球得 20 分。每项最高 100 分，重复参赛只取最佳。不同年级分别记录，对手为模拟班级。</div>'+
     '<div class="award">'+(stamps()[1]?'已获得「全能接力」':'完成三项即可获得「全能接力」徽章。')+'</div>';
-  view('运动会 · 班级积分赛','选一项前往比赛场地，平时完成的比赛也会为本班得分。',html)
+  view('运动会 · 班级积分赛','选一项，沿金线步行到场。在场地内选择项目即可开赛。',html)
  }
  function sale(note=''){
   const html='<div class="head"><b>校园卡余额　¥'+progress.card+'</b><br><small>本次活动累计支持 ¥'+price()+'　·　每件限购一次</small></div>'+
@@ -141,7 +146,7 @@ const schoolFair=(()=>{
  let troupe=0;
  function club(next=troupe){
   troupe=next===1?1:0;
-  eventPlaza('cos',troupe);
+  fair.cast(troupe);
   const switches='<div class="row wrap" style="margin:0 0 14px">'+act('星海小队','club(0)',!troupe)+act('幻想小队','club(1)',!!troupe)+(actors[character.costume]?act('换回校服','wear(-1)'):'')+'</div>';
   const html=switches+actors.map(([name,look,,color],i)=>Math.floor(i/3)!==troupe?'':'<div class="card row between wrap" style="border-left:5px solid '+color+'"><div><b style="color:'+color+'">'+name+'</b><br><small>'+look+'</small></div>'+
     '<div class="row wrap">'+act('试穿','wear('+i+')')+act('见面合影','pose('+i+')',true)+'</div></div>').join('')+
@@ -157,7 +162,7 @@ const schoolFair=(()=>{
  function snap(){
   const i=selected,[name,,,color]=actors[i];if(Math.floor(i/3)!==troupe)return club();
   try{
-   drawCampus(cam);
+   fair.portrait();
    const src=renderer.domElement,scale=Math.min(1,960/Math.max(src.width,src.height));
    const w=Math.round(src.width*scale),h=Math.min(Math.round(w*.76),Math.round(src.height*scale)),pad=Math.max(6,Math.round(w*.018)),bar=Math.max(54,Math.round(w*.092));
    const card=document.createElement('canvas');card.width=w+2*pad;card.height=h+2*pad+bar;
@@ -184,7 +189,7 @@ const schoolFair=(()=>{
   }else html+='<p>这里还没有可查看的合影。</p>'+act('去拍照','club()',true);
   view('动漫社相册',note||'照片只保存在当前浏览器内，可另存到自己的设备。',html,true,true)
  }
- return {home,enter,score,lights,begin,replay,hit,sale,buy,club,pose,snap,album,wear,stamps}
+ return {home,enter,score,lights,begin,replay,hit,sale,buy,club,pose,snap,album,wear,stamps,best:id=>team()[id]}
 })();
 function openEvents(){schoolFair.home()}
 function eventScore(mode,score){return schoolFair.score(mode,score)}

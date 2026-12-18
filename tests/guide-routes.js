@@ -25,6 +25,15 @@ function followArrow(i){
  const q=routeStop;
  for(let j=0;j<6000;j++){
   const nav=walkGuide.guidance();
+  if(j%75===0||nav.here){
+   campusTrail.update(nav);
+   const geo=scene.getObjectByName('campus-walk-trail').geometry;
+   if(nav.here)assert.equal(geo.drawRange.count,0);
+   else if(geo.drawRange.count){
+    assert(geo.drawRange.count<=geo.index.count);
+    for(let k=0;k<(geo.drawRange.count/3+2)*3;k++)assert(Number.isFinite(geo.attributes.position.array[k]))
+   }
+  }
   if(nav.here){
    console.log('PASS walk to',schoolYear,q.title);
    return true
@@ -73,3 +82,21 @@ saveHomeroom(3,customClass);
 assert(isBrotherClass(byId.t1,3,3));
 saveHomeroom(3,{...customClass,school:'t2',classNo:10});
 assert(isBrotherClass(byId.t2,3,2));
+
+// Walking links must leave position untouched until the player takes a step.
+go('lib',3,3);
+for(const [place,f,r] of [['annex',1,2],['lab2',1,2],['lab1',1,3],['lab1',4,0],['torch',0,0],['entry',0,0],['track',0,0],['pool',0,0],['court',0,0],['volley',0,0]]){
+ const before=[P.x,P.y,P.z,time];let visited=0;
+ walkGuide.to(place,f,r,'','',()=>visited++);
+ assert.deepEqual([P.x,P.y,P.z,time],before);
+ walkGuide.use();assert.equal(visited,0);
+ if(followArrow(1)){assert.equal(visited,0);walkGuide.use();assert.equal(visited,1)}
+}
+
+go('lib',2,1);
+walkGuide.to('annex',2,2);
+const savedPin=walkGuide.bookmark();
+walkGuide.pause();walkGuide.resume(savedPin);
+assert.deepEqual([routeStop.place,routeStop.level,routeStop.room],['annex',2,2]);
+assert(followArrow(1));
+console.log('PASS restored map floor and room, finite 3D trail and hidden trail on arrival');

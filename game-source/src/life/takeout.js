@@ -27,7 +27,7 @@
   ].filter(Boolean).join(' · ')
   window.openTakeout = function openTakeout(){
     if(menu==='takeout'&&active)return
-    go('entry')
+    if(!atOutdoorGoal(byId.entry))return walkGuide.to('entry',0,0,'南门 · 围栏边','取外卖',openTakeout)
     const roll=Math.random(), encounter=roll<.45?'guard':roll<.75?'leader':'quiet'
     const scene=scenes[encounter], options=[scene.extra,...choices]
     const ticket=active={}
@@ -45,12 +45,15 @@
           if(progress.card<cost){show();return}
           active=null
           const meal=choice==='canteen'
-          if(meal)go('food',1,2)
+          if(meal)return walkGuide.to('food',1,2,'','吃番茄炒蛋饭',finish)
+          finish()
+          function finish(){
           progress.takeout={count:(progress.takeout?.count||0)+1,encounter,choice,title,cost}
           result(title,minutes,study,health,social,cost,meal?'meal':'takeout')
           modal('takeoutDone',title,'校园卡余额 ¥'+progress.card+' · 游戏内结算',
             '<div class="card"><p>'+story+'</p><b>'+effects(option)+'</b></div><div class="row wrap">'+
             btn('返回校园','closeMenu()','go')+btn('打开日记','journal()')+'</div>')
+          }
         }
       })
     }

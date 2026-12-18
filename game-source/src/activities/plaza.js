@@ -76,24 +76,34 @@ const fair=(()=>{
  }
  function prepare(team=0){
    if(!group)build();
+   // A player can accept the invitation from the exact spot where a stall
+   // will appear. Wait for a clear footprint before enabling its collisions.
+   if(!enabled&&hit(bounds,P.x,P.z,.32)){group.visible=false;return false}
    if(team&&cast.length===3)for(let j=0;j<3;j++){
      const m=makeCosplayer(j+3);m.position.copy(cast[j].position);m.rotation.copy(cast[j].rotation);cast.push(m);group.add(m)
    }
    actors=cast.slice(team*3,team*3+3);
    cast.forEach(m=>m.visible=actors.includes(m));
    if(!enabled)renderer.shadowMap.needsUpdate=true;
-   enabled=group.visible=true
+   enabled=group.visible=true;
+   return true
  }
- function activate(kind,team=0){
-   prepare(team);
-   if(kind!=='cos'&&near())return;
-   if(heroModel)heroModel.visible=false;if(guideTeacher)guideTeacher.visible=false;
-   go('walk');P.yaw=0;
-   const scale=Math.max(1,.92/cam.aspect);
-   if(kind==='cos'){P.x=8.7;P.z=22.56+Math.max(3.72,4.13*scale);P.pitch=-.025}
-   else if(kind==='sale'){P.x=-8.4;P.z=22.2+5.3*scale;P.pitch=-.023}
-   else {P.x=.36;P.z=22.5+Math.min(19.4,12.6*scale);P.pitch=.041}
-   move(0);people(0);lighting();weatherTick(.016);tick();castLight(P.x,P.z);renderer.shadowMap.needsUpdate=true;drawCampus(cam)
+ // Only the photographer moves. Leave both the player's feet and heading
+ // untouched, even when changing costume groups or retaking a picture.
+ function portrait(){
+   const camera=cam.clone();
+   const hidden=[heroModel,guideTeacher,...walkers.map(w=>w.mesh)].filter(m=>m?.visible);
+   camera.position.set(8.7,1.59,22.56+Math.max(3.72,3.86/camera.aspect));
+   camera.rotation.set(-.025,0,0);
+   const before=sky.position.clone();
+   try{
+    hidden.forEach(m=>m.visible=false);
+    sky.position.copy(camera.position);
+    drawCampus(camera)
+   }finally{
+    sky.position.copy(before);
+    hidden.forEach(m=>m.visible=true)
+   }
  }
  function tick(){if(!enabled)return;
    if(dist(P.x,P.z,0,22)>38||P.y>1){
@@ -104,6 +114,5 @@ const fair=(()=>{
    for(let a of volunteers)a.userData.pose(0,0,gameSec)
  }
  const near=()=>enabled&&Math.abs(P.x)<14&&P.z>19&&P.z<32;
- return {tick,activate,prepare(){if(enabled)return false;prepare();return true},wall:(x,z)=>enabled&&hit(bounds,x,z,.235),near}
+ return {tick,portrait,cast(team){if(prepare(team))tick()},prepare:()=>!enabled&&prepare(),wall:(x,z)=>enabled&&hit(bounds,x,z,.235),near}
 })();
-function eventPlaza(kind='anniversary',team=0){fair.activate(kind,team)}

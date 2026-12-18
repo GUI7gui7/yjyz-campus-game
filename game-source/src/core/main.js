@@ -19,7 +19,7 @@ function referenceView(){
 }
 function districtAir(name){
  if(!air)aerialView();
- const [x,z,r,a,el]=({library:[-5.85,-119,61,0,1.48],dorm:[-58,-193,157,-.02,1.22],staff:[-135.5,-154.7,67,.018,1.36],west:[-138,-11,158,-.04,1.47],staffWest:[-141,-75,258,0,1.57078],gym:[-120,-95,115,.27,.87],torch:[82,-108,54,-.48,.64],loop:[52,-190,139,.61,1.15]})[name];
+ const [x,z,r,a,el]=({library:[-5.85,-119,61,0,1.48],dorm:[-58,-193,157,-.02,1.22],staff:[-135.5,-154.7,67,.018,1.36],west:[-138,-11,158,-.04,1.47],staffWest:[-141,-75,258,0,1.57078],gym:[-120,-95,115,.27,.87],torch:[byId.annex.x,byId.annex.z,54,-1.25,.64],loop:[52,-190,139,.61,1.15]})[name];
  air={x,z,r,a,el,zone:name};$('focusCam').textContent='航拍视角';resize()
 }
 function zoomAir(delta){if(air)air.r=clamp(air.r+delta,60,391)}
@@ -77,7 +77,7 @@ function switchGraphics(){
 }
 function resetMotion(){land();resetLook();for(let k in keys)keys[k]=false;drag=null;joyId=null;stick.x=stick.z=0;$('knob').style.transform=''}
 function start(){started=true;initSound()}
-function interact(){if(menu)return;start();activity();if(action)action();else toast('靠近楼梯、房间或同学再互动。点地图可以直接去楼前。')}
+function interact(){if(menu)return;start();activity();if(action)action();else toast('靠近楼梯、房间或同学再互动。点地图可开启步行指引。')}
 addEventListener('resize',queueResize);
 addEventListener('pageshow',queueResize);
 addEventListener('orientationchange',()=>{resetMotion();queueResize();setTimeout(queueResize,320)});
@@ -117,7 +117,7 @@ addEventListener('keydown',e=>{
  if(e.repeat)return;
  if(menu){if((e.code==='KeyM'&&menu==='map')||(e.code==='KeyT'&&menu==='time')||(e.code==='KeyH'&&menu==='settings'))closeMenu();return}
  start();keys[e.code]=true;
- if(e.code==='KeyV')toggleBehind();if(e.code==='KeyJ')journal();if(e.code==='KeyM')mapMenu();if(e.code==='KeyT')scheduleMenu();if(e.code==='KeyE')interact();if(e.code==='KeyH')settings();
+ if(e.code==='KeyG')campusTrail.face();if(e.code==='KeyF')cyclePace();if(e.code==='KeyV')toggleBehind();if(e.code==='KeyJ')journal();if(e.code==='KeyM')mapMenu();if(e.code==='KeyT')scheduleMenu();if(e.code==='KeyE')interact();if(e.code==='KeyH')settings();
 });
 addEventListener('keyup',e=>keys[e.code]=false);
 let followMouse=getItem('mouseFollow',true)!==false;
@@ -133,10 +133,6 @@ function resetBudget(){
 function setFrameTarget(n){
  if(![30,60].includes(n))return;
  frameTarget=n;putItem('frameTarget',n);resetBudget();setResolution();settings()
-}
-function frameOptions(){
- return '<strong>画面帧率</strong><div class="row wrap line">'+[30,60].map(f=>btn(f===30?'30 帧 · 平稳':'60 帧 · 流畅','setFrameTarget('+f+')',frameTarget===f?'go':'btn')).join('')+
- '</div><p class="muted">画面吃力时会自动降低分辨率，操作按钮和文字保持清晰。</p>'
 }
 function monitorBudget(elapsed){
  // Don't react to one stall, a tab coming to the foreground or a menu pause.
@@ -322,7 +318,11 @@ $('jump').onpointerdown=e=>{e.preventDefault();jump()};
 $('jump').onclick=e=>{if(e.detail===0)jump()};
 $('run').onpointerdown=e=>{keys.Run=true;$('run').setPointerCapture(e.pointerId)};$('run').onlostpointercapture=()=>keys.Run=false;
 $('miniBtn').onclick=()=>mapMenu();
-$('task').onclick=taskMenu;$('close').onclick=closeMenu;$('overlay').onclick=e=>{if(e.target===$('overlay'))closeMenu()};
+$('task').onclick=e=>{
+ if(e.target.closest('#courseArrow')&&walkGuide.active()){campusTrail.face();$('task').blur()}
+ else taskMenu()
+};
+$('close').onclick=closeMenu;$('overlay').onclick=e=>{if(e.target===$('overlay'))closeMenu()};
 $('action').onclick=$('useMobile').onclick=interact;
 // Tapping immediately after a swipe can suppress the browser's synthesized click.
 let tapButton=null;
@@ -344,6 +344,7 @@ document.addEventListener('pointerdown',()=>{if(!portraitPaused)start()},{once:t
 // metres together, including portrait-free photo and aerial cameras.
 const viewInMetres=new T.PerspectiveCamera();
 function drawCampus(camera){
+ campusTrail.frame(camera);
  const view=viewInMetres.copy(camera,false),shadow=sun.shadow.camera;
  const scaled=scene.scale.set(METRE,HEIGHT_UNIT,METRE);
  view.position.multiply(scaled);
@@ -376,9 +377,9 @@ function tick(t){
  if(document.pointerLockElement===canvas&&!canLockLook())document.exitPointerLock();
  if(!document.hidden&&!portraitPaused)duckPond.tick(dt);
  if(!document.hidden&&!menu&&!portraitPaused){
-  consumeLook();
+  campusTrail.steer(dt);consumeLook();
   if(!air&&!festival.active&&!listening.active()&&started&&rate>0){
-   const old=time,entry=now();advance(dt*rate/60,false);
+   const old=time,entry=now();advance(clamp(elapsed,0,500)*rate/60000,false);
    if(old<entry.a&&time>=entry.a){bell();toast(entry.name+'开始了 · '+destText())}else if(entry.b<=time&&entry.b<1440)bell()
   }
   const simDt=started?dt:dt*.36;

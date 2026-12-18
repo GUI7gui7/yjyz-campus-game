@@ -18,7 +18,9 @@ function boot(){
   modal(key){game.menu=key},closeMenu(){game.menu=''},
   advance(n){game.time+=n},novel:{show(s){scene=s}},
   fmt:n=>[Math.floor(n/60),n%60].map(v=>String(v).padStart(2,'0')).join(':'),
-  $:noop,btn:()=>'',esc:String,toast:noop,go:noop,save:noop,bell:noop,
+  $:noop,btn:()=>'',esc:String,toast:noop,save:noop,bell:noop,
+  walkGuide:{to(place,level,room,title,label,arrive){game.walk={place,level,room,label,arrive}}},
+  classMenu(){game.menu='class'},
   hwExam:noop,homeworkTitle:()=>'',youth:{note:noop}
  };
  const sim=source('core/sim').split('const TIME_RATES=')[0];
@@ -46,7 +48,7 @@ assert.equal(lessonStatus().minutes,30);
 assert.equal(JSON.stringify(week),before);
 assert.match(term.preview().title,/月考 · 今天 19:00/);
 custom();
-week[1]=[{name:'课间休息',a:535,b:540,place:'a'},{name:'月考',a:540,b:585,place:'a'}];
+week[1]=[{name:'课间休息',a:535,b:540,place:'a'},{name:'月考',a:540,b:585,place:'lab',level:2,room:1}];
 assert.match(term.preview().title,/明天 09:00/);
 setCampusTime(1,535);
 assert.equal(lessonStatus().rest,true);
@@ -56,7 +58,15 @@ setCampusTime(1,540);
 assert.match(term.preview().title,/开考/);
 setCampusTime(1,585);
 assert.match(term.preview().title,/补考/);
-term.study();term.start();term.choose(0);
+function enter(i){
+ game.walk=null;
+ term.start(i);
+ assert.equal(timer,undefined,'No countdown on the way to the exam');
+ assert(game.walk);
+ if(!term.part()||i===0)assert.deepEqual([game.walk.place,game.walk.level,game.walk.room],['lab',2,1]);
+ game.walk.arrive();
+}
+term.study();enter();term.choose(0);
 game.document.hidden=true;timer();
 assert.match(term.preview().title,/04:00/);
 game.document.hidden=false;timer();
@@ -68,21 +78,28 @@ function submit(){
  for(let i=0;i<6;i++){term.jump(i);term.choose(0)}
  term.hand();assert.equal(timer,undefined);
 }
-term.start();submit();
+enter();submit();
 assert.match(term.preview().title,/期中考/);
 const score=game.progress.study;
-term.start(0);submit();
+enter(0);submit();
 assert.equal(game.progress.study,score);
-term.study(5);term.start();
+term.study(5);enter();
 for(let i=0;i<240;i++)timer();
 assert.match(term.preview().title,/加时/);
 submit();assert.match(term.preview().title,/期末考/);
-term.start();submit();
+enter();submit();
 assert.equal(term.preview().done,true);
 const year=JSON.parse(storage.get('yj-game-term-v2'))[1];
 assert.deepEqual(year.timings.map(v=>v.bonus),[1,0,1]);
 assert.equal(year.timings[0].late,true);
 assert.equal(year.papers.length,3);
+term.lesson();
+assert.equal(game.time,720);
+assert.notEqual(game.menu,'class');
+game.walk.arrive();
+assert.equal(game.menu,'class');
+assert.equal(game.day,2);
+assert.equal(game.time,420);
 console.log('PASS · 课间、课名、自定考期、暂离续答、加时与补考');
 
 // A track is a per-year example selector. It does not reset a paper or a

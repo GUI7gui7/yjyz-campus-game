@@ -233,7 +233,22 @@ const residences=(()=>{
    }
    box(0,11.93,.732,10.58,.53,2.26,0xcd8263);
    for(let y of [4.71,8.64])box(0,y,.783,8.02,.25,.42,sill);
-   sign('行　政　楼',0,3.426,2.416,6.17,.72,'#814d38','#fff5da',0,'KaiTi')
+   // Deep canopy and glass sidelights frame an unobstructed west entry.
+   const bronze=0x855039,brass=0xe7bb79;
+   box(0,3.55,1,9.7,.31,3.12,sill);
+   box(0,3.48,2.5,9.72,.55,.16,bronze);
+   for(const y of [3.18,3.78])box(0,y,2.49,9.74,.054,.23,brass);
+   sign('行　政　楼',0,3.48,2.59,5.42,.55,'#855039','#fff5da',0,'KaiTi');
+   box(0,3.08,.12,5.62,.55,.26,bronze);
+   sign('← 101 办事大厅　102 校园卡服务',0,3.08,.261,4.8,.47,'#855039','#fff5da');
+   box(0,.047,.31,4.62,.031,1.1,0x736961);
+   for(const s of [-1,1]){
+    block(s*4.4,.56,.75,1.22);
+    lightbar(s*2.25,3.36,1.38,2.18,.061,.14);
+    for(const x of [2.31,2.81])box(s*x,1.41,.13,.065,2.82,.188,bronze);
+    box(s*2.56,1.42,.12,.5,2.8,.064,0x6897a7);
+    for(const y of [.22,1.12,2.59])box(s*2.56,y,.173,.49,.056,.154,brass)
+   }
   });
   seed=rs;flush()
  }

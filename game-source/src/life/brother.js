@@ -22,7 +22,7 @@ const bestFriend=(()=>{
  }
  function draw(){
   if(actor)actor.visible=false;
-  if(!isSeniorBlock(activeB)||air||listening.active()||menu||!inside(activeB)||mealInvites.companion()?.name==='大哥')return;
+  if(!isSeniorBlock(activeB)||air||listening.active()||menu||!inside(activeB)||shownFriends.has('大哥')||mealInvites.companion()?.name==='大哥')return;
   const p=brotherRoom();
   if(activeB.id!==p.school||activeF!==p.level)return;
   const [x,z]=position(),d=dist(P.x,P.z,x,z);

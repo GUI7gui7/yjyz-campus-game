@@ -7,8 +7,9 @@ const stairTrips={left:{up:0,down:0},right:{up:0,down:0}};
 // in the spawn, immediate movement, and plaza-to-entrance tests below.
 const routedSites=sites.filter(b=>b.id!=='gym');
 const ordinaryXs=[-13.5,-4.5,4.5,13.5],openBaseXs=[-4.5,-13.5,13.5,4.5];
+const openWings=[byId.a,byId.b,byId.lab1,byId.lab2];
 function checkCenters(b,f){
- const xs=roomXs(b,f),open=b===byId.a&&f===1,colonnade=b===byId.office&&f===1;
+ const xs=roomXs(b,f),open=openWings.includes(b)&&f===1,colonnade=b===byId.office&&f===1;
  assert.deepStrictEqual(xs,open?openBaseXs:ordinaryXs,'room centres '+b.id+' '+f+'F');
  const available=colonnade?[false,false,false,false]:open?[false,true,true,false]:[true,true,true,true];
  assert.deepStrictEqual(xs.map((_,i)=>hasRoom(b,f,i+1)),available,'available rooms '+b.id+' '+f+'F');
@@ -81,7 +82,7 @@ function mobile(note){
 }
 test('initial position',()=>mobile('initial'));
 test('local coordinates at every door and stairwell',()=>{
- const quarterTurns=['d3','food','food2'];
+ const quarterTurns=['d3','food','food2','annex'];
  for(const b of routedSites){
   const [x,z]=routePoint(b,0,0),[x1,z1]=routePoint(b,1,0),[x2,z2]=routePoint(b,0,1);
   const turns=quarterTurns.includes(b.id);
@@ -108,6 +109,27 @@ for(const b of spots)test('arrival '+b.id,()=>{
  segment(x,z,'straight exit');
  assert(!inside(b)&&P.y===0,'exit '+here());
  frontCount++;
+});
+test('administration west door, torch plinth and paths on both sides',()=>{
+ const b=byId.annex,[x,z]=gateAt(b),[cx,cz,w,d]=footprint(b);
+ assert.strictEqual(yawOf(b),-PI/2);
+ assert.strictEqual(x,cx-w/2);
+ assert.strictEqual(z,cz);
+ assert(w<d&&cz-d/2>-143+2.625&&cz+d/2< -95-2.2,'annex covers a campus road');
+ assert(torchBase.x<x-8&&torchBase.x>x-11&&torchBase.z===z,'torch should be in front of the door');
+ assert(hit(outsideBlocks,torchBase.x,torchBase.z,0),'missing plinth');
+ assert(hit(outsideBlocks,x+17,z-8,0),'rear service wing did not turn with the entrance');
+ for(const side of [-1,1]){
+  go('torch');
+  assert(atOutdoorGoal(byId.torch)&&Math.abs(P.yaw-Math.atan2(P.x-torchBase.x,P.z-z))<.001);
+  segment(P.x,z+side*3.6,'west approach to statue');
+  segment(x-4,z+side*3.6,'passing torch garden');
+  segment(x-4,z,'door axis');
+  assert(!walkTo(x,z+side*2.56),'missing glass at entrance');
+  assert(!walkTo(x-.72,z+side*4.4),'missing column at entrance');
+  segment(x+1.68,z,'administration entrance');assertFloor(b,1);
+  segment(x-4,z,'return west');assert(!inside(b));
+ }
 });
 function officeSide(s){
  const b=byId.office;
@@ -328,8 +350,8 @@ test('dual staircase coverage',()=>{
 });
 console.log('walk summary',{moves,motion:motion.toFixed(1),frontCount,floorCount,visits,ups,downs,stairTrips,boundary,maxStep,jumps:jumps.slice(0,3),layerSwitch,roomSpawns,corridorSpawns});
 console.log('outdoor destinations',streetCount,'/',spots.length);
-// ⑤ has two 1F classrooms. The central building has no rooms on 1F.
-const expectedRooms=expected*CX.length-2-4;
+// Each open wing has two 1F classrooms. The central building has none on 1F.
+const expectedRooms=expected*CX.length-2*openWings.length-4;
 if(errors.length||jumps.length||streetCount!==spots.length||frontCount!==routedSites.length||floorCount!==expected||visits!==expectedRooms||
  roomSpawns!==visits||corridorSpawns!==expected||ups!==2*(expected-routedSites.length)||downs!==ups)process.exitCode=1;
 
@@ -513,10 +535,10 @@ if(errors.length||jumps.length||streetCount!==spots.length||frontCount!==routedS
  if(errors.length)process.exitCode=1;
 })();
 
-// ⑤ 1F has only 102 and 103, outside the central 18 m through passage.
-for(const u of [-4.5,0,4.5])test('open colonnade through ⑤ at x='+u,()=>{
- const b=byId.a;
- go('a',1);
+// Leave a through passage between 102 and 103 of the four teaching blocks.
+for(const b of openWings){
+for(const u of [-4.5,0,4.5])test('open colonnade through '+b.id+' at x='+u,()=>{
+ go(b.id,1);
  walkU(b,u,-1.68,'to central passage');
  for(const v of [-3.8,-7.9,-12,-14,-7.9,-1.68,1]){
   walkU(b,u,v,'central passage '+u);
@@ -524,8 +546,8 @@ for(const u of [-4.5,0,4.5])test('open colonnade through ⑤ at x='+u,()=>{
   if(v===-14||v===1)assert(!inside(b),'missing exit '+here())
  }
 });
-test('⑤ central passage crosswise and solid sides of 102 and 103',()=>{
- const b=byId.a;go('a',1);
+test(b.id+' central passage crosswise and solid sides of 102 and 103',()=>{
+ go(b.id,1);
  for(const v of [-3.65,-7.9,-11.9]){
   walkU(b,0,v,'centre of open base');
   for(const side of [-1,1]){
@@ -540,12 +562,64 @@ test('⑤ central passage crosswise and solid sides of 102 and 103',()=>{
   }
  }
 });
-for(const n of [2,3])test('⑤ 10'+n+' door and solid rear wall',()=>{
- const b=byId.a,u=roomXs(b,1)[n-1];
- go('a',1);walkU(b,u,-1.68,'to outer classroom');
+for(const n of [2,3])test(b.id+' 10'+n+' door and solid rear wall',()=>{
+ const u=roomXs(b,1)[n-1];
+ go(b.id,1);walkU(b,u,-1.68,'to outer classroom');
  walkU(b,u,-9.9,'through doorway');assertFloor(b,1,n);
  assert(expectBlocked(b,u,-14)>-12.75,'missing classroom rear wall '+here());
  walkU(b,u,-1.68,'through doorway to corridor');assertFloor(b,1)
+});
+test(b.id+' former classrooms point to the correct occupied bays',()=>{
+ for(const [room,to] of [[1,2],[4,3]]){
+  const d=destination(b,{place:b.id,level:1,room});
+  assert.deepStrictEqual(d,{level:1,room:to});
+  go(b.id,1,room);assertFloor(b,1);
+ }
+});
+}
+test('guides to exterior doors exit at ground level, never level zero',()=>{
+ for(const [from,to] of [[byId.lab1,byId.a],[byId.lab1,byId.lab1],[byId.t1,byId.t2],[byId.t1,byId.lab]]){
+  try{
+   go(from.id,3,2);routeStop={site:to,level:0,room:0};
+   assert(navigation().text.endsWith('下到 1 楼'));
+   go(from.id,1,2);
+   assert.equal(navigation().text,'从一楼出楼')
+  }finally{routeStop=null}
+ }
+});
+test('a floor route stays on the stairs until the corridor is reached',()=>{
+ const b=byId.lab1;
+ try{
+  go(b.id,3);routeStop={site:b,level:4,room:0};
+  for(const [u,v] of [[20.25,-1.68],[20.25,-10.65],[18.75,-10.65],[18.75,-4.5],[18.75,-3.35]]){
+   walkU(b,u,v,'fireworks staircase');
+   const n=navigation();
+   assert(n.stairs&&!n.arrived,'guide ended on stairs '+here())
+  }
+  walkU(b,18.75,-1.68,'fireworks corridor');
+  assert(navigation().arrived)
+ }finally{routeStop=null}
+});
+test('the library footprint covers the north wall on the administration route',()=>{
+ const [x,z,w,d]=footprint(byId.lib);
+ assert(w===d&&w/2>libRound.radius+.59);
+ assert(libraryBarrier(x,-142,0)&&z-d/2< -142)
+});
+test('legacy homerooms and fixed courses survive the open ground floor',()=>{
+ const home={school:'lab1',level:1,room:1,nickname:'海风',classNo:7,seat:23};
+ const custom=Array.from({length:5},()=>[
+  {a:460,b:500,name:'语文',place:'lab1',level:1,room:1},
+  {a:510,b:550,name:'英语',place:'lab2',level:1,room:4,followHome:false}
+ ]);
+ const original=getItem;
+ let imported;
+ try{
+  getItem=key=>key==='timetables'?{years:[null,{home,custom,useCustom:true}]}:null;
+  imported=readTimetables().years[1]
+ }finally{getItem=original}
+ assert(imported.useCustom);
+ assert.deepStrictEqual(imported.home,{...home,room:2});
+ for(const daily of imported.custom)assert.deepStrictEqual(daily.map(it=>[it.room,it.followHome]),[[2,true],[3,false]])
 });
 if(errors.length)process.exitCode=1;
 // Append after walkcheck-routes.js. Use the door for both entry and exit.

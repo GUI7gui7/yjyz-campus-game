@@ -433,14 +433,15 @@ walkNS(-46,-94.9,-60.5,4.8,.022);
 walkNS(48,-142,-101,5,.023);
 walkNS(48,-101,-86.3,3,.024);
 walkNS(48,-79.7,-66,3,.024);
-walkEW(-101,48,85,4.8,.025);
+walkEW(-101,48,60,4.8,.025);
 road(111,-24,75,5,.021);
 road(103,-67,56,5,.022);
 for(const b of sites){
  if(b.kind==='dorm'||b.kind==='flat'||b.kind==='food')continue;
- if(b.kind==='lib')continue;
- const l=b.id==='annex'||b.kind==='lab'?12:9;
+ if(b.kind==='lib'||b.kind==='admin')continue;
+ const l=b.kind==='lab'?12:9;
  walkNS(b.x,worldZ(b,0),worldZ(b,l),5,.024);
+ if(openSchool(b))walkNS(b.x,b.z-12.5,b.z>0?-2:-34,5,.026);
  if(b.kind!=='school'&&b.kind!=='lab'&&b.kind!=='gym')continue;
  for(const s of [-1,1])lamp(b.x+s*5.86,worldZ(b,b.kind==='gym'?1.65:3.41))
 }
@@ -652,7 +653,10 @@ for(const mid of [-148,-123])for(const z of [-159.77,-151.03]){
 }
 for(let s of [-1,1])for(let j=-2;j<=2;j++)flat(-135.5+j*.85,.048,-155.4+s*3.7,.41,1.36,0xb87253);
 walkNS(68,-148,-143,4.6,.039);
-walkNS(85,-113,-94,4.7,.031);
+// Connect the west-facing forecourt to both the lake and the north road.
+walkNS(60,-143,-95,4.7,.031);
+walkEW(torchBase.z,48,byId.annex.x,5,.029);
+road(byId.annex.x-8.5,torchBase.z,17,16,.036);
 walkEW(-95,48,132,4.4,.028);
 flush();
 residences.build();
@@ -730,7 +734,7 @@ for(const s of [-1,1]){
   support(21.56,z,.272,.33,19.54,19.54)
  }
  for(const b of wings){
-  const h=b.levels*H,t=b===byId.a?H:0;
+  const h=b.levels*H,t=openSchool(b)?H:0;
   box(b.x+s*18.52,(h+t)/2,b.z-12.69,4.12,h-t+.77,2.28,0xd59a83);
   if(!t)block(b.x+s*18.52,b.z-12.83,4.02,2.53);
   for(let j=t?1:0;j<5;j++)box(b.x+s*18.52,j*H+1.9,b.z-13.87,3.18,1.6,.12,0x829ea4)
@@ -1223,7 +1227,7 @@ landscapePass(16986,()=>{
  function plant(x,z,q=1,flower=false){
   const crown=3.96*q;
   if(paths.some(([u,v,w,d])=>abs(x-u)<w/2+1.04&&abs(z-v)<d/2+1.04))return;
-  if(!perimeter.inBounds(x,z,1.2)||perimeter.distance(x,z)<4.5||dist(x,z,85,-101)<8)return;
+  if(!perimeter.inBounds(x,z,1.2)||perimeter.distance(x,z)<4.5||dist(x,z,torchBase.x,torchBase.z)<8)return;
   if(sites.some(b=>{
    const [u,v,w,d]=footprint(b),[a,c]=gateAt(b);
    return abs(x-u)<w/2+crown&&abs(z-v)<d/2+crown||dist(x,z,a,c)<8.5

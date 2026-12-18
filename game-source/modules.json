@@ -54,6 +54,8 @@
     "life/broadcast.js",
     "life/brother.js",
     "life/route-guide.js",
+    "life/trail.js",
+    "activities/agenda.js",
     "life/mission-board.js",
     "activities/feed-ducks.js",
     "life/checkpoint.js",

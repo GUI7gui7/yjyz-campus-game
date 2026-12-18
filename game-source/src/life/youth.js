@@ -60,17 +60,17 @@ const youth=(()=>{
   if(!person()||!pages[i]||ready())return open();
   switch(pages[i][1]){
    case 'lesson':{
-    if(q?.type==='lesson'&&q.item){questGo();yjClassroom.open()}
+    if(q?.type==='lesson'&&q.item){questGo()}
     else term.lesson();
     break
    }
    case 'meal':
-    if(q?.type==='meal')questGo();else go('food',1,2);
-    meal();break;
+    if(q?.type==='meal')questGo();else walkGuide.to('food',1,2,'','刷卡用餐',meal);
+    break;
    case 'ball':playSport('basket');break;
    case 'dawn':bedtime.open();break;
    case 'exam':term.start();break;
-   case 'visit':setCampusTime(day,1065);go('swan');toast('看一次天鹅喷泉，再回日记找你的同伴。');break
+   case 'visit':walkGuide.to('swan',0,0,'天鹅池东岸','等到黄昏看喷泉',()=>{setCampusTime(day,1065);result('一起看了一场喷泉。',5,0,1,0,0,'visit')});break
   }
  }
  // Store a plain transcript with the same shape as older diary pages.
@@ -397,11 +397,11 @@ const youth=(()=>{
    body+='<div class="ysActions">'+button('ysGo',next[3]);actions.ysGo=goNext;
    if(i===2){body+=button('ysVolley','改约排球',false);actions.ysVolley=()=>playSport('volley')}
    if(i===2&&q?.type==='rest'){
-    body+=button('ysRest','先完成日记午休',false);actions.ysRest=()=>{questGo();sleepMenu()}
+    body+=button('ysRest','先完成日记午休',false);actions.ysRest=()=>{questGo()}
    }
    if(next[1]==='lesson'){
     body+=button('ysLibrary','去图书馆听讲座',false);
-    actions.ysLibrary=()=>{go('lib',3,2);toast('互动听讲座，完成后回到日记。')}
+    actions.ysLibrary=()=>{walkGuide.to('lib',3,2,'','听讲座',()=>result('做了一页讲座笔记。',30,2,0,0,0,'lesson'))}
    }
    body+='</div><small>完成互动后回到校园日记，接着读下一段对话。'+(i===4?'互相讲题可再得一枚备考印章。':'')+'</small>';
    if(i)body+='<p class="ysMemo">上一页　'+esc(book.log[i-1].reply)+'</p>'

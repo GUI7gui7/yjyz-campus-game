@@ -26,8 +26,9 @@ const seniorBoard=(()=>{
    putItem('schoolCalendar',state);draw();return hwNext()
  }
  function show(){
-   go('t1');P.x=cam.aspect<.8?58.7:64.5;P.z=-67.3;P.pitch=cam.aspect<.8?.16:.256;P.yaw=-PI/2;move(0);
-   toast('①②高三楼 · 高考倒计时')
+   walkGuide.to('zhuangyuan',0,0,'高三楼外 · 倒计时','看高考大屏',()=>{
+    P.pitch=.256;P.yaw=-PI/2;move(0);toast('距高考还有 '+Math.max(0,interval())+' 天')
+   },{at:[64.5,-67.3],radius:3})
  }
  function config(){
    modal('senior','高三楼外 · 倒计时','使用模拟日期，每过一个上学日推进一天，周末跳过两天。','<div class="card"><h3>高考倒计时　'+Math.max(0,interval())+' 天</h3><p>大屏朝向楼外。站在湖畔和高三楼之间的路上，向东看。</p><label>游戏日期　<input id="seniorNow" class="castInput" type="date" value="'+state.today+'"></label><br><br><label>目标考日　<input id="seniorExam" class="castInput" type="date" value="'+state.exam+'"></label><p>示例日期可以调整，不代表学校或考试院安排。只改倒计时，周课表独立运行。</p><div class="row wrap">'+btn('保存并看大屏','seniorBoard.apply()','go')+btn('去楼外看大屏','seniorBoard.show()')+'</div></div>')

@@ -5,8 +5,8 @@ const campusPhotos=(()=>{
   ['swan','天鹅池','让三只白鸟和水柱一起入镜。',[46.75,1.55,-68.12],[40.7,1.41,-72.8],49,'#387a90'],
   ['lake','芬芳亭','把亭顶和檐下的红柱框进画面。',[-45.1,1.75,-69.2],[-42,3.52,-80],48,'#447965'],
   ['zhuangyuan','状元廊','从南面拍下白色大拱和两侧的镂空拱脚。',[73,1.61,-35.35],[73,2.72,-47.68],41,'#516f82'],
-  ['track','大田径场','给绿茵场和看台拍张合影。',[-112,2.04,43],[-145,2.86,8],55,'#638347'],
-  ['dusk','黄昏广场','将前往广场，游戏时间调至 18:10。晴天拍下屋顶和霞光。',[2.4,1.72,18],[0,16,-46],59,'#ad5264'],
+  ['track','大田径场','给绿茵场和看台拍张合影。',[-141,2.04,43],[-172,2.86,8],55,'#638347'],
+  ['dusk','黄昏广场','晴天拍下屋顶和霞光。',[2.4,1.72,18],[0,16,-46],59,'#ad5264'],
   ['free','随手拍','站在喜欢的位置打开相册，自由取景。',null,null,58,'#496881']
  ];
  const total=stops.length-1,shots={},storageKey=id=>'picture-v1-'+id;
@@ -38,7 +38,7 @@ const campusPhotos=(()=>{
  function list(){
   let h=css+'<div class="snapBadge"><b>✦ '+badge()+'</b><small>'+stamps()+' / '+total+' 枚风景章　·　随手拍自由留念</small></div><div class="snapGrid">';
   stops.forEach(([id,name,hint,from,to,fov,tint],i)=>{
-   const q=shots[id],label=q?'查看照片':id==='dusk'?'18:10 前往取景':from?'前往取景':'在此拍照';
+   const q=shots[id],label=q?'查看照片':id==='dusk'?'广场 · 18:10':from?'步行取景':'在此拍照';
    const art='<svg viewBox="0 0 72 46" aria-hidden="true"><path stroke-width="2" d="M1 13V1H15M57 1H71V13M71 33V45H57M15 45H1V33"/><path d="M9 35L24 17 38 31 47 24 62 35Z" fill="#ffffff36"/><circle cx="46" cy="13" r="5" fill="#ffdb96" stroke="none"/></svg>';
    h+='<button class="snapCard" onclick="campusPhotos.'+(q?'view':'frame')+'('+i+')"><span class="snapThumb" style="--tint:'+tint+'">'+
     (q?'<img alt="" src="'+q.src+'">':art)+'<i>'+(q?'✓ 已收藏':i===total?'自由':'0'+(i+1))+'</i></span><b>'+name+'</b><small>'+label+' ›</small></button>'
@@ -65,6 +65,13 @@ const campusPhotos=(()=>{
   c.putImageData(out,0,0)
  }
  function frame(i){
+  const [id,name,,from]=stops[i];
+  if(!from)return focus(i);
+  const action=id==='dusk'?'调至 18:10 拍晚霞':'拍下'+name;
+  walkGuide.to(id==='dusk'?'walk':id,0,0,name+' · 取景点',action,()=>focus(i),
+   {at:[from[0],from[2]],radius:2.6,group:'校园摄影'})
+ }
+ function focus(i){
   const [id,name,hint,from,to,fov]=stops[i];
   if(id==='dusk'){
    setCampusTime(day,1090);
@@ -73,8 +80,6 @@ const campusPhotos=(()=>{
    }
   }
   if(from){
-   go(id==='dusk'?'walk':id);
-   P.x=from[0];P.z=from[2];P.y=0;updateLayer();move(0);
    for(const b of sites)b.shell.visible=!!graphic||dist(P.x,P.z,b.x,b.z)<113;
    people(0)
   }
@@ -101,7 +106,6 @@ const campusPhotos=(()=>{
    valid=!uv||(uv.z>=-1&&uv.z<=1&&abs(uv.x)<.8&&abs(uv.y)<.81);
    note.textContent=valid?(id==='dusk'?'让天空和广场一起入镜。':hint):'景物已偏出画面，拖回画面中间或点「复位」。';
    if(id==='dusk'&&weatherLabel()==='雨天'){valid=false;note.textContent='今天有雨。换个晴天再来拍晚霞吧。'}
-   if(from){P.pitch=camera.rotation.x;P.yaw=camera.rotation.y}
   }
   function change(dx=0,dy=0,dz=0){
    camera.rotation.y-=dx;camera.rotation.x=clamp(camera.rotation.x-dy,-1.34,1.34);
@@ -142,7 +146,7 @@ const campusPhotos=(()=>{
     btn('相册','openAlbum()')+flip+'<a class="btn" download="阳江一中-'+name+'.jpg" href="'+q.src+'">下载</a>'+
     btn('重拍','campusPhotos.frame('+i+')','go')+'</div></div>',false)
  }
- return {list,view,frame,summary:()=>stamps()+' / '+total+' 枚风景章'}
+ return {list,view,frame,has:i=>!!shots[stops[i][0]],summary:()=>stamps()+' / '+total+' 枚风景章'}
 })();
 function openAlbum(){campusPhotos.list()}
 function albumProgress(){return campusPhotos.summary()}

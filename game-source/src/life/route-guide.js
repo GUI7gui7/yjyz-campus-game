@@ -6,7 +6,7 @@ const walkGuide=(()=>{
  const xy=k=>[k%W-232,Math.floor(k/W)-256];
  const terrain=new Uint8Array(W*Hg);
  let built=false,line=[],anchor='',daily=null,invitation=null,paused=false;
- let visit='';
+ let visit='',sideTrip=null,focus=false;
  function rect(x,z,w,h,c){
   for(let j=Math.max(-255,Math.ceil(z-h/2));j<=Math.min(104,z+h/2);j++)
    terrain.fill(c,cell(Math.max(-231,Math.ceil(x-w/2)),j),cell(Math.min(217,Math.floor(x+w/2)),j)+1)
@@ -87,10 +87,10 @@ const walkGuide=(()=>{
   for(const b of [byId.d1,byId.d3,byId.lib]){
    const depth=b===byId.lib?19:gateDepth(b);
    if(abs(localX(b,P.x))<2&&localZ(b,P.z)>0&&localZ(b,P.z)<depth+1)
-    return [pointAt(b,0,q.site===b?-1.7:depth+3)]
+    return [pointAt(b,0,q.site===b&&q.level?-1.7:depth+3)]
   }
-  const [x,z]=q.site===byId.lib?pointAt(q.site,0,21.2):q.site===byId.office?pointAt(q.site,0,13):q.at;
-  const gate=q.site.levels&&abs(localX(q.site,P.x))<1.25&&localZ(q.site,P.z)>-.1&&localZ(q.site,P.z)<localZ(q.site,z,x)+1.6;
+  const [x,z]=q.at;
+  const gate=q.site.levels&&q.level&&abs(localX(q.site,P.x))<1.25&&localZ(q.site,P.z)>-.1&&localZ(q.site,P.z)<localZ(q.site,z,x)+1.6;
   if(gate)return [pointAt(q.site,0,-1.7)];
   const key=x+'/'+z;
   let nearest=Infinity,take=0;
@@ -129,6 +129,7 @@ const walkGuide=(()=>{
    // switchback stairs. Use the free cross aisle to avoid the nets.
    const f=routeStop.site===b?routeStop.level:0;
    if(f===2){
+    if(P.y<.01&&abs(P.z+54.1)>1.8&&abs(u)>.42)return [[b.x,P.z]];
     if(P.y<H-.01)return [[abs(P.z+54.1)>.42?P.x:b.x-19,-54.1]];
     const [x,z]=arena.spawn(f,routeStop.room);
     if(abs(P.z+54.1)<1.9&&u> -18.7)return [[b.x-19,-54.1]];
@@ -147,7 +148,7 @@ const walkGuide=(()=>{
    return abs(u)>.42?[[b.x,P.z]]:[[b.x,-48]]
   }
   if(v>-.92&&(nav.stairs||nav.room||nav.bridge||abs(u)>1.6))add(u,-1.65);
-  if(room||v< -2.12&&abs(u)<18&&!nav.room){
+  if(room||v< -2.12&&abs(u)<18&&(!nav.room||activeF===1&&openSchool(b)&&abs(u)<8.53)){
    const x=room?roomXs(b,activeF)[room-1]:u;
    if(abs(u-x)>.4&&v< -3.45)add(x,min(v,-4.1));
    add(x,-1.7)
@@ -157,12 +158,13 @@ const walkGuide=(()=>{
     add(23*Math.sign(nav.x),-1.68);
     return way
    }
-   if(nav.stairs&&abs(u-nav.x)>.42&&v>=-3.05||!nav.stairs&&!room&&abs(u-nav.x)>.5)add(nav.x,-1.7);
-   if(nav.stairs&&v< -3.1){
+   const onStairs=nav.stairs&&v< -3.1&&abs(u)>18;
+   if(!onStairs&&abs(u-nav.x)>.42)add(nav.x,-1.7);
+   if(onStairs){
     const hub=u<0?-19.5:19.5;
     const to=routeStop.site;
-    const bridge=isWing(b)&&isWing(to)||isSeniorBlock(b)&&isSeniorBlock(to);
-    const floor=b===to?routeStop.level:bridge?min(routeStop.level,b.x*to.x<=0?4:5,b.levels):1;
+    const bridge=routeStop.level>0&&(isWing(b)&&isWing(to)||isSeniorBlock(b)&&isSeniorBlock(to));
+    const floor=b===to?routeStop.level||1:bridge?min(routeStop.level,b.x*to.x<=0?4:5,b.levels):1;
     const targetY=(floor-1)*H;
     const side=Math.sign(targetY-P.y);
     if(!side)add(u,-1.7);
@@ -173,12 +175,12 @@ const walkGuide=(()=>{
     }else if((u-hub)*side>0)add(hub+.75*side,-10.55);
     else add(hub-.75*side,-1.7)
    }else add(nav.x,(nav.room||nav.stairs)?-4.32:nav.z);
-   if(!nav.stairs&&!nav.room&&!nav.bridge)add(0,2.1)
+   if(!nav.stairs&&!nav.room&&!nav.bridge&&nav.z===0)add(0,2.1)
   }
   return way
  }
  function item(place,level,room,title,label,act,extras={}){
-  const site=byId[place],at=site.levels?pointAt(site,0,gateDepth(site)+(site.kind==='food'?7:2.7)):[site.x,site.z];
+  const site=byId[place],at=place==='swan'?[40.7,-72.8]:site.levels?pointAt(site,0,gateDepth(site)+(site.id==='office'?13:site.id==='lib'?21.2:site.kind==='food'?7:2.7)):[site.x,site.z];
   return {place,site,at,level:level||0,room:room||0,title,label,act,...extras}
  }
  function lesson(){
@@ -202,6 +204,7 @@ const walkGuide=(()=>{
    })
  }
  function next(){
+  if(sideTrip)return sideTrip;
   if(visit==='dorm'){
    const {b,level,room}=bedtime.room(true);
    return item(b.id,level,room,b.name+' '+level+'0'+room,'宿舍日常',()=>{release('dorm');dormLife.open()})
@@ -213,7 +216,8 @@ const walkGuide=(()=>{
   if(visit==='hoops')return item('westNorth',0,0,'西区篮球场 · 大哥的约球','和大哥投五球',()=>basketball(),{near:()=>!!westBasket()});
   if(daily){
    const c=chapter();
-   if(c.id!==daily.id||c.n!==daily.n)daily=null;
+   if(c.id!==daily.id)daily=null;
+   else if(c.n!==daily.n){daily=null;if(c.q){today(true);return daily.stop}}
    else return daily.stop
   }
   if(invitation){
@@ -223,6 +227,7 @@ const walkGuide=(()=>{
   }
   if(paused||chapterPath.finished())return null;
   switch(chapterPath.info().i){
+   case 0:return item('walk',0,0,'升旗广场 · 阿杰','接下校庆邀请',()=>chapterPath.intro(),{radius:6});
    case 1:return lesson();
    case 2:return lunch(mealInvites.outing());
    case 3:return chapterPath.pond()?
@@ -244,13 +249,18 @@ const walkGuide=(()=>{
  function reached(q){
   if(!q)return false;
   if(q.near)return !!q.near();
-  if(q.site.levels)return inside(activeB)&&activeB===q.site&&activeF===q.level&&roomAt(activeB)===q.room;
+  if(q.site.levels&&q.level)return inside(activeB)&&activeB===q.site&&activeF===q.level&&
+   abs(P.y-(q.level-1)*H)<.05&&(q.room?roomAt(activeB)===q.room:localZ(activeB,P.z)>-2.9||activeB===byId.gym);
   return abs(P.y)<.24&&(q.radius?dist(P.x,P.z,...q.at)<q.radius:atOutdoorGoal(q.site))
  }
  function update(){
-  routeStop=manual?null:next();
+  if(manual){
+   const invite=typeof currentInvite==='function'&&currentInvite();
+   const person=invite?.site===manual?invite:null;
+   routeStop=item(manual.id,person?.level||+!!manual.levels,person?.room,person?.where||manual.name,person?person.title:'查看地点',()=>person?friendBoard.travel():taskMenu(),{group:person?'同学邀约':'地图标记'})
+  }else routeStop=next();
   if(!routeStop)return;
-  if(routeStop.place==='walk'&&dist(P.x,P.z,0,22)<36&&P.y<.3&&fair.prepare())anchor=''
+  if((routeStop.prepare||routeStop.place==='walk'&&routeStop.at[1]>20)&&dist(P.x,P.z,0,22)<36&&P.y<.3&&fair.prepare())anchor=''
  }
  function guidance(){
   const q=routeStop;
@@ -266,7 +276,7 @@ const walkGuide=(()=>{
   return {here:false,text,path,angle}
  }
  function trace(c,big){
-  if(!routeStop||inside(activeB)||manual)return;
+  if(!routeStop||inside(activeB))return;
   const hint=guidance();
   if(!hint.path.length)return;
   c.save();c.lineCap='round';c.lineJoin='round';c.beginPath();c.moveTo(P.x,P.z);
@@ -274,26 +284,50 @@ const walkGuide=(()=>{
   c.lineWidth=big?2.8:3.7;c.strokeStyle='#fffbea';c.stroke();
   c.lineWidth=big?1.5:2.2;c.strokeStyle='#ed7825';c.setLineDash([3.6,2.7]);c.stroke();c.restore()
  }
+ // Only arrival plus an explicit interaction runs a remote activity.
+ // No coordinates, clock changes or rewards are applied while choosing it.
+ function to(place,level=0,room=0,title='',label='',act=null,extras={}){
+  const b=byId[place];
+  if(!b)return;
+  const name=title||b.name+(level?' · '+level+(room?'0'+room:' 楼'):'');
+  const stop=item(place,level,room,name,label||'结束指引',()=>{
+   if(sideTrip===stop){sideTrip=null;update()}
+   closeMenu();
+   if(act)return act();
+   toast('已到达 · '+name)
+  },{group:'步行目标',...extras});
+  // Plain map pins can be restored safely without saving callbacks or coordinates.
+  if(!act&&!extras.near&&!extras.at)stop.pin=true;
+  if(!level&&b.levels&&!stop.near&&!stop.radius)stop.radius=1.8;
+  if(reached(stop)){sideTrip=null;update();return stop.act()}
+  visit='';manual=invitation=daily=null;
+  sideTrip=stop;anchor='';selected();
+  toast('沿金线步行 · '+name)
+ }
+ function selected(){
+  closeMenu();update();focus=!!routeStop
+ }
+ function takeFocus(){const value=focus;focus=false;return value}
  function follow(){
-  visit='';
-  daily=invitation=null;paused=false;manual=null;closeMenu();update();
-  if(routeStop)toast('跟着金色箭头走 · '+routeStop.title)
+  visit='';sideTrip=null;
+  daily=invitation=null;paused=false;manual=null;selected();
+  if(routeStop)toast('沿金线步行 · '+routeStop.title)
  }
  function change(){chapterPath.swap();follow()}
- function pause(){visit='';daily=invitation=null;paused=true;routeStop=null;closeMenu();toast('自由活动 · 在手帐里继续主线')}
+ function pause(){sideTrip=null;manual=null;visit='';daily=invitation=null;paused=true;routeStop=null;closeMenu();toast('自由活动 · 在手帐里继续主线')}
  function visitFriend(to){
-  visit=to;daily=invitation=manual=null;closeMenu();update();
-  toast('跟着金色箭头走 · '+routeStop.site.name+' · '+routeStop.title)
+  sideTrip=null;visit=to;daily=invitation=manual=null;selected();
+  toast('沿金线步行 · '+routeStop.site.name+' · '+routeStop.title)
  }
  function release(to){if(visit===to){visit='';update()}}
  function dinner(q){
-  visit='';
-  invitation=q;daily=manual=null;closeMenu();update();
+  visit='';sideTrip=null;
+  invitation=q;daily=manual=null;selected();
   toast(q.name+'和你并肩出发 · '+byId[q.place].name+'见')
  }
  function today(silent=false){
   const c=chapter(),q=c.q;if(!q)return;
-  visit='';
+  visit='';sideTrip=null;
   const {place,level,room,item:it}=q;
   const b=byId[place];
   const stop=item(place,level,room,b.name+(level?' '+level+'0'+room:''),'今日 · '+q.title,()=>{
@@ -302,14 +336,15 @@ const walkGuide=(()=>{
    if(q.type==='lesson')return classMenu();
    if(q.type==='meal')return meal();
    if(q.type==='rest')return sleepMenu();
-   if(q.type==='sport')return exercise();
+   if(q.type==='sport')return playSport(({track:'run',smalltrack:'run',pool:'swim',volley:'volley'})[q.place]||'basket');
    return result('记下校园里的风景。',5,0,1,0,0,'visit')
   });
-  daily={id:c.id,n:c.n,stop};invitation=manual=null;
-  if(!silent){closeMenu();update();toast('今日路线 · '+stop.title)}
+  stop.group='今日安排';daily={id:c.id,n:c.n,stop};invitation=manual=null;
+  if(!silent){selected();toast('今日路线 · '+stop.title)}
  }
  function bookmark(){
-  return {visit,paused,today:!!daily,dinner:invitation?.id,pin:manual?.id}
+  const target=sideTrip?.pin?[sideTrip.place,sideTrip.level,sideTrip.room]:undefined;
+  return {visit,paused,today:!!daily,dinner:invitation?.id,pin:manual?.id,target}
  }
  function resume(mark){
   if(!mark)return;
@@ -320,16 +355,38 @@ const walkGuide=(()=>{
    const q=mealInvites.outing();
    if(q?.id===mark.dinner&&q.record?.state==='accepted')invitation=q
   }
-  if(typeof mark.pin==='string'&&Object.hasOwn(byId,mark.pin))manual=byId[mark.pin]
+  if(typeof mark.pin==='string'&&Object.hasOwn(byId,mark.pin))manual=byId[mark.pin];
+  if(Array.isArray(mark.target)){
+   const [id,f,n]=mark.target,b=spots.find(v=>v.id===id);
+   if(b&&Number.isInteger(f)&&f>=0&&f<=(b.levels||0)&&Number.isInteger(n)&&
+      (!n||f&&n>0&&n<=4&&hasRoom(b,f,n)))to(id,f,n,'','',null,{group:'地图标记'})
+  }
  }
  function actions(q){
-  if(q.i===0||q.i===6)return btn(q.action+'　›',q.fn,'go');
-  const stop=(!visit&&!daily&&!invitation&&!paused)?next():null;
+  if(q.i===0||chapterPath.finished())return btn(q.action+'　›',q.fn,'go');
+  const stop=(!manual&&!sideTrip&&!visit&&!daily&&!invitation&&!paused)?next():null;
   const here=stop&&reached(stop);
-  return btn(here?esc(stop.label):'步行指引　›',here?'walkGuide.use()':'walkGuide.follow()','go')+
-   (q.i===2?btn('邀伴同行','mealInvites.choose()'):'')+chapterPath.other()+btn('快速前往',q.fn)
+  return btn(here?esc(stop.label):'追踪主线　›',here?'walkGuide.use()':'walkGuide.follow()','go')+
+   (q.i===2?btn('邀伴同行','mealInvites.choose()'):'')+chapterPath.other()
  }
- function use(){update();if(routeStop&&reached(routeStop))routeStop.act();else follow()}
- return {update,guidance,trace,follow,change,pause,dinner,release,today,actions,use,reached,bookmark,resume,
-  brother:(to='class')=>visitFriend(to),dorm:()=>visitFriend('dorm'),active:()=>!manual&&!!routeStop}
+ function use(){update();if(routeStop&&reached(routeStop))routeStop.act()}
+ function group(){
+  if(manual||sideTrip||daily)return routeStop?.group||'步行目标';
+  if(visit)return visit==='dorm'?'宿舍':'好兄弟';
+  return invitation?'同行':'校庆主线'
+ }
+ function objective(){
+  if(chapterPath.finished())return null;
+  switch(chapterPath.info().i){
+   case 0:return '接下阿杰的邀请';
+   case 1:return '答完一道课堂练习';
+   case 2:return '到饭堂刷卡用餐';
+   case 3:return chapterPath.pond()?'喂饱至少一只鸭子':'投完五个球';
+   case 4:return '拍合影或挑选手作';
+   case 5:return '按顺序点亮四盏灯';
+   case 6:return '录下最后一句谢幕词'
+  }
+ }
+ return {to,takeFocus,group,objective,update,guidance,trace,follow,change,pause,dinner,release,today,actions,use,reached,bookmark,resume,
+  brother:(to='class')=>visitFriend(to),dorm:()=>visitFriend('dorm'),active:()=>!!routeStop}
 })();

@@ -1,3 +1,120 @@
+// Most pupils share a small library of reading poses. A batch belongs to a
+// single classroom, so the rooms behind a solid wall can be skipped entirely.
+const classmates=(()=>{
+  const poses=new Map();
+  function reader(seed,name){
+    const key=name||seed+(name===undefined?0:12);
+    if(!poses.has(key)){
+      const m=name?makeFriend(name,true):makeStudent(seed,true);
+      m.userData.pose(0,0,.77*seed);
+      const body=m.children[0].children[0];
+      body.rotation.x=.1+.037*(seed%3);
+      body.children[0].rotation.x=seed%3?.36:.035;
+      for(const arm of body.children.slice(1)){
+        arm.rotation.x=-.57;
+        arm.children[0].rotation.x=-1.46+(m.scale.y-1)*2.6
+      }
+      // A friend can turn to the player. Bake their seated body in a
+      // single draw and keep only the independently moving head separate.
+      if(name!==undefined){
+        const head=body.children[0];
+        body.remove(head);
+        const pose=compilePupil(m);
+        pose.mount=body.matrixWorld.clone();pose.head=head.geometry;
+        pose.origin=head.position.clone();poses.set(key,pose)
+      }else poses.set(key,compilePupil(m))
+    }
+    return poses.get(key)
+  }
+  function deskMate(seed,name,ix){
+    const pose=reader(seed,name||''),m=new T.Mesh(pose.g,pose.material);
+    const mount=new T.Group(),head=new T.Mesh(pose.head,pose.material);
+    m.name=name||'';m.add(mount);mount.add(head);
+    mount.matrixAutoUpdate=false;mount.matrix.copy(pose.mount);
+    head.position.copy(pose.origin);head.receiveShadow=m.receiveShadow=true;
+    m.userData.desk=ix;m.userData.head=head;
+    m.userData.pose=t=>{
+      const beat=t+ix*4.1;
+      head.rotation.y=.15*sin(beat*.61)*cos(beat*.37);
+      head.rotation.x=.161+.153*sin(beat*.53)+.019*sin(beat*1.8)
+    };
+    return m
+  }
+  function friends(home,senior,seat){
+    const names=new Map();
+    if(home){
+      const mate=typeof character!=='undefined'&&character.sex?'小v':'阿杰';
+      names.set(seat^1,mate);
+      // Keep the same friends around the aisle when the player changes seats.
+      const places=[12,14,20,21,10,18,22,11].filter(i=>i!==seat&&i!==(seat^1));
+      for(const name of Object.keys(friendLooks))if(name!==mate)names.set(places.shift(),name)
+    }
+    if(senior)names.set([13,15,19].find(i=>i!==seat&&!names.has(i)),'大哥');
+    return names
+  }
+  function prepare(home,senior,n,key){
+    const seat=yearProfile().seat,names=friends(home,senior,seat);
+    const room={n,x:ox,z:oz,static:[],actors:[]},rows=new Map();
+    (target.userData.classes??=[]).push(room);
+    function assign(ix,x,z){
+      if(home&&ix===seat)return;
+      const name=names.get(ix),seed=(key+ix*7+Math.floor(ix/8)*3)%12;
+      // A visitor can listen from their usual seat in another classroom.
+      // Reserve an articulated seat there so it can be vacated for the camera.
+      if(name||ix===seat||ix===(seat^1)){
+        const m=deskMate(seed,name,ix);
+        m.position.set(ox+x,oy,oz+z);m.rotation.y=-PI/2;
+        target.add(m);indoorPeople.push(m);room.actors.push(m);
+        if(name){
+          const accent=friendLooks[name]?.accent??0x364259;
+          box(x+.205,.705,z,.04,.127,.301,accent);
+          sign(name,x+.227,.705,z,.253,.109,'#fcfaec','#243748',PI/2);
+          box(x-.564,.753,z+.216,.185,.055,.076,accent)
+        }
+        return
+      }
+      if(!rows.has(seed))rows.set(seed,[]);
+      rows.get(seed).push([ox+x,oy,oz+z,ix])
+    }
+    function finish(){
+      for(const [seed,seats] of rows){
+        const {g,material}=reader(seed),mesh=new T.InstancedMesh(g,material,seats.length);
+        mesh.receiveShadow=true;mesh.castShadow=false;
+        seats.forEach(([x,y,z,i],j)=>{
+          const matrix=new T.Matrix4().makeRotationY(-PI/2+.028*((i*5)%7-3));
+          mesh.setMatrixAt(j,matrix.setPosition(x,y,z))
+        });
+        mesh.computeBoundingSphere();
+        mesh.userData.seats=seats.map(v=>v[3]);mesh.userData.stays=seed%2===0;
+        room.static.push(mesh);target.add(mesh)
+      }
+    }
+    return {assign,finish}
+  }
+  function tick(period,partner,shown){
+    if(!roomLayer?.userData.classes)return;
+    const b=activeB,n=roomAt(b),sat=typeof listening!=='undefined'&&listening.active();
+    const x=localX(b,P.x),z=localZ(b,P.z),seat=sat?yearProfile().seat:-1;
+    const slot=now(),lesson=period===1||time>=slot.a&&byId[slot.place]?.kind==='school'&&!isRecess(slot);
+    for(const room of roomLayer.userData.classes){
+      const here=room.n===n,sitting=here&&sat,full=sitting||lesson;
+      const visible=(here||!n&&dist(room.x-b.x,room.z-b.z,x,z)<12)&&(full||period!==6);
+      for(const m of room.static){
+        m.count=full?m.userData.seats.length:Number(m.userData.stays);
+        m.visible=visible&&m.count>0
+      }
+      for(const m of room.actors){
+        m.visible=visible&&(sitting||m.name!==partner)&&!(sitting&&m.userData.desk===seat)
+          &&(full||m.name!=='大哥'&&period!==3&&period!==4);
+        if(!m.visible)continue;
+        if(m.name)shown.add(m.name);
+        m.userData.pose(gameSec)
+      }
+    }
+  }
+  return {prepare,tick}
+})();
+
 // All coordinates are local to the room. Furniture faces +Z before rotation.
 function furnish(kind,n,floor,id) {
   const P=Math.PI,R=P/2,sides=[-1,1],oak=0xd4a16b,lightWood=0xeac394,
@@ -113,7 +230,7 @@ function furnish(kind,n,floor,id) {
     board(own?formName(hom):isBrotherClass(byId[id],floor,n)?'高三（10）班':'志　爱　勤　礼　洁',['学而不思则罔　思而不学则殆','sin²α ＋ cos²α ＝ 1','Knowledge is power.','实践是认识的基础'][key%4]);
     notice('学　习　园　地');
     // Forty seats in paired desks. Keep the cross aisle at x=0 open.
-    const occupied=new Set([2+key%3,9+key%6,19+key%4,28+key%5]);
+    const attendance=classmates.prepare(own,isBrotherClass(byId[id],floor,n),n,key);
     let i=0;
     for(const x of [-2.41,-1.32,.99,2.08,3.17])for(const z of [-2.97,-.99,.99,2.97]) {
       reserve(x+.222,z,.97,1.3);
@@ -127,16 +244,16 @@ function furnish(kind,n,floor,id) {
         }
         chair(x+.486,t,-R);
         const ix=i++,me=own&&ix===hom.seat;
-        const busy=!me&&(occupied.has(ix)||(own&&(ix===(hom.seat^1)||ix%5===1)));
         if(me){pages(x,.725,t,-R);box(x,.756,t+.16,.15,.015,.024,0x198380);box(x+.231,.74,t,.02,.034,.62,0x119088)}
-        else if(busy||random()<.22) pages(x,.725,t,-R+random()*.163);
-        else if(random()<.28) {
+        else if(random()<.78) pages(x,.725,t,-R+random()*.163);
+        else {
           box(x,.75,t,.31,.05,.212,color(),.09);
           box(x,.795,t,.29,.039,.20,white,-.04);
         }
-        if(busy)read(x+.486,t,-R);
+        attendance.assign(ix,x+.486,t);
       }
     }
+    attendance.finish();
   } else if(kind==='dorm') {
     
     // Straight central aisle between the two bunk rows. Side walls follow all the way to the balcony.
@@ -605,20 +722,7 @@ function furnish(kind,n,floor,id) {
             arm.rotation.x=-.596;arm.children[0].rotation.x=-1.41
           }
         }
-        m.updateMatrixWorld(true);
-        const p=[],rgb=[],idx=[];
-        let material;
-        m.traverse(o=>{
-          if(!o.isMesh)return;
-          const start=p.length/3,g=o.geometry.clone();g.applyMatrix4(o.matrixWorld);
-          p.push(...g.attributes.position.array);rgb.push(...g.attributes.color.array);
-          for(const i of g.index.array)idx.push(start+i);
-          material=o.material
-        });
-        const g=new T.BufferGeometry();
-        g.setAttribute('position',new T.Float32BufferAttribute(p,3));
-        g.setAttribute('color',new T.Float32BufferAttribute(rgb,3));
-        g.setIndex(idx);g.computeVertexNormals();cache.people.set(k,{g,material})
+        cache.people.set(k,compilePupil(m))
       }
       const person=cache.people.get(k);
       unit(person.g,x,.019,z,1,1,1,0xffffff,yaw,0,0,person.material,false);

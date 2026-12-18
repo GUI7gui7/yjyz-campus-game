@@ -6,7 +6,7 @@ const byId={d1:{id:'d1',name:'学生宿舍C',kind:'dorm',levels:6},d2:{id:'d2',n
 let date='2026-09-07',wet=false,scene,buttons,html,nodes,toneCount=0;
 const game={
  byId,menu:'',progress:{card:20,social:0},day:0,time:920,activeB:null,activeF:3,
- bedtime:{room:()=>({b:byId.d1,level:3,room:2})},go(id){game.activeB=byId[id]},
+ bedtime:{room:()=>({b:byId.d1,level:3,room:2})},walkGuide:{to(id,f,n,title,label,arrive){game.activeB=byId[id];arrive()}},
  inside:()=>true,roomAt:()=>2,esc:s=>s,fmt:String,btn:(s,cmd)=>s+' '+cmd,
  getItem:()=>({today:date}),weatherLabel:()=>wet?'雨天':'晴天',
  closeMenu:()=>{game.menu=''},save(){},advance:n=>{game.time+=n},

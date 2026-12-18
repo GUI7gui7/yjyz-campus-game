@@ -191,7 +191,7 @@ const dormLife=(()=>{
    const p=bedtime.room();
    return modal('dormPlan','宿舍日常','回到学生宿舍房间，就能和舍友一起玩。',
     '<div class="card"><b>'+esc(p.b.name)+' · '+p.level+'0'+p.room+' 室</b><p>拼外卖、洗衣服、排练合唱，或聊聊熄灯前的心事。</p></div>'+
-    btn('步行回寝室','walkGuide.dorm()','go')+' '+btn('回我的寝室','dormLife.home()'))
+    btn('步行回寝室','walkGuide.dorm()','go'))
   }
   const [host,pal,singer]=cast();
   const line=log.message?'<div class="card"><b>醒来后的床头留言</b><p>'+esc(log.message)+'</p>'+btn('收好留言','dormLife.read()')+'</div>':'';
@@ -211,15 +211,15 @@ const dormLife=(()=>{
   }
  }
  function home(){
-  const p=bedtime.room();go(p.b.id,p.level,p.room);open()
+  const p=bedtime.room(true);walkGuide.to(p.b.id,p.level,p.room,'','宿舍日常',open)
  }
  function findClothes(){
   const [id,f,n]=log.clothes.room.split('-');
   const b=byId[id];
   if(b?.kind!=='dorm'||!(f>=1&&f<=b.levels&&n>=1&&n<=4))return;
   modal('clothes','上次的衣架','衣服还在'+b.name+' '+Number(f)+'0'+Number(n)+' 室。',
-   btn('返回收衣服',"go('"+b.id+"',"+Number(f)+","+Number(n)+");dormLife.open()",'go')+' '+link())
+   btn('返回收衣服',"walkGuide.to('"+b.id+"',"+Number(f)+","+Number(n)+",'','收衣服',dormLife.open)",'go')+' '+link())
  }
  function read(){delete log.message;save();open()}
- return {open,link,awake,home,read}
+ return {open,link,awake,home,read,rehearse:()=>indoors()?sing():open(),practiced:()=>done('song')}
 })();

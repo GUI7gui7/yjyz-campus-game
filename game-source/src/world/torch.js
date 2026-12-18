@@ -1,6 +1,6 @@
 // A runner carrying the flame, on the forecourt of the administration building.
 ;(()=>{
- const X=85,Z=-101,turn=-.185,plinth=1.18,scale=2.04;
+ const {x:X,z:Z}=torchBase,turn=yawOf(byId.annex),plinth=1.18,scale=2.04;
  const V=T.Vector3,vec=(x,y,z)=>new V(x,y,z);
  let state=72459;
  const rng=()=>((state=Math.imul(1664525,state)+1013904223)>>>0)/4294967296;

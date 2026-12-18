@@ -8,42 +8,6 @@ const companion=(()=>{
   actor=key=last=null;trail.length=0;
   phase=pace=rest=stuck=0;side=1
  }
- function outfit(q){
-  if(q.name==='大哥')return makeBrother();
-  const girl=q.role==='闺蜜',seed=Math.abs(Math.floor(Number(q.seed)||0));
-  // Use uniform variants with a fitted school bag, including glasses for 阿源.
-  const fixed={'阿源':0,'阿杰':12,'小v':7,'嘉琪':13};
-  const body=makeStudent(fixed[q.name]??(seed%8)*4+Number(girl));
-  const torso=body.children[0].children[0],head=torso.children[0];
-  // Personal accessories use their own material, never recolour a shared NPC.
-  const color=(girl?[0xff6586,0xe978ce,0xff7598]:[0x29e8c5,0xffad36,0x48ceff])[seed%3];
-  const trim=new T.MeshLambertMaterial({color}),cube=new T.BoxGeometry();
-  function accent(parent,x,y,z,w,h,d,angle=0){
-   const m=new T.Mesh(cube,trim);
-   m.position.set(x,y,z);m.scale.set(w,h,d);m.rotation.z=angle;parent.add(m)
-  }
-  if(girl){
-   for(const s of [-1,1])accent(head,-.093+s*.024,.059,.096,.046,.033,.024,s*.34);
-   accent(head,-.093,.059,.098,.021,.023,.031);
-   for(const s of [-1,1]){
-    accent(torso,s*.054,.248,-.278,.094,.083,.048,s*.28);
-    accent(torso,s*.033,.177,-.291,.034,.128,.024,s*.37)
-   }
-   accent(torso,0,.238,-.303,.048,.052,.031)
-  }else{
-   const arm=torso.children[1].children[0];
-   accent(arm,0,-.205,0,.073,.046,.074);
-   for(const s of [-1,1]){
-    accent(torso,s*.057,.291,-.261,.139,.046,.041,s*.38);
-    accent(torso,s*.048,.18,-.285,.118,.032,.027,s*.38)
-   }
-  }
-  // A matching V-shaped lanyard and card stand out against the uniform.
-  for(const s of [-1,1])accent(torso,.042*s,.418,.121,.015,.207,.01,-s*.4);
-  accent(torso,0,.289,.121,.065,.082,.012);
-  accent(torso,0,.476,-.103,.13,.019,.028);
-  return body
- }
  // walkTo handles stairs, gallery cut-outs, desks and outdoor collisions.
  // Its only writes are player coordinates. Restore them before rendering,
  // even if a building rejects one of the intermediate steps.
@@ -99,7 +63,7 @@ const companion=(()=>{
   const id=q.name+'/'+q.role+'/'+q.seed;
   if(key!==id){
    reset();key=id;
-   if(!models.has(id))models.set(id,outfit(q));
+   if(!models.has(id))models.set(id,makeFriend(q.name));
    actor=models.get(id);actor.name=q.name;actor.userData.companion=q.role;
    scene.add(actor)
   }

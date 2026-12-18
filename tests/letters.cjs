@@ -10,7 +10,7 @@ function load() {
     day:0, daynames:['周一'], time:700, fmt:String, esc:String, schoolPortrait:()=>'',
     getItem:()=>saved && JSON.parse(saved),
     putItem:(key,value)=>{ saved=JSON.stringify(value); return true },
-    go:id=>{ destination=id }, btn:text=>text,
+    walkGuide:{to(id,f,n,title,label,act){destination=id;act()}}, btn:text=>text,
     modal:(_key,_title,_sub,body)=>{ html=body; scene=null },
     novel:{ read:(actor,text)=>[[actor,text]], show:card=>{ scene=card } }
   });

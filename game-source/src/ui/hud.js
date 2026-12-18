@@ -36,23 +36,23 @@ function activity(){
      label=depth< -2.91?'蹲厕间 · 冲凉':'淋浴间 · 冲凉';
      fn=()=>result('冲完凉，换上干净的衣服。',10,0,1)
     }else if(side>.54){label='洗漱';fn=()=>result('洗了把脸，精神好了一些。',5,0,1)}
-    else {label='查看阳台';fn=()=>modal('balcony','生活阳台','房间布局随门牌左右镜像。','<div class="card">'+(handed===1?'右':'左')+'侧是洗漱台和上下两层开放柜。另一侧有独立淋浴间，靠外的隔间内有蹲厕和花洒。</div>'+btn('返回寝室',"go('"+b.id+"',"+activeF+","+n+")",'go'))}
+    else {label='查看阳台';fn=()=>modal('balcony','生活阳台','房间布局随门牌左右镜像。','<div class="card">'+(handed===1?'右':'左')+'侧是洗漱台和上下两层开放柜。另一侧有独立淋浴间，靠外的隔间内有蹲厕和花洒。</div>'+btn('继续走动','closeMenu()','go'))}
    }else if(abs(side)>.42&&abs(depth-1.49)<.78){label='整理四格柜';fn=()=>result('叠好衣服，放回柜子。',4)}
   }
- }else if(b&&((abs(abs(u)-19.5)<1.58&&v<1.5&&v> -12.4)||(abs(u)<2.8&&v<3.9&&v>-3.03&&!(b===byId.a&&activeF===1)))){
+ }else if(b&&((abs(abs(u)-19.5)<1.58&&v<1.5&&v> -12.4)||(abs(u)<2.8&&v<3.9&&v>-3.03&&!(openSchool(b)&&activeF===1)))){
   let stair=v< -3.38;location=b.name+' · '+activeF+' 楼';
   label=stair?(v< -9.32?'转身走另一侧楼梯':'楼梯间')+' · 选层':b.name+' · 选择楼层';fn=()=>floorMenu(b.id)
  }else if(insideB){
   location=b.name+' · '+activeF+' 楼';const j=roomXs(b,activeF).findIndex(x=>abs(x-u)<1.85);
-  if(b===byId.a&&activeF===1&&abs(u)<9){
-   location='⑤高一楼 · 一楼架空层';label='查看架空层';fn=()=>floorMenu('a')
-  }else if(j!=-1){label='进入 '+roomName(b,activeF,j+1);fn=()=>go(b.id,activeF,j+1)}
+  if(openSchool(b)&&activeF===1&&abs(u)<9){
+   location=b.name+' · 一楼架空层';label='查看架空层';fn=()=>floorMenu(b.id)
+  }else if(j!=-1){label='楼层导览 · '+roomName(b,activeF,j+1);fn=()=>floorMenu(b.id)}
   else{label='查看本层房间';fn=()=>floorMenu(b.id)}
  }else{
   const lake=coast.some(q=>dist(P.x,P.z,q.x,q.z)<6)?1:3;
   const vista=['zhuangyuan','lake','chunhui','swan'].map(id=>byId[id]).find(q=>q.id==='zhuangyuan'?onZhuangyuan(P.x,P.z,P.y):q.id==='swan'?dist(P.x,P.z,40.7,-72.8)<8.72:dist(P.x,P.z,q.x,q.z)<4.07);
   if(vista){location=vista.name;mark(vista.id);label=vista.id==='zhuangyuan'?'漫步状元廊':vista.id==='swan'?'看天鹅喷泉':'在亭里小憩';fn=()=>result(vista.id==='zhuangyuan'?'从⑦楼走到高三楼，白拱下掠过一阵风。':vista.id==='swan'?'水花落下，天鹅的倒影晃了晃。':'在'+vista.name+'吹了会儿风。',5,0,1,0,0,'visit')}
-  else if(dist(P.x,P.z,85,-101)<9.25){location='行政楼前 · 火炬人雕像';mark('torch')}
+  else if(dist(P.x,P.z,torchBase.x,torchBase.z)<9.25){location='行政楼前 · 火炬手雕像';mark('torch')}
   else if(perimeter.distance(P.x,P.z)<3.88&&!(P.z>67&&abs(P.x)<19)){location='环校路';mark('loop')}
   else if(westBasket()){
    const court=westBasket();location='西区 · '+court.number+' 号水泥篮球场';
@@ -85,7 +85,7 @@ function activity(){
  if(walkGuide.active()&&walkGuide.reached(routeStop)){
   label=routeStop.label;fn=walkGuide.use
  }
- if(bestFriend.near()){label='和大哥聊聊';fn=bestFriend.talk}
+ if(bestFriend.near()&&(!walkGuide.reached(routeStop)||routeStop.label==='和大哥聊聊')){label='和大哥聊聊';fn=bestFriend.talk}
  action=fn;
  if(tip!==label){tip=label;$('action').hidden=!label;$('action').innerHTML='<kbd>E</kbd>'+esc(label)}
  if(location!==placeTitle){placeTitle=location;$('location').innerHTML=icon('pin',16)+location}
@@ -94,15 +94,25 @@ let nextNotice=0,mailKey='',jobKey='',lastMapDraw=0;
 function jobHud(){
  mealInvites.tick();
  const food=mealInvites.summary(),heart=heartStory.summary(),q=chapterPath.info();
- const done=chapterPath.finished(),exam=term.preview(),name=done?exam.title:q.title;
- const alert=$('examAlert');
- alert.hidden=!exam.urgent||exam.done;
+ const done=chapterPath.finished(),exam=term.preview(),spot=campusAgenda.current();
+ const group=routeStop?walkGuide.group():'';
+ const story=group==='校庆主线'||!group&&!done;
+ const name=story?walkGuide.objective():routeStop?.pin&&!walkGuide.reached(routeStop)?'跟随金线到达标记':routeStop?.label||exam.title;
+ const kind=story?'校庆主线':group||'学期主线';
+ const alert=$('examAlert'),featured=$('highlight');
+ alert.hidden=!exam.urgent||exam.done||exam.title.includes(spot.title);
  if(!alert.hidden&&alert.textContent!==exam.title)alert.textContent=exam.title;
- const nextJob=schoolYear+'|'+name+'|'+q.count;
+ featured.hidden=kind===spot.title;
+ const mark=(spot.done?'✓ ':'')+spot.title+'　›';
+ if(featured.textContent!==mark){
+  featured.textContent=mark;
+  featured.title=spot.period+' · '+spot.detail+' · 下一场 '+spot.next
+ }
+ const nextJob=[schoolYear,name,q.count,kind].join('|');
  if(jobKey!==nextJob){
   jobKey=nextJob;
-  $('jCount').textContent=done?term.part()+'/3':q.count+'/'+chapterPath.places.length;
-  $('jobKind').textContent=done?'学期主线':'校庆主线';
+  $('jCount').textContent=story?q.count+'/'+chapterPath.places.length:!group?term.part()+'/3':'';
+  $('jobKind').textContent=kind;
   $('jobTitle').textContent=name;
   $('journalBtn').title='任务和全部功能 (Tab) · '+name
  }
@@ -123,8 +133,9 @@ function jobHud(){
 function hud(){
  walkGuide.update();
  const t=now(),tstr=fmt(time),period=lessonStatus(),guide=walkGuide.guidance();
- const title=manual?manual.name:guide?routeStop.title:period.rest?period.title:t.name;
- const desc=manual?'已标记':guide?'':period.rest?period.minutes+' 分':fmt(t.a),dis=guide?guide.text:period.rest?period.next?.name||'':navigation().text,key=[desc,title,dis].join('|');
+ campusTrail.update(guide);
+ const title=guide?routeStop.title:period.rest?period.title:t.name;
+ const desc=guide?'':period.rest?period.minutes+' 分':fmt(t.a),dis=guide?(guide.here?(phoneInput?'点互动':'按 E'):guide.text):period.rest?period.next?.name||'':navigation().text,key=[desc,title,dis].join('|');
  const arrow=$('courseArrow');arrow.toggleAttribute('hidden',!guide||guide.here);
  if(guide&&!guide.here)arrow.style.transform='rotate('+guide.angle+'rad)';
  $('task').classList.toggle('guiding',!!guide);
@@ -133,9 +144,9 @@ function hud(){
  if(capTitle!==key){
   capTitle=key;$('taskHead').textContent=desc;
   $('taskName').textContent=title;$('taskPlace').textContent=dis;
-  $('task').title=(manual?manual.name:guide?routeStop.title:destText())+' · '+dis
+  $('task').title=(guide&&!guide.here?'点箭头或按 G 对准路线 · ':'')+(manual?manual.name:guide?routeStop.title:destText())+' · '+dis
  }
- if(used!==tstr+day+weatherLabel()){used=tstr+day+weatherLabel();$('hour').textContent=tstr;$('day').textContent=daynames[day];$('skyTag').textContent=weatherLabel();$('sunIcon').innerHTML=icon(time>1110||time<370?'moon':'sun',24)}
+ if(used!==tstr+day+weatherLabel()){showPace();used=tstr+day+weatherLabel();$('hour').textContent=tstr;$('day').textContent=daynames[day];$('skyTag').textContent=weatherLabel();$('sunIcon').innerHTML=icon(time>1110||time<370?'moon':'sun',24)}
  const stamp=performance.now();
  if(stamp>=nextNotice){jobHud();nextNotice=stamp+240}
  if(!lastMapDraw||stamp-lastMapDraw>145){paintMap($('mini'));lastMapDraw=stamp}

@@ -18,10 +18,17 @@ const document={getElementById(id){if(!nodes.has(id))nodes.set(id,canvasElement(
 // and GPU drawing are stubbed for this headless traversal test.
 const src=path.join(__dirname,'..','game-source','src');
 const scripts=simulation.map(file=>fs.readFileSync(path.join(src,file),'utf8'));
+eval([...scripts,fs.readFileSync(path.join(__dirname,'classmates.js'),'utf8')].join('\n'));
 // Run the walking guide against unmodified campus geometry, with fresh state.
 const routes=fs.readFileSync(path.join(src,'life/route-guide.js'),'utf8');
 const guideTests=fs.readFileSync(path.join(__dirname,'guide-routes.js'),'utf8');
-eval([...scripts,routes,guideTests].join('\n'));
+eval([...scripts,routes,fs.readFileSync(path.join(src,'life/trail.js'),'utf8'),guideTests].join('\n'));
+// Keep the real temporary stalls, event controls and collision geometry.
+const fairModules=['school/term','life/daily-challenges','activities/cosplayers','activities/plaza',
+ 'activities/events','activities/festival','activities/feed-ducks','activities/photo-game','activities/agenda'];
+document.body={appendChild(){}};
+eval([...scripts,routes,...fairModules.map(f=>fs.readFileSync(path.join(src,f+'.js'),'utf8')),
+ fs.readFileSync(path.join(__dirname,'agenda.js'),'utf8')].join('\n'));
 scripts.push(fs.readFileSync(path.join(__dirname,'walkcheck-routes.js'),'utf8'));
 const source=scripts.join('\n');
 eval(source);

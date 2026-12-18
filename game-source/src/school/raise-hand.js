@@ -154,7 +154,7 @@ function raiseHand(bar,say,display){
   const reactions=correct?
    ['同桌朝你点点头，把这句话圈了起来。','后排传来一句轻轻的“我也想到了”。','同桌笑了笑，在笔记边上画了颗星。']:
    ['同桌小声说“我刚才也想岔了”。','前排的同学停下笔，回头向你笑了笑。','同桌把笔记悄悄往你这边推了推。'];
-  reply.textContent=reactions[s.index];reply.dataset.answer=correct?'yes':'no';
+  reply.dataset.answer=correct?'yes':'no';
   const pos=new T.Vector3();
   let nearest=4.22;
   for(const m of indoorPeople){
@@ -163,6 +163,7 @@ function raiseHand(bar,say,display){
    const d=pos.distanceTo(s.eye);
    if(d<nearest){peer=m;nearest=d}
   }
+  reply.textContent=reactions[s.index].replace('同桌',peer?.name||'同桌');
   update();say(spoken=$('whatTeacherSays').textContent)
  }
  function pose(teacher){
@@ -177,7 +178,7 @@ function raiseHand(bar,say,display){
    if(head&&phase==='feedback'&&age<1.4)head.rotation.x+=.14*Math.sin(age*8)*Math.sin(age*2.24)
   }
   if(peer?.visible&&age<2.2){
-   const head=peer.children[0]?.children[0]?.children[0];
+   const head=peer.userData.head;
    if(head){
     const sway=Math.sin(Math.PI*age/2.2);
     head.rotation.y+=sway*(s.seat%2?-.42:.42);

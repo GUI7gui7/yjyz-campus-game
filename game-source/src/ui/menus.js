@@ -44,7 +44,7 @@ function indoorMap(canvas){
   c.lineTo(x,z);c.strokeStyle='#df8133';c.lineWidth=4;c.setLineDash([6,5]);c.stroke();c.setLineDash([]);
   c.beginPath();c.arc(x,z,8,0,TAU);c.fillStyle='#ee8428';c.strokeStyle='#fff';c.stroke();c.fill()
  }
- const caption=nav.bridge?'沿连廊前往'+goal().name:nav.arrived?'已到达 '+f+'0'+nav.room:nav.room?'前往 '+f+'0'+nav.room:nav.text;
+ const caption=nav.bridge?'沿连廊前往'+goal().name:nav.arrived?'已到达 '+f+(nav.room?'0'+nav.room:' 楼'):nav.room?'前往 '+f+'0'+nav.room:nav.text;
  label(caption,180,196,23,nav.arrived?'#086d62':'#905026');
  c.translate(clamp(X(u),18,342),clamp(Z(v),60,171));c.rotate(-P.yaw+yawOf(b));
  c.beginPath();c.moveTo(0,-17);c.lineTo(12,12);c.lineTo(0,6);c.lineTo(-12,12);c.closePath();
@@ -95,7 +95,7 @@ function paintMap(canvas,big=false){
   }
   rect(u,v,turn(b)?3.4:6.2,turn(b)?6.2:3.4,'#fffcf6')
  }
- dot(85,-101,2.7,2.7,'#ba7334');dot(85,-101,1.34,1.34,'#ffe699');
+ dot(torchBase.x,torchBase.z,2.7,2.7,'#ba7334');dot(torchBase.x,torchBase.z,1.34,1.34,'#ffe699');
  rect(79,-67.3,3.1,21.5,'#e7bc96');
  for(const s of [-1,1])for(const [z,d] of [[-56.305,14.31],[-41.375,9.67]])rect(73+s*3.18,z,2.12,d,'#bd755d');
  rect(73,-50,4.24,37.04,'#c2c2bb');
@@ -127,39 +127,8 @@ function modal(key,title,sub,html,small=true){
 }
 function closeMenu(){if(window.stopShots)window.stopShots();menu='';$('overlay').hidden=true;resetMotion()}
 function btn(text,fn,cls='btn'){return '<button class="'+cls+'" onclick="'+fn+'">'+text+'</button>'}
-// All shortcuts use the same landings as physical movement. From a stair
-// approach the player only needs to walk forward to climb the first flight.
-function readingSpot(){
- go('lib',1,2);[P.x,P.z]=pointAt(byId.lib,-4.71,-5.41);P.yaw=libYaw-.72;P.pitch=-.09;move(0);toast('图书馆 · 一楼阅览室')
-}
-function historySpot(index){
- const a=[
-  [12.9,-54.48,0,1.70,-.002,'到北面沿平台下的通道去湖边'],
-  [0,-32.68,0,0,.246,'沿南面大台阶上二楼，直行可到北梯'],
-  [0,-61.25,H,0,-.122,'面向湖边，左手向西下楼，右手向东下楼'],
-  [14.1,-61.25,0,PI/2,.153,'东梯口 · 向西上楼'],
-  [-14.1,-61.25,0,-PI/2,.153,'西梯口 · 向东上楼'],
-  [0,-65.74,0,PI,.085,'穿过平台下方可到架空层']
- ][index];if(!a)return;
- go('office');[P.x,P.z,P.y,P.yaw,P.pitch]=a;move(0);toast(a[5])
-}
 function historyButtons(){
- return '<div class="row wrap line">'+['一楼架空层','南侧大梯','北梯平台','东梯口','西梯口','北面通道'].map((label,j)=>btn(label,'historySpot('+j+')')).join('')+btn('参观校史展',"go('office',2,2)",'go')+'</div>'
-}
-function diningView(id,view){
- const b=byId[id];if(b?.kind!=='food'||!['stair','white','balcony','front','lunch'].includes(view))return;
- const sign=turn(b),side=id==='food2'?-1:1;
- if(view==='lunch'){
-   go(id,1,1);P.yaw=sign>0?.706:.706-PI;P.pitch=-.025;move(0);toast(b.name+' · 一楼取餐窗');return
- }
- const shots={
-   stair:[b.x+sign*4.85,b.z+side*21.12,0,side===1?0:PI,.21,'门旁外梯 · 向前上楼'],
-   white:[b.x+sign*1.5,b.z+sign*22,0,sign*PI/2,.215,(sign>0?'南侧 · 向西上楼':'北侧 · 向东上楼')+'，走到顶再左转'],
-   front:[b.x+sign*8.65,b.z+sign*26.4,0,sign>0?.624:.624-PI,.165,'左边的贴墙梯通往二楼'],
-   balcony:[b.x+sign*1.54,b.z+sign*17.88,H,sign>0?-.045:PI-.045,-.013,'二楼外廊 · 向前走到中段可进餐厅']
- };
- const loc=shots[view];if(!loc)return;
- go(id);[P.x,P.z,P.y,P.yaw,P.pitch]=loc;updateLayer();move(0);toast(b.name+' · '+loc[5])
+ return '<div class="row wrap line">'+btn('指引到架空层',"walkGuide.to('office',1)")+btn('参观校史展',"walkGuide.to('office',2,2)",'go')+'</div>'
 }
 function mapMenu(id=goal().id){
  let html='<div class="row between" style="margin-bottom:10px"><span class="muted">从广场、湖畔或空中看校园</span><button class="go" onclick="aerialView()">3D 鸟瞰</button></div><div id="bigmap"><canvas width="1485" height="1247" id="atlas"></canvas>';
@@ -169,19 +138,15 @@ function mapMenu(id=goal().id){
  }
  html+='<svg id="mapPlayer" aria-label="你的位置" viewBox="-16 -16 32 32" style="left:'+(50+(P.x+18)/4.31)+'%;top:'+(50+(P.z+83)/3.62)+'%;transform:translate(-50%,-50%) rotate('+(-P.yaw)+'rad)"><path d="M0 -14 11 11 0 6 -11 11Z" fill="#086c9d" stroke="white" stroke-width="2.8"/></svg>';
  let b=byId[id],where=inside(b)&&b===activeB?'当前在 '+activeF+' 楼':Math.round(METRE*dist(P.x,P.z,...gateAt(b)))+' 米';
- html+='</div><select id="pickPlace" aria-label="按名称选择地点" style="width:100%;border:1px solid #c3d6d3;border-radius:10px;background:#fff;padding:9px;margin:12px 0 0" onchange="mapMenu(this.value)">'+spots.map(s=>'<option value="'+s.id+'" '+(s===b?'selected':'')+'>'+s.name+(s.levels?' · '+s.levels+' 层':'')+'</option>').join('')+'</select><div id="mapctrl"  class="row between wrap"><div><strong>'+b.name+'</strong><div class="muted">'+b.note+' · '+where+'</div></div><div class="row wrap">'+btn('设为目标',"targetSite('"+id+"')")+btn(b.levels?'去楼前':'到这里',"go('"+id+"')",'go')+'</div></div>';
+ html+='</div><select id="pickPlace" aria-label="按名称选择地点" style="width:100%;border:1px solid #c3d6d3;border-radius:10px;background:#fff;padding:9px;margin:12px 0 0" onchange="mapMenu(this.value)">'+spots.map(s=>'<option value="'+s.id+'" '+(s===b?'selected':'')+'>'+s.name+(s.levels?' · '+s.levels+' 层':'')+'</option>').join('')+'</select><div id="mapctrl"  class="row between wrap"><div><strong>'+b.name+'</strong><div class="muted">'+b.note+' · '+where+'</div></div><div class="row wrap">'+btn('步行到这里',"targetSite('"+id+"')",'go')+'</div></div>';
  if(id==='office')html+=historyButtons();
  if(id==='swan')html+='<div class="row wrap line">'+btn('喂鸭子','duckPond.start()','go')+'<span class="muted">南岸 · 让五只鸭子吃饱</span></div>';
- if(id==='lib')html+='<div class="row wrap line">'+btn('西偏南大门',"go('lib')")+btn('缺口圆楼俯瞰',"districtAir('library')")+btn('阅览室 · 书墙',"readingSpot()",'go')+'</div>';
- if(b.kind==='food'){
-  const show=(text,v)=>btn(text,"diningView('"+b.id+"','"+v+"')");
-  html+='<div class="row wrap line">'+btn(b.id==='food2'?'东门正面':'西门正面',"go('"+id+"')",'go')+show('楼梯全景','front')+show(id==='food2'?'南侧贴墙梯':'北侧贴墙梯','white')+show('门旁外梯','stair')+show('二楼外廊','balcony')+show('一楼取餐窗','lunch')+'</div>'
- }
- if(id==='westNorth'||id==='westSouth')html+='<div class="row wrap line"><span class="muted">直达球场</span>'+westPitches.filter(q=>q.id===id).map(q=>btn(q.number+' 号场','toPitch('+q.number+')')).join('')+'</div>';
- if(id==='zhuangyuan')html+='<div class="row wrap line">'+btn('白拱正面','archStart(0)','go')+btn('从⑦楼出发','archStart(1)')+btn('从高三楼出发','archStart(2)')+'</div>';
+ if(id==='lib')html+='<div class="row wrap line">'+btn('缺口圆楼俯瞰',"districtAir('library')")+btn('前往阅览室',"walkGuide.to('lib',1,2)",'go')+'</div>';
+ if(b.kind==='food')html+='<div class="row wrap line">'+btn('步行去点餐',"walkGuide.to('"+id+"',1,2,'','刷卡用餐',meal)")+'</div>';
+ if(id==='westNorth'||id==='westSouth')html+='<div class="row wrap line"><span class="muted">步行到球场</span>'+westPitches.filter(q=>q.id===id).map(q=>btn(q.number+' 号场','toPitch('+q.number+')')).join('')+'</div>';
  if(isSeniorBlock(b)||id==='lab')html+='<div class="row wrap line">'+btn('查看状元廊',"mapMenu('zhuangyuan')")+'</div>';
  if(isSeniorBlock(b))html+='<div class="row wrap line">'+btn('楼外 · 高考倒计时','seniorBoard.show()','go')+btn('调日期','seniorBoard.config()')+'</div>';
- if(b.levels)html+='<div class="row wrap" style="margin-top:12px"><span class="muted">直达走廊</span>'+Array.from({length:b.levels},(_,i)=>btn(i+1+' 楼',"go('"+id+"',"+(i+1)+")")).join('')+'</div>';
+ if(b.levels)html+='<div class="row wrap" style="margin-top:12px"><span class="muted">指引到走廊</span>'+Array.from({length:b.levels},(_,i)=>btn(i+1+' 楼',"walkGuide.to('"+id+"',"+(i+1)+")")).join('')+'</div>';
  modal('map','校园地图','点选地点查看楼层。蓝色箭头是你，建筑位置及楼层为游戏示意。',html,false);paintMap($('atlas'),true);
  const arrow=$('mapPlayer'),box=$('bigmap');
  for(const label of box.querySelectorAll('.marker')){
@@ -220,16 +185,10 @@ function mapMenu(id=goal().id){
  }
  context.restore()
 }
-function archStart(end){
- closeMenu();manual=byId.zhuangyuan;
- const [x,z,yaw,pitch,text]=[
-  [73,-35.35,0,.098,'前方白拱下是状元廊'],
-  [63.4,-47.68,-PI/2,.048,'沿白拱向东，左转进入高三楼连廊'],
-  [85,-57.92,PI/2,.042,'出①楼后左转，走到白拱下再右转']
- ][end];
- Object.assign(P,{x,z,y:0,yaw,pitch});updateLayer();move(0);toast(text)
+function targetSite(id){
+ const b=byId[id];if(!b)return;
+ walkGuide.to(id,b.levels?1:0,0,b.name,'结束指引',null,{group:'地图标记'})
 }
-function targetSite(id){manual=byId[id];closeMenu();toast('已标记 '+manual.name+' · 小地图上的橙色圆点')}
 function galleryHelp(){
  if(P.x>75){modal('gallery','高三连廊','两栋高三楼西侧的连廊贯通各层。','<div class="card">往南是①高三楼，往北是②高三楼。沿一楼连廊向南走到底，右转穿过白色状元廊可以到⑦实验楼东。</div>'+btn('继续走','closeMenu()'));return}
  const current=Math.round(P.y/H)+1;
@@ -237,14 +196,13 @@ function galleryHelp(){
 }
 function floorMenu(id){
  let b=byId[id],f=b===activeB?activeF:1;
- let html='<div class="floors">'+Array.from({length:b.levels},(_,i)=>btn(i+1+' 楼<span>'+(i+1===f?'当前楼层':b.id==='office'&&i===0?'架空层':b.id==='a'&&i===0?'102 – 103':(i+1)+'01 – '+(i+1)+'04')+'</span>',"go('"+id+"',"+(i+1)+")",'floor '+(i+1===f?'active':''))).join('')+'</div>';
+ let html='<div class="floors">'+Array.from({length:b.levels},(_,i)=>btn(i+1+' 楼<span>'+(i+1===f?'当前楼层':b.id==='office'&&i===0?'架空层':openSchool(b)&&i===0?'102 – 103':(i+1)+'01 – '+(i+1)+'04')+'</span>',"walkGuide.to('"+id+"',"+(i+1)+")",'floor '+(i+1===f?'active':''))).join('')+'</div>';
  if(id==='office')html+=historyButtons();
- html+='<h3>'+((id==='office'&&f===1)?'一楼为开放通道':'这一层')+'</h3><div class="row wrap">'+CX.map((_,j)=>!hasRoom(b,f,j+1)?'':btn(roomName(b,f,j+1),"go('"+id+"',"+f+","+(j+1)+")")).join('')+'</div><br>'+btn('回到楼外',"go('"+id+"')")+' '+btn('校园地图',"mapMenu('"+id+"')");
- if(id==='zhuangyuan')html+='<div class="row wrap line">'+btn('白拱正面','archStart(0)','go')+btn('从⑦楼出发','archStart(1)')+btn('从高三楼出发','archStart(2)')+'</div>';
+ html+='<h3>'+((id==='office'&&f===1)?'一楼为开放通道':'这一层')+'</h3><div class="row wrap">'+CX.map((_,j)=>!hasRoom(b,f,j+1)?'':btn(roomName(b,f,j+1),"walkGuide.to('"+id+"',"+f+","+(j+1)+")")).join('')+'</div><br>'+btn('指引到楼外',"walkGuide.to('"+id+"')")+' '+btn('校园地图',"mapMenu('"+id+"')");
  if(isSeniorBlock(b)||id==='lab')html+='<div class="row wrap line">'+btn('查看状元廊',"mapMenu('zhuangyuan')")+'</div>';
  if(isSeniorBlock(b))html+=btn('查看高三连廊','galleryHelp()')+btn('高考倒计时','seniorBoard.show()','go');
- if(isWing(b))html+='<p class="muted">'+(b===byId.a&&f===1?'一楼中央架空，102、103 教室靠近左右楼梯。':'')+'沿走廊往广场内侧可进入教学连廊。'+(f===5?'去校史展请先下到四楼。':'')+'</p>'+btn('查看连廊方向','galleryHelp()');
- modal('floor',b.name+' · '+f+' 楼',id==='office'?'南面大梯通往二楼。从二楼中间穿到北面，平台向东、西两边下楼。':b.kind==='gym'?'南北两侧都有楼梯，沿台阶向西上二楼。':b.kind==='food'?(b.id==='food2'?'南侧贴墙梯从东向西上楼。走到顶，沿二楼外廊回餐厅。':'北侧贴墙梯从西向东上楼。走到顶，沿二楼外廊回餐厅。'):'楼梯在走廊两端。面向梯间，右侧上楼、左侧下楼。也可以选择楼层直接到达。',html)
+ if(isWing(b))html+='<p class="muted">'+(openSchool(b)&&f===1?'一楼中央架空，102、103 教室靠近左右楼梯。':'')+'沿走廊往广场内侧可进入教学连廊。'+(f===5?'去校史展请先下到四楼。':'')+'</p>'+btn('查看连廊方向','galleryHelp()');
+ modal('floor',b.name+' · '+f+' 楼',id==='office'?'南面大梯通往二楼。从二楼中间穿到北面，平台向东、西两边下楼。':b.kind==='gym'?'南北两侧都有楼梯，沿台阶向西上二楼。':b.kind==='food'?(b.id==='food2'?'南侧贴墙梯从东向西上楼。走到顶，沿二楼外廊回餐厅。':'北侧贴墙梯从西向东上楼。走到顶，沿二楼外廊回餐厅。'):'楼梯在走廊两端。面向梯间，右侧上楼、左侧下楼。点楼层后沿金线走。',html)
 }
 function timetableNotice(saved,text){
  const el=$('timetableNote');
@@ -309,7 +267,7 @@ function scheduleMenu(d=day){
   '</div>'+tracks+'<div role="group" aria-label="课表类型">'+choice('示例课表','pickWeek(false,'+d+')',!edited)+choice('我的课表','pickWeek(true,'+d+')',edited)+'</div></div>'+
   '<div class="classLink"><button id="openClass" onclick="homeroom.open()"><strong>我的班级</strong><span>'+esc(formName(p))+'　›</span></button><button class="btn" onclick="homeroom.enter(true)">坐下听课</button></div><b>'+home+'</b><div id="timetableNote" role="status" class="muted">'+hint+'</div></div>';
  html+='<div id="weekDays" class="tabs row">'+daynames.map((t,i)=>btn(t,'scheduleMenu('+i+')',i===d?'active':'')).join('')+'</div>';
- html+='<div id="weekTools" class="row wrap between">'+btn('调整时间','clockMenu('+d+')')+btn('编辑作息与课程','editMenu('+d+')')+btn('前往当前地点','jumpNow()','go')+'</div><div id="weekItems">';
+ html+='<div id="weekTools" class="row wrap between">'+btn('调整时间','clockMenu('+d+')')+btn('编辑作息与课程','editMenu('+d+')')+btn('追踪当前课程','jumpNow()','go')+'</div><div id="weekItems">';
  const current=now();
  week[d].forEach((it,i)=>{
   const b=byId[it.place],dst=destination(b,it),prev=week[d][i-1];
@@ -334,7 +292,11 @@ function applyCampusTime(){
  if(!setCampusTime(d,minutes)){$('clockError').textContent='请选择星期并填入 00:00 至 23:59 的有效时间。';return}
  closeMenu();toast(daynames[day]+' '+fmt(time)+' · '+(now().a>time?'下一项　':'')+now().name)
 }
-function jumpNow(){const it=now(),b=byId[it.place],d=destination(b,it);go(b.id,d.level,d.room)}
+function jumpNow(){
+ const it=now(),b=byId[it.place],d=destination(b,it);
+ const fn=({school:classMenu,lab:classMenu,lib:classMenu,dorm:sleepMenu,food:meal,gym:exercise})[b.kind];
+ walkGuide.to(b.id,d.level,d.room,'',fn?it.name:'结束指引',fn,{group:'课表'})
+}
 function skip(d,i){if(!setCampusTime(d,week[d]?.[i]?.a))return;closeMenu();bell();toast(daynames[day]+' '+fmt(time)+' · '+now().name)}
 function roomOptions(it){
  const b=byId[it.place],d=destination(b,it);
@@ -388,10 +350,22 @@ function saveDay(d){
  scheduleMenu(d);
  timetableNotice(saved,'已保存'+yearProfile().name+daynames[d]+'的自定义课表。切换年级后仍会保留。')
 }
+function showPace(){
+ const label=rate?rate+'×':'暂停';
+ const el=$('paceBtn');el.textContent=label;
+ el.setAttribute('aria-label','时间倍速 '+label+'，点击切换')
+}
+function cyclePace(){
+ start();
+ const speeds=[1,3,12,60,0,.5];
+ setCampusPace(true,speeds[(speeds.indexOf(rate)+1)%speeds.length]);
+ $('paceBtn').blur();
+ toast(rate?'时间 '+rate+'×　·　按 F 切换':'时钟暂停　·　仍可走动')
+}
 function setCampusPace(clock,s){
- if(clock&&TIME_RATES.includes(s)){rate=s;putItem('dayPace',s)}
+ if(clock&&TIME_RATES.includes(s)){rate=s;putItem('dayPace',s);showPace()}
  if(!clock&&WALK_SPEEDS.includes(s)){walkSpeed=s;putItem('walkPace',s)}
- settings()
+ if(menu==='settings')settings()
 }
 // Credits are opened explicitly. Nothing in this view changes access or progress.
 function authorCard(){
@@ -416,16 +390,39 @@ function showAuthorCode(){
   '<p class="muted">仅限当面使用，请勿转发收款码。</p><div class="row wrap">'+btn('继续游戏','closeMenu()','go')+btn('返回','authorNote()')+'</div></div></div>');
  $('privateCode').append(code.content.cloneNode(true))
 }
-function settings(){
- const stats=[['学习',progress.study],['活力',progress.health],['交友',progress.social],['校园卡','¥'+progress.card],['到访楼栋',progress.visited.filter(s=>byId[s]?.levels).length+'/'+sites.length]];
- const speedChoices=TIME_RATES.map(s=>btn(s===1?'1× 实时':s?s+'×':'暂停','setCampusPace(true,'+s+')',s===rate?'go':'btn')).join('');
- const walkChoices=WALK_SPEEDS.map((s,i)=>btn(['散步','自然步行','快走','原版步速'][i],'setCampusPace(false,'+s+')',s===walkSpeed?'go':'btn')).join('');
- const paceHint=rate?'现实 1 分钟，校园里过去 '+(rate===.5?'30 秒':rate+' 分钟')+'。':'校园时钟已暂停，可以自由走动。';
- const html=turnPanel()+authorCard()+schoolMusic.card()+idCard()+classLink()+weatherSettings()+'<div class="statbox">'+stats.map(([k,v])=>'<div><b>'+v+'</b>'+k+'</div>').join('')+'</div>'+
- '<div class="card"><strong>游戏时间</strong><div class="row wrap line">'+speedChoices+'</div><p class="muted">'+paceHint+' 上课、吃饭和休息会单独推进时间。</p><strong>步行速度</strong><div class="row wrap line">'+walkChoices+'</div><p class="muted">步行每秒 '+walkSpeed+' 米，按住奔跑每秒 '+runPace()+' 米。设置会自动保存。</p>'+frameOptions()+'<div class="row wrap line">'+btn(sound?'音效已开':'音效已关','sound=!sound;initSound();settings()')+btn(graphic?'标准画质':'流畅画质','switchGraphics();settings()')+btn('回到起点',"go('walk')")+'</div><div class="row wrap" style="padding-top:12px">'+btn('调整时间','clockMenu(day,true)')+btn('高考倒计时','seniorBoard.config()')+btn('下一时段','nextSlot()')+btn('查看课表','scheduleMenu()','go')+'</div></div>'+
- '<div class="card"><h3>怎样逛校园</h3><p>按 WASD 行走，按住 Shift 跑步，按空格跳跃，落地后可以再次起跳。移动鼠标转头，点击场景可隐藏光标连续转向，按 Esc 释放。也可在设置中选择按住拖动。按 Tab 打开任务手帐，切换主线、今日安排、同学、活动和全部功能。按 E 与附近的同学、房间或楼梯互动。按 M 打开地图，T 查看课表，H 打开这里，Esc 退出面板。</p><p>课表可切换高一、高二和高三，每个年级可单独编辑。点日程卡直接前往当前地点。走到走廊任一端，从梯间右侧上楼，在平台转身走另一段。</p><p>手机横屏用左侧摇杆走路、滑动右侧看四周，点「跳跃」可以边走边跳。进入房间后点互动提示。学习、吃饭、午休和运动会推进游戏时间。</p><span class="muted">本机保存课程修改、成长记录和校园卡。重新打开时从周一早晨出发。</span></div>'+
- '<div class="card muted"><h3>校园原型与资料</h3><p>以广东省阳江市第一中学城南高中部为背景。参照校园分布图和航拍，搭建教学连廊、中心湖、两座饭堂和宿舍区。前后座用来区分游戏中的入口。状元廊按白拱照片与卫星图摆放，首层通行路线、各处尺寸、假山与亭子点位均为推定。楼栋位置、楼层、室内格局、校服、人物和日程均为游戏设计，未经学校核实，不能作为现实导览或上课依据。</p><a href="https://www.sohu.com/a/146065617_689062" target="_blank" rel="noopener">招生简章</a><a href="https://yj.bendibao.com/news/2023718/7481.shtm" target="_blank" rel="noopener">新生报到</a><a href="https://static.nfnews.com/content/202506/11/c11387428.html?enterColumnId=2214" target="_blank" rel="noopener">校园景观</a><a href="https://pc.nfnews.com/83/2381918.html" target="_blank" rel="noopener">课堂报道</a></div>';
- modal('settings','阳江一中 · 校园日记','第一人称校园生活模拟　/　体验版',html)
+let settingPage=0;
+function settings(page=menu==='settings'?settingPage:0){
+ settingPage=page;
+ const group=(names,values,current,fn)=>'<div class="paceGroup">'+values.map((v,i)=>
+  '<button type="button" aria-pressed="'+(v===current)+'" onclick="'+fn(v)+'">'+names[i]+'</button>').join('')+'</div>';
+ const pageNames=['时间','操控','画面与声音','帮助'];
+ const tabs='<nav class="prefTabs">'+pageNames.map((name,i)=>'<button aria-pressed="'+(i===page)+'" onclick="settings('+i+')">'+name+'</button>').join('')+'</nav>';
+ const action=(value,fn)=>btn(value,fn,'btn');
+ let content;
+ if(page===0){
+  const hint=rate===0?'时钟已暂停，仍可自由走动':rate===60?'现实 1 秒，校园里过 1 分钟':rate===.5?'现实 1 分钟，校园里过 30 秒':'现实 1 分钟，校园里过 '+rate+' 分钟';
+  const timeOptions=group(TIME_RATES.map(v=>v?v+'×':'暂停'),TIME_RATES,rate,v=>'setCampusPace(true,'+v+')');
+  content='<div class="prefClock"><span>'+icon(time>1110||time<370?'moon':'sun',29)+' '+daynames[day]+'　'+fmt(time)+'</span><b>'+esc(lessonStatus().title)+'</b></div>'+
+   '<div class="prefBox"><div class="row between"><strong>时间倍速</strong><small>关闭面板后生效</small></div>'+timeOptions+
+   '<small>'+hint+'。点顶部倍速或按 F 可随时切换。</small></div>'+
+   '<div class="prefActions">'+action('调整时间','clockMenu(day,true)')+action('下一时段','nextSlot()')+action('本周课表','scheduleMenu()')+'</div>'
+ }else if(page===1){
+  content=turnPanel()+'<div class="prefBox"><strong>步行速度</strong>'+group(['散步','自然','快走','疾走'],WALK_SPEEDS,walkSpeed,v=>'setCampusPace(false,'+v+')')+
+   '<small>步行 '+walkSpeed+' 米/秒　·　奔跑 '+runPace()+' 米/秒</small></div>'
+ }else if(page===2){
+  content='<div class="prefBox"><strong>画面</strong><div class="prefActions">'+
+    group(['流畅','标准'],[0,1],graphic,v=>'if(graphic!=='+v+')switchGraphics();settings()')+
+    group(['30 帧','60 帧'],[30,60],frameTarget,v=>'setFrameTarget('+v+')')+'</div></div>'+
+   schoolMusic.card()+'<div class="prefActions">'+action(sound?'环境音效　开':'环境音效　关','sound=!sound;putItem(\'sound\',sound);initSound();settings()')+'</div>'+weatherSettings()
+ }else{
+  const keys=[['WASD','行走'],['Shift','奔跑'],['空格','跳跃'],['E','互动'],['V','切换视角'],['Tab','任务手帐'],['G','对准路线'],['F','时间倍速'],['T','课表'],['M','地图'],['H','设置']];
+  content='<div class="prefBox"><strong>沿金线走到目标</strong><p>点箭头或按 G 对准路线。楼梯中途在平台转身，沿另一段继续走。到达后按 E 或点互动按钮。</p>'+
+   '<div class="prefKeys">'+keys.map(([key,name])=>'<span><kbd>'+key+'</kbd>'+name+'</span>').join('')+'</div></div>'+
+   '<div class="prefBox">电脑点击画面锁定鼠标，Esc 释放。手机横屏，左侧移动，右侧转头。<p>进度保存在本机浏览器。手帐的「全部」里可以立即存档。</p></div>'+
+   idCard()+classLink()+'<div class="statbox">'+[['学习',progress.study],['活力',progress.health],['交友',progress.social],['校园卡','¥'+progress.card],['到访楼栋',progress.visited.filter(s=>byId[s]?.levels).length+'/'+sites.length]].map(([k,v])=>'<div><b>'+v+'</b>'+k+'</div>').join('')+'</div>'+'<div class="card muted"><h3>校园原型与资料</h3><p>以广东省阳江市第一中学城南高中部为背景。参照校园分布图和航拍，搭建教学连廊、中心湖、两座饭堂和宿舍区。前后座用来区分游戏中的入口。状元廊按白拱照片与卫星图摆放，首层通行路线、各处尺寸、假山与亭子点位均为推定。楼栋位置、楼层、室内格局、校服、人物和日程均为游戏设计，未经学校核实，不能作为现实导览或上课依据。</p><a href="https://www.sohu.com/a/146065617_689062" target="_blank" rel="noopener">招生简章</a><a href="https://yj.bendibao.com/news/2023718/7481.shtm" target="_blank" rel="noopener">新生报到</a><a href="https://static.nfnews.com/content/202506/11/c11387428.html?enterColumnId=2214" target="_blank" rel="noopener">校园景观</a><a href="https://pc.nfnews.com/83/2381918.html" target="_blank" rel="noopener">课堂报道</a></div>'
+ }
+ modal('settings','游戏设置','','<div class="prefSheet">'+tabs+'<div class="prefBody">'+content+'</div>'+authorCard()+'</div>',false);
+ $('panel').classList.add('prefs')
 }
 function nextSlot(){
  let i=week[day].findIndex(v=>v.a>time);if(i<0)skip((day+1)%5,0);else skip(day,i)
@@ -435,14 +432,14 @@ function taskMenu(){
  if(walkGuide.active()){
   const q=routeStop,nav=walkGuide.guidance();
   return modal('task','步行指引 · '+q.title,period.title+' · '+period.detail,
-   '<div class="card"><h3>'+esc(nav.text)+'</h3><p>按小地图的橙色路线走，转身让金色箭头朝上。到达后互动即可'+esc(q.label)+'。</p></div><div class="row wrap">'+
+   '<div class="card"><h3>'+esc(nav.text)+'</h3><p>沿地面金线走，点箭头或按 G 对准路线。到达后按 E 或点互动按钮，'+esc(q.label)+'。</p></div><div class="row wrap">'+
    btn(nav.here?esc(q.label):'继续步行',nav.here?'walkGuide.use()':'closeMenu()','go')+
    btn('查看地图','mapMenu()')+btn('自由逛逛','walkGuide.pause()')+breakLink+'</div>')
  }
  const b=goal(),f=destFloor(b),t=now(),active=!manual;
  modal('task',active?period.title:'地图标记',destText()+' · '+navigation().text,
- breakLink+'<div class="card">'+(active?'<h3>'+daynames[day]+'　'+fmt(t.a)+' – '+(t.b===1440?'24:00':fmt(t.b))+'</h3><p>'+(t.a>time?'还有 '+Math.ceil(t.a-time)+' 分钟开始。':'当前活动还有 '+Math.ceil(t.b-time)+' 分钟。')+(b.levels?'走到楼梯口可按 E 选层，进房间后按 E 互动。':'到达后按 E 互动。')+'</p>':'<p>在小地图上找到橙色圆点，朝它走。</p>')+
- '<div class="row wrap">'+btn('查看地图',"mapMenu('"+b.id+"')")+btn('直接前往',active?'jumpNow()':"go('"+b.id+"')",'go')+btn(active?'下一时段':'取消标记',active?'nextSlot()':'manual=null;closeMenu()')+'</div></div>')
+ breakLink+'<div class="card">'+(active?'<h3>'+daynames[day]+'　'+fmt(t.a)+' – '+(t.b===1440?'24:00':fmt(t.b))+'</h3><p>'+(t.a>time?'还有 '+Math.ceil(t.a-time)+' 分钟开始。':'当前活动还有 '+Math.ceil(t.b-time)+' 分钟。')+(b.levels?'走到楼梯口可按 E 查楼层，进房间后按 E 互动。':'到达后按 E 互动。')+'</p>':'<p>在小地图上找到橙色圆点，朝它走。</p>')+
+ '<div class="row wrap">'+btn('查看地图',"mapMenu('"+b.id+"')")+btn('步行指引',active?'jumpNow()':"targetSite('"+b.id+"')",'go')+btn(active?'下一时段':'取消标记',active?'nextSlot()':'manual=null;closeMenu()')+'</div></div>')
 }
 function result(text,minutes=0,learn=0,sport=0,friend=0,cost=0,event=''){
  if(progress.card<cost){toast('校园卡余额不足');return}
@@ -497,8 +494,7 @@ const friendBoard=(()=>{
  function card(q,active=false){
   const id=offers.findIndex(t=>t.id===q.id);
   const actions=active?
-   btn(sports.includes(q.event)?'前往并开始':'直达约定地点','friendBoard.travel()','go')+
-   btn('追踪地点','friendBoard.track()')+btn('放弃','friendBoard.cancel()'):
+   btn(atDestination(q)?'和同学赴约':'步行赴约','friendBoard.travel()','go')+btn('放弃','friendBoard.cancel()'):
    btn(current()?'改约这位同学':'接受邀请','friendBoard.accept('+id+','+q.actor+')','go');
   return '<div class="card friendCard'+(active?' promise':'')+'"><div class="row wrap between"><strong>'+
    esc(q.name)+' · '+q.title+'</strong><small>'+esc(q.where)+'</small></div>'+
@@ -553,8 +549,11 @@ const friendBoard=(()=>{
  }
  function travel(){
   const q=current();if(!q)return list();
+  if(!atDestination(q))return track();
+  closeMenu();
   if(sports.includes(q.event))return playSport(q.event);
-  go(q.place,q.level,q.room);toast(q.name+'在等你　'+q.step)
+  if(q.event==='visit')return result('一起看了天鹅喷泉。',5,0,1,0,0,'visit');
+  if(q.event==='meal')meal();else if(q.event==='rest')sleepMenu();else classMenu()
  }
  function atDestination(q){
   if(q.level)return activeB===q.site&&activeF===q.level&&roomAt(activeB)===q.room;

@@ -283,8 +283,9 @@ const duckPond=(()=>{
  }
  function startGame(){
   if(ui||air||portraitPaused)return;
+  if(!near())return walkGuide.to('swan',0,0,'天鹅池南岸','喂鸭子',startGame,{at:[X,bank],near,group:'湖畔活动'});
   closeMenu();start();manual=null;
-  Object.assign(P,{x:X,z:bank,y:0,yaw:0,pitch:-.219});move(0);mark('swan');
+  mark('swan');
   menu='ducks';$('hud').hidden=true;
   ui=document.createElement('div');ui.id='ducksUI';ui.tabIndex=-1;ui.setAttribute('aria-label','天鹅池喂鸭子，按数字键选择鸭子，按 Esc 退出');
   ui.innerHTML=style+

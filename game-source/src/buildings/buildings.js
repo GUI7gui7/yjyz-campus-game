@@ -116,11 +116,11 @@ const corridorPane=new T.MeshLambertMaterial({map:texture(384,256,(c,w,h)=>{
 }),side:T.FrontSide});
 function makeBuilding(b,k){
  const dining=b.kind==='food',diningTrim=0x8f483b;
- const {x,z,levels:N,kind}=b,accent=({school:0xd29a7c,dorm:0xd99984,lib:0xa85341,lab:0xd29a7c,office:0xce9476,gym:0x47a69b,food:0xcb826a,flat:staffB(b)?0xd29a7c:0xc77853})[kind];
+ const {x,z,levels:N,kind}=b,accent=({school:0xd29a7c,dorm:0xd99984,lib:0xa85341,lab:0xd29a7c,office:0xce9476,admin:0xca8466,gym:0x47a69b,food:0xcb826a,flat:staffB(b)?0xd29a7c:0xc77853})[kind];
  const g=b.shell=new T.Group();g.userData.facade=true;if(kind==="gym")return;
  const oldBlockCount=outsideBlocks.length;scene.add(g);target=g;ox=x;oz=z;
  let h=N*H;
- const openBase=b.id==='a'||kind==='office',sill=openBase?H:0,sideH=h-sill,sideY=sill+sideH/2;
+ const openBase=openSchool(b)||kind==='office',sill=openBase?H:0,sideH=h-sill,sideY=sill+sideH/2;
  if(kind!=='lib')paved(0,2.55,43,5.2,.03);
  for(let side of [-1,1]){
   box(side*20.88,h/2,-7.9,.24,h,9.3,wall);
@@ -256,17 +256,18 @@ function makeBuilding(b,k){
  box(0,h-.075,-6.12,43,.3,13.45,ivory);
  box(0,h+.19,-6.1,42.7,.27,13.13,accent);
  box(0,h+.28,-6.1,42.8,.135,13.06,0xc9997a);
- if(!staffB(b)&&!['office','lib','school','lab'].includes(kind)){
+ const namedRoof=!staffB(b)&&!['office','lib','school','lab','admin'].includes(kind);
+ if(namedRoof){
  box(0,h+1.28,-.41,9,1.91,2.1,wall);
  box(0,h+2.31,-.49,9.46,.21,2.5,accent);
  }
- if(kind!=='office'&&kind!=='food'){
+ if(kind!=='office'&&kind!=='admin'){
  box(0,3.64,.94,7.65,.34,2.7,ivory);
  box(0,3.8,2.27,7.67,.12,.15,accent);
  box(0,3.39,2.29,6.15,.62,.17,0x135269);
  sign(b.name+'  ·  入口',0,3.39,2.39,5.82,.59,'#134f65','#fffceb');
  }
- if(!staffB(b)&&!['office','lib','school','lab'].includes(kind))sign(b.name,0,h+1.32,.662,8.49,1.84,null,'#b32d24',0,'KaiTi');
+ if(namedRoof)sign(b.name,0,h+1.32,.662,8.49,1.84,null,'#b32d24',0,'KaiTi');
  }
  if(kind==='dorm')dormElevation(N,k);
  if(kind==='dorm'||b.id==='d8'){

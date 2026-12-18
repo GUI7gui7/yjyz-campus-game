@@ -7,23 +7,27 @@ const METRE=1.96,HEIGHT_UNIT=1.37;
 const H=3.9, CX=[-13.5,-4.5,4.5,13.5],AX=[-4.5,-13.5,13.5,4.5], START=[2.4,18],FIELD=[-172,14];
 const libYaw=-3*PI/8,libSin=sin(libYaw),libCos=cos(libYaw);
 const sites=[
- ['a','⑤高一楼','school',-46,18,5,'广场西边 · 一楼架空'],['b','⑥高一楼','school',-48,-11,5,'西侧第二排'],['c','⑦实验楼西','lab',-46,-46,5,'西侧临湖'],
- ['lab1','③高二楼','school',46,18,5,'广场东边'],['lab2','④高二楼','school',48,-11,5,'东侧第二排'],['lab','⑦实验楼东','lab',46,-46,5,'东侧临湖'],
+ ['a','⑤高一楼','school',-46,18,5,'广场西边 · 一楼架空'],['b','⑥高一楼','school',-48,-11,5,'西侧第二排 · 一楼架空'],['c','⑦实验楼西','lab',-46,-46,5,'西侧临湖'],
+ ['lab1','③高二楼','school',46,18,5,'广场东边 · 一楼架空'],['lab2','④高二楼','school',48,-11,5,'东侧第二排 · 一楼架空'],['lab','⑦实验楼东','lab',46,-46,5,'东侧临湖'],
  ['office','校史展','office',0,-46,4,'中间楼 · 首层架空 · 二楼展厅'],['lib','图书馆','lib',-5.85+6.3*libSin,-119+6.3*libCos,4,'西偏南正门 · 三楼报告厅'],
  ['food','第二饭堂','food',-66.3,-117,2,'西门 · 北侧贴墙梯向东上楼'],['food2','第一饭堂','food',-108.7,-110,2,'东门 · 南侧贴墙梯向西上楼'],
  ['d1','C栋男生宿舍','dorm',-132,-223.5,6,'方形围院 · 南门'],['d2','B栋女生宿舍','dorm',-66,-196,6,'一字形 · 南门'],['d3','A栋男生宿舍','dorm',23.5,-192,6,'长方形围院 · 西门'],
  ['d7','教工宿舍B北座','flat',-135.5,-162.9,5,'东西向 · 从庭院向北进楼'],['d7e','教工宿舍B南座','flat',-135.5,-135.3,5,'东西向 · 从庭院向南进楼'],['d8','教工宿舍A','flat',68,-148,6,'一字形 · 样板间'],
- ['gym','体育馆','gym',-170,-52,2,'大田径场北面'],['t1','①高三楼','school',102,-47,5,'南座 · 朝向庭院'],['t2','②高三楼','school',102,-75,5,'北座 · 朝向庭院'],['annex','行政楼','admin',85,-113,3,'湖东侧']
+ ['gym','体育馆','gym',-170,-52,2,'大田径场北面'],['t1','①高三楼','school',102,-47,5,'南座 · 朝向庭院'],['t2','②高三楼','school',102,-75,5,'北座 · 朝向庭院'],['annex','行政楼','admin',74,-118.75,3,'湖东侧 · 西门前有火炬手雕像']
 ].map(([id,name,kind,x,z,levels,note])=>({id,name,kind,x,z,levels,note}));
-function roomXs(b,f){return b?.id==="a"&&f===1?AX:CX}
-function hasRoom(b,f,n){if(b?.id==='office'&&f===1)return false;return !(b?.id==='a'&&f===1&&(n===1||n===4))}
+function openSchool(b){return b?.kind==='school'&&isWing(b)}
+function roomXs(b,f){return f===1&&openSchool(b)?AX:CX}
+function hasRoom(b,f,n){if(b?.id==='office'&&f===1)return false;return !(f===1&&openSchool(b)&&(n===1||n===4))}
 function isWing(b){return b&&['a','b','c','lab1','lab2','lab','office'].includes(b.id)}
 // One pitch table for all painted lines, nets, camera alignment and map shortcuts.
 const westPitches=[-71,14,36.5].flatMap((z,j)=>[-131.5,-115.75,-100,-84.25].map((x,i)=>({
  x,z,id:j===0?'westNorth':'westSouth',number:j*4+i+1,rim:8.85
 })));
+// The statue faces west. Its map label and approach are on walkable paving.
+const annexSite=sites.find(b=>b.id==='annex');
+const torchBase={x:annexSite.x-9.5,z:annexSite.z};
 const spots=[...sites,
- {id:'torch',x:80.8,z:-94.62,name:'火炬人雕像',note:'行政楼前 · 造型示意'},
+ {id:'torch',x:torchBase.x-6.2,z:torchBase.z+3.55,name:'火炬手雕像',note:'行政楼西门 · 造型示意'},
  {id:'loop',x:92.5,z:-194.8,name:'环校路',note:'沿围墙环绕校园'},
  {id:'westNorth',x:-100,z:-71,name:'西区北篮球场',note:'1 至 4 号场 · 排球场以北'},
  {id:'volley',x:-107.75,z:-36.5,name:'排球场',note:'来一轮接发球'},
@@ -39,7 +43,7 @@ function onZhuangyuan(x,z,y=0){return abs(y)<.3&&x>=67&&x<=80.52&&abs(z+47.68)<=
 const staffB=b=>b?.id==='d7'||b?.id==='d7e';
 const reversed=b=>b?.id==='t1'||b?.id==='d7e';
 // The transforms below are shared by the walls, furniture, routes, minimaps and camera.
-const turn=b=>b?.id==='d3'||b?.id==='food'?-1:b?.id==='food2'?1:0;
+const turn=b=>b?.id==='d3'||b?.id==='food'||b?.id==='annex'?-1:b?.id==='food2'?1:0;
 const yawOf=b=>b?.id==='lib'?libYaw:reversed(b)?PI:turn(b)*PI/2;
 function worldX(b,u,v=0){if(b.id==='lib')return b.x+u*libCos+v*libSin;const t=turn(b);return b.x+(t?t*v:reversed(b)?-u:u)}
 function worldZ(b,v,u=0){if(b.id==='lib')return b.z-u*libSin+v*libCos;const t=turn(b);return b.z+(t?-t*u:reversed(b)?-12.6-v:v)}
@@ -49,11 +53,15 @@ function pointAt(b,u,v){return [worldX(b,u,v),worldZ(b,v,u)]}
 const gateDepth=b=>b.id==='d1'?39.3:b.id==='d3'?50:0;
 function gateAt(b){if(b.id==='lib')return pointAt(b,0,4.3);return b.levels?pointAt(b,0,gateDepth(b)):[b.x,b.z]}
 function footprint(b){
- if(b.id==='lib')return [-5.85,-119,45.6,45.6];
+ // Include the library's outer pilasters and the character clearance.
+ // The shorter visual diameter sent the walking guide through its north wall.
+ if(b.id==='lib'){
+  const span=2*(libRound.radius+1);
+  return [...pointAt(b,0,libRound.cz),span,span]
+ }
  const d=gateDepth(b),w=b.id==='d1'?54:b.id==='d2'?56:b.id==='d3'?46:42.3;
- const back=b.kind==='dorm'?14.5:b.kind==='food'?24.5:12.6;
+ const back=b.kind==='dorm'?14.5:b.kind==='food'?24.5:b.kind==='admin'?23:12.6;
  if(b.id==='gym')return [b.x,-69,42,34];
- if(b.id==='annex')return [85,-124,42,22];
  return [...pointAt(b,0,(d-back)/2),...(turn(b)?[d+back,w]:[w,d+back])];
 }
 function faceCourt(g,b){

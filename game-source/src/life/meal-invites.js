@@ -145,8 +145,7 @@ const mealInvites=(()=>{
   }
   mark(q,'accepted',choice);
   if(activeB!==byId[q.place]||activeF!==q.level||roomAt(activeB)!==q.room){
-   if(typeof walkGuide!=='undefined')return walkGuide.dinner(q);
-   go(q.place,q.level,q.room)
+   return walkGuide.dinner(q)
   }
   meal();
   $('sub').textContent=q.name+'留了'+seats[choice]+'　·　余额 ¥'+progress.card+'　·　用餐 20 分钟';

@@ -63,15 +63,14 @@ function awardStage(event){
 function questFeed(){
  const {q}=chapter();
  if(q?.place!=='swan'||q.type!=='visit')return;
- if(q.item)time=q.item.a;
- manual=null;duckPond.start()
+ walkGuide.to('swan',0,0,'天鹅池南岸','喂鸭子',()=>{
+  if(q.item)setCampusTime(day,q.item.a);
+  duckPond.start()
+ },{at:[-7,-70.32],near:duckPond.near})
 }
 function questGo(){
- const {q}=chapter();
- if(!q)return;
- if(q.item){time=q.item.a;manual=null}
- if(q.type==='sport'){if(edited)playSport(({track:'run',court:'basket',pool:'swim',gym:'basket',smalltrack:'run'})[q.place]);else exercise();return}
- go(q.place,q.level||0,q.room||0);toast(q.prompt)
+ walkGuide.today();
+ if(walkGuide.reached(routeStop))walkGuide.use()
 }
 function confirmVisit(){
  const r=awardStage('arrive');if(!r){$('sub').textContent='到达本项任务的指定位置后即可打卡。';return}
@@ -83,17 +82,26 @@ function westBasket(){
 function toPitch(number){
  const q=westPitches.find(v=>v.number===number);
  if(!q)return;
- go(q.id);P.x=q.x;P.z=q.z;updateLayer();move(0);activity();toast('西区 · '+q.number+' 号水泥篮球场')
+ walkGuide.to(q.id,0,0,'西区 · '+q.number+' 号场','五球投篮',basketball,{at:[q.x,q.z],near:()=>westBasket()===q,group:'运动'})
 }
 function exercise(){
  const options=[['basket','五球投篮','篮球场','在绿色区域出手，连投五球。'],['run','100 米短跑','大田径场','交替踏步，加速冲线。'],['swim','25 米自由泳','游泳池','蓄力、划水，掌握节奏。'],['volley','五球接发','西侧排球场','看落点提示，左右移动接球。']];
- const h=options.map(([sport,title,place,detail],i)=>'<div class="sportbox"><div><b>'+title+'</b>　<small>'+place+'</small><p>'+detail+'</p><small>'+(athletics[sport]?'上次 · '+esc(athletics[sport]):'尚未挑战')+'</small></div>'+btn('开始'+['投篮','短跑','游泳','接球'][i],"playSport('"+sport+"')",'go')+'</div>').join('');
- modal('sport','校园运动场','选择项目后自动前往场地。完成一场，游戏时间推进 15 分钟。',h+'<div class="line">'+btn('主线任务','journal()')+'</div>')
+ const h=options.map(([sport,title,place,detail],i)=>'<div class="sportbox"><div><b>'+title+'</b>　<small>'+place+'</small><p>'+detail+'</p><small>'+(athletics[sport]?'上次 · '+esc(athletics[sport]):'尚未挑战')+'</small></div>'+btn('去'+['投篮','短跑','游泳','接球'][i],"playSport('"+sport+"')",'go')+'</div>').join('');
+ modal('sport','校园运动场','选好项目，沿金线走到场地再开始。完成一场，游戏时间推进 15 分钟。',h+'<div class="line">'+btn('主线任务','journal()')+'</div>')
 }
 function playSport(mode){
- if(mode==='volley'){go('volley');initSound();return volley.play()}
- const site=mode==='basket'&&westBasket();if(!site)go(({run:'track',swim:'pool',basket:'court'})[mode]);initSound();
- if(mode==='basket')basketball();else startRace(mode)
+ const activity={
+  run:['track','100 米短跑',()=>startRace('run')],
+  swim:['pool','25 米自由泳',()=>startRace('swim')],
+  basket:['court','五球投篮',basketball],
+  volley:['volley','五球接发',()=>volley.play()]
+ }[mode];
+ if(!activity)return;
+ const [place,label,play]=activity;
+ const here=mode==='basket'&&westBasket()||mode==='run'&&atOutdoorGoal(byId.smalltrack)||
+  mode==='volley'&&P.y<.25&&abs(P.x+107.75)<8.8&&abs(P.z+41)<11;
+ if(here){initSound();return play()}
+ walkGuide.to(place,0,0,byId[place].name+' · '+label,'开始'+label,()=>{initSound();play()},{group:'运动'})
 }
 function finishSport(mode,score){
  const titles={basket:'五球投篮',run:'100 米短跑',swim:'25 米自由泳'};

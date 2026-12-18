@@ -1,8 +1,9 @@
-// Open central hall of building ⑤, between classrooms 102 and 103.
-function openSchoolBays(){
+// Open central halls of buildings ③–⑥, between classrooms 102 and 103.
+function openSchoolBays(b){
  const plaster=0xfff5de,stone=0x8f918c,shadow=0x726f66,tile=0xc5baaa,
        bronze=0x9e673f,wood=0xc58a5d,green=0x416e6b;
  // Keep this texture independent of the campus RNG and its student paths.
+ if(!mats.has('bayTerrazzo')){
  const terrazzo=texture(768,1024,(c,w,h)=>{
   let v=805;
   const r=()=>((v=(Math.imul(v,1664525)+1013904223)>>>0)/4294967296);
@@ -32,9 +33,13 @@ function openSchoolBays(){
   for(const [a,col] of [[0,'#28333008'],[.3,'#28333021'],[.58,'#28333029'],[1,'#28333005']])g.addColorStop(a,col);
   fill(g,0,0,w,h)
  });
- const floorMaterial=new T.MeshLambertMaterial({map:terrazzo});
+ mats.set('bayTerrazzo',new T.MeshLambertMaterial({map:terrazzo}))
+ }
+ const floorMaterial=mats.get('bayTerrazzo');
  // Illustrated postcards and study notes. No external images or fonts.
  function exhibit(memory){
+  const key=memory?'bayMemory':'bayStudy';
+  if(mats.has(key))return mats.get(key);
   const map=texture(1536,512,(c,w,h)=>{
    const pine='#154f54',jade='#32867d',rust='#a64f32',cream='#fff5dc',blue='#264861';
    function rect(col,...dims){c.fillStyle=col;c.fillRect(...dims)}
@@ -49,7 +54,7 @@ function openSchoolBays(){
    for(let k=0;k<24;k++)rect('#FFFFFF09',0,16+21*k,w,1);
    rect('#edbf72',43,37,8,53);
    words(memory?'给三年后的我':'课间十分钟',74,82,54,cream,'KaiTi');
-   words(memory?'毕业季   /   校园明信片展':'高一学习角   /   同学来稿',1085,76,30,'#fbe1ac');
+   words(memory?'毕业季   /   校园明信片展':'课间学习角   /   同学来稿',1085,76,30,'#fbe1ac');
    // A little paper plane and dotted trail.
    c.strokeStyle='#fff1d3ab';c.lineWidth=3;c.setLineDash([8,11]);
    c.beginPath();c.moveTo(524,71);c.bezierCurveTo(697,36,711,121,924,52);c.stroke();c.setLineDash([]);
@@ -98,7 +103,13 @@ function openSchoolBays(){
     c.restore()
    })
   });
-  return new T.MeshBasicMaterial({map})
+  mats.set(key,new T.MeshBasicMaterial({map}));return mats.get(key)
+ }
+ // Orient the rear entry towards students coming from the labs.
+ sign(b.name+'　·　架空层',0,3.44,-12.36,4.68,.49,'#175459','#fff5df',PI);
+ for(const s of [-1,1]){
+  const label=s<0?'← 楼梯   102':'103   楼梯 →';
+  sign(label,s*4.5,3.41,-3.36,2.67,.44,'#175459','#fff5df')
  }
  // Shared lintel spans both tiled bays without adding a centre post.
  box(0,3.463,-.412,18,.316,.454,plaster);
@@ -269,7 +280,7 @@ function historyCourt(){
 
 
 function architecture(b,h){
- if(b.id==='a')openSchoolBays();
+ if(openSchool(b))openSchoolBays(b);
  const {kind:k,levels:N}=b,red=0xd39376,cream=0xf1e4c6,off=k==='office';
  if(k==='lib'){libraryShell();return}
  // Recessed roof, raised parapet and two stairhead louvres
@@ -280,7 +291,7 @@ function architecture(b,h){
   box(s*15,h+.56,-7,5,.48,2,0xacadb0)
  }
  if(k==='school'||k==='lab'||staffB(b)){
- const s=staffB(b)?(reversed(b)?-1:1):b.x<0?1:-1,base=b.id==='a'?H:0,sideH=h-base,sideY=base+sideH*.5;
+ const s=staffB(b)?(reversed(b)?-1:1):b.x<0?1:-1,base=openSchool(b)?H:0,sideH=h-base,sideY=base+sideH*.5;
  box(s*19.93,sideY,-.18,2.13,sideH+.59,1.2,red);
  box(s*20.3,sideY,.51,1.952,sideH+.59,.26,red);
  // End the side trim at the classroom wall, clear of the gallery exit.

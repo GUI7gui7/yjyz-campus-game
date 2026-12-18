@@ -171,8 +171,7 @@ const missionDesk=(()=>{
   const extra=q.item&&q.item.name!==q.title?' · '+esc(q.item.name):'';
   const status='<div class="mbLabel">'+label+' · 第 '+(i+1)+' 站'+extra+'</div>';
   const meta='<div class="mbMeta"><span>'+clock+describe(q,active)+'</span><span>'+icon('pin',16)+esc(where(q))+'</span></div>';
-  const jump=q.type==='sport'?'选择运动':q.item?'按课表时间前往':'直接前往';
-  const actions=active?btn('步行指引','walkGuide.today()','go')+btn(jump,'questGo()'):'<button class="go" id="mbBack">'+(n===seq.length?'查看今日成果':'回到当前任务')+'</button>';
+  const actions=active?btn('追踪今日任务','questGo()','go')+(q.type==='sport'&&!edited?btn('选择运动','exercise()'):''):'<button class="go" id="mbBack">'+(n===seq.length?'查看今日成果':'回到当前任务')+'</button>';
   return arch(q.item?.a??(q.type==='visit'?1080:time))+status+'<h3>'+esc(q.title)+'</h3>'+meta+'<p>'+esc(hint(q))+'</p>'+
    '<div class="mbActions">'+actions+(active&&q.place==='swan'&&q.type==='visit'?btn('喂鸭子','questFeed()'):'')+btn('查看地图',"mapMenu('"+area.id+"')")+(active&&q.type==='arrive'?btn('确认打卡','confirmVisit()'):'')+'</div>'
  }
@@ -210,14 +209,15 @@ const missionDesk=(()=>{
   return tile('bowl',a.title,a.detail,'mealInvites.open()',a.alert)+tile('heart',b.title,b.detail,'heartStory.open()',b.alert)
  }
  function mainPage(){
-  const q=chapterPath.info(),done=chapterPath.finished(),n=q.count,goal=done?'接着去备考':'继续主线';
+  const q=chapterPath.info(),done=chapterPath.finished(),n=q.count,spot=campusAgenda.current();
   const tracker=chapterPath.places.map((title,i)=>'<span class="'+(chapterPath.has(i)?'takeDone':i===q.i?'takeActive':'')+'"><i>'+(chapterPath.has(i)?'✓':i+1)+'</i>'+title+'</span>').join('');
   const hero='<article id="mbCard" class="storyPoster">'+arch(q.i<2?time:q.i<5?1030:1190)+
    '<div class="mbLabel">校庆特辑　/　放学以后</div><h3>'+q.title+'</h3><p><b>'+q.who+'</b>　'+q.line+'</p>'+
-   '<div class="mbActions">'+walkGuide.actions(q)+(done?btn(goal,'term.home()'):'')+'</div></article>';
+   (done?'':'<div class="storyObjective">◆　'+walkGuide.objective()+'</div>')+
+   '<div class="mbActions">'+walkGuide.actions(q)+(done?btn('接着去备考','term.home()'):'')+'</div></article>';
   const footer='<button class="tapeTrail" onclick="chapterPath.scrapbook()"><b>采声记录　'+n+' / 6</b><small>查看回忆 ›</small><div>'+tracker+'</div></button>';
   return '<div class="mbGrid storyGrid"><div class="mbLead">'+hero+footer+'</div><div class="deskStack">'+messages()+
-   tile('star','校园活动','校庆 · 运动会 · 义卖 · 动漫社',"journal('fair')")+
+   tile('star',spot.title,spot.period+' · 查看活动',"journal('fair')")+
    tile('book',term.preview().title,term.preview().detail,'term.home()',term.preview().urgent)+'</div></div>'
  }
  function friends(){
@@ -234,7 +234,7 @@ const missionDesk=(()=>{
  }
  function activities(){
   const stamps=schoolFair.stamps(),count=stamps.filter(Boolean).length;
-  return '<div class="deskTop"><b>活动护照　'+count+' / 4</b><span>随时参加，完成挑战收集徽章</span></div><div class="deskTiles">'+
+  return campusAgenda.card()+'<div class="deskTop"><b>活动护照　'+count+' / 4</b><span>选择活动，沿地面金线到场</span></div><div class="deskTiles">'+
    [['star','校庆日','点亮舞台','舞台之光'],['ball','运动会','短跑 · 投篮 · 游泳','全能接力'],['heart','爱心义卖','挑一件手作','爱心摊主'],['lens','动漫社','换装与合影','定格青春']].map(([k,title,desc,badge],i)=>
     tile(k,title,stamps[i]?'✓ '+badge:desc,'schoolFair.enter('+i+')')).join('')+
    tile('pin','天鹅池喂鸭','瞄准水面，投喂五只小鸭','duckPond.start()')+tile('lens','校园摄影',albumProgress(),'openAlbum()')+
@@ -243,13 +243,13 @@ const missionDesk=(()=>{
  function tools(){
   const list=[
    ['map','校园地图','标记地点 · 航拍','mapMenu()'],['cal','我的课表','查看课表 · 切换年级','scheduleMenu()'],
-   ['gear','游戏设置','灵敏度 · 帧率 · 音乐','settings()'],['book','自由排课','编辑科目和上课时间','editMenu(day)'],
+   ['gear','游戏设置','倍速 · 操控 · 声音','settings()'],['book','自由排课','编辑科目和上课时间','editMenu(day)'],
    ['sun','调整时间','选择日期和时段','clockMenu()'],['team','我的班级','班名 · 座位 · 教室','homeroom.open()'],
    ['pin','当前位置',manual?manual.name:now().name,'taskMenu()'],['moon','回宿舍','睡到第二天','bedtime.open()'],
    ['book',homeworkTitle(),'交作业和订正','homeworkMenu()'],['star','高考倒计时','调整日期 · 查看大屏','seniorBoard.config()'],
-   ['bowl','食堂点餐','吃饭 · 校园卡充值',"go('food',1,2);meal()"],['heart','角色与老师','昵称 · 外观 · 视角','characterMenu()']
+   ['bowl','食堂点餐','吃饭 · 校园卡充值',"walkGuide.to('food',1,2,'','刷卡用餐',meal)"],['heart','角色与老师','昵称 · 外观 · 视角','characterMenu()']
   ];
-  return campusSave.card()+'<div class="deskTiles toolGrid">'+list.map(a=>tile(...a)).join('')+'</div><div class="castChoice">'+btn('回教室听课','homeroom.enter(true)')+btn('下一时段','nextSlot()')+btn('回到起点',"go('walk')")+'</div>'
+  return campusSave.card()+'<div class="deskTiles toolGrid">'+list.map(a=>tile(...a)).join('')+'</div><div class="castChoice">'+btn('回教室听课','homeroom.enter(true)')+btn('下一时段','nextSlot()')+'</div>'
  }
  function open(tab='story'){
   campusSave.write();

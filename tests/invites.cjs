@@ -18,7 +18,8 @@ const game = {
   seniorBoard:{interval:()=>date},chapterPath:{friendMeal(){shared++}},
   getItem:k=>JSON.parse(storage.get(k) || 'null'),putItem:(k,v)=>storage.set(k,JSON.stringify(v)),
   destination:(_,slot)=>({level:slot.level??1,room:slot.room??2}),roomAt:()=>game.room,
-  go(id,level,room){game.activeB=game.byId[id];game.activeF=level;game.room=room},
+  walkGuide:{dinner(q){game.journey=q;game.closeMenu()}},
+  reachTable(){const {place,level,room}=game.journey;game.activeB=game.byId[place];game.activeF=level;game.room=room},
   setCampusTime(d,m){game.day=d;game.time=m},
   novel:{show(){game.menu='novel'}},
   modal(key){game.menu=key},closeMenu(){game.menu=''},meal(){game.menu='meal'},
@@ -47,6 +48,8 @@ assert.equal(tones,signal, 'Do not repeat a reminder');
 invites.open(); invites.reply(2);
 at(0,685,false);
 invites.open(); invites.reply(0);
+assert.equal(game.activeB,null,'Accepting starts a walk, never teleports');
+game.reachTable();invites.open();invites.reply(0);
 assert.equal(game.menu,'meal');
 assert.equal(shared,0, 'Accepting is not eating');
 game.closeMenu();
@@ -72,6 +75,7 @@ game.week[0]=[
 ];
 at(0,739,false); at(0,740,true);
 invites.open(); invites.reply(0);
+game.reachTable();
 assert.deepEqual([game.activeB,game.activeF,game.room],[game.byId.food2,2,3]);
 game.room=1; invites.note('meal'); assert.equal(shared,1);
 game.room=3; invites.note('meal'); assert.equal(shared,2);

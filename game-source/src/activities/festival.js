@@ -106,10 +106,15 @@ const festival=(()=>{
    let quotes=['喂——楼上的，听得见吗？','小林：听见啦！这里，这里！','阿乐：一、二、三，一起喊！','全班：嗨——！'];
    $('memoryWords').textContent=line||quotes[(shouts++)%4];tone(523,.28,0,.034);tone(659,.3,.17,.027)
  }
- function open(kind){
+ function visit(kind){
    if(state)stop();
-   block=byId[kind==='paper'?'t1':yearProfile().school];go(block.id,4);start();
-   P.yaw=reversed(block)?0:PI;P.pitch=.3;time=kind==='paper'?1064:1233;
+   const b=byId[kind==='paper'?'t1':yearProfile().school];
+   const when=kind==='paper'?1064:1233,label=kind==='paper'?'毕业撒试卷':'看烟花';
+   walkGuide.to(b.id,4,0,b.name+' · 四楼走廊',(time<when?'等到 '+fmt(when)+' · ':'')+label,()=>{
+    block=b;start();time=Math.max(time,when);open(kind)
+   },{group:label})
+ }
+ function open(kind){
    state=kind;at=gameSec;stage=new T.Group();scene.add(stage);faceCourt(stage,block);view=kind==='paper'?0:cam.aspect<1.29||reversed(block)?1:2;shouts=0;
    makeCrowd();if(kind==='sky')makeStars();
    trophy[kind]=true;putItem('specialEvents2',trophy);
@@ -145,7 +150,7 @@ const festival=(()=>{
    sky.position.copy(cam.position)
  }
  function link(){return trophy.sky||trophy.invite||chapterPath.finished()?btn(trophy.sky?'重看烟花':'赴约 · 看烟花','festival.night()','go'):''}
- return {tick,stop,link,get active(){return !!state},night(){if(trophy.invite||trophy.sky||trophy.paper||chapterPath.finished())open('sky')},graduate(){if(schoolYear===3&&term.part()===3)open('paper')},angle(){view=(view+1)%3},toss:throwPages,hi(){shout()}}
+ return {tick,stop,link,get active(){return !!state},night(){if(trophy.invite||trophy.sky||trophy.paper||chapterPath.finished())visit('sky')},graduate(){if(schoolYear===3&&term.part()===3)visit('paper')},angle(){view=(view+1)%3},toss:throwPages,hi(){shout()}}
 })();
 
 

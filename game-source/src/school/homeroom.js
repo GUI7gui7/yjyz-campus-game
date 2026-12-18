@@ -8,8 +8,8 @@ function classLink(){
 }
 const homeroom=(()=>{
  function enter(study){
-  const p=yearProfile();go(p.school,p.level,p.room);
-  if(study)listening.sit();else toast(formName(p)+'　'+deskLabel(p.seat)+' · 互动可坐下听课')
+  const p=yearProfile();
+  walkGuide.to(p.school,p.level,p.room,'','坐下听课',()=>listening.sit(),{group:formName(p,true)})
  }
  function open(y=schoolYear){
   const items=(values,selected,show=v=>v)=>values.map(v=>'<option value="'+v+'" '+(v===selected?'selected':'')+'>'+show(v)+'</option>').join('');

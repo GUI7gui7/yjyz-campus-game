@@ -286,9 +286,9 @@ const classPostcards=(()=>{
    step===2?(r.dates[1]?'沿着画好的远路，你们把校园走了半圈。':'你按约定找到了那颗星。'):'';
   const scene=memory+entry.scene;
   if(index===undefined){
-   go(...entry.place);
-   return novel.show({title:entry.title,actor:p.name,mood:'smile',lines:[['旁白',scene]],
-    choices:entry.choices.map(([label],j)=>[label,()=>date(step,j)]),back:show})
+   const [place,level,room]=entry.place;
+   return walkGuide.to(place,level,room,entry.title,'与'+p.name+'赴约',()=>novel.show({title:entry.title,actor:p.name,mood:'smile',lines:[['旁白',scene]],
+    choices:entry.choices.map(([label],j)=>[label,()=>date(step,j)]),back:show}),{group:'约会'})
   }
   const answer=entry.choices[index];if(!answer)return;
   r.dates.push(index);r.dateReady=false;
@@ -355,7 +355,7 @@ const classPostcards=(()=>{
  function travel(){
   const r=current();if(!r||r.pending)return show();
   if(r.step===1)term.lesson();
-  else if(r.step===2){go('food',1,2);meal()}
+  else if(r.step===2)walkGuide.to('food',1,2,'','刷卡用餐',meal);
   else exercise()
  }
  function agree(i,mode='dating'){

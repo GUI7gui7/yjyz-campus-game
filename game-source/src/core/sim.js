@@ -132,7 +132,17 @@ function readTimetables(){
  const years=schoolYears.map((base,i)=>{
   const v=data?.years?.[i],saved=v?.custom??(i===0?old:null);
   const custom=Array.isArray(saved)&&saved.length===daynames.length&&saved.every(validSchoolDay)?saved:null;
-  if(custom)for(const daily of custom)for(const it of daily)if(/^d[456]$/.test(it.place))it.place=byId[it.place].id;
+  // Preserve the class, seat, and custom week when former 101/104 rooms
+  // become open bays. Do this before linking lessons to the homeroom.
+  function moveBay(it,id){
+   if(it?.level===1&&(it.room===1||it.room===4)&&byId[id]?.kind==='school'&&openSchool(byId[id]))
+    it.room=it.room===1?2:3
+  }
+  if(custom)for(const daily of custom)for(const it of daily){
+   if(/^d[456]$/.test(it.place))it.place=byId[it.place].id;
+   moveBay(it,it.place)
+  }
+  moveBay(v?.home,v?.home?.school);
   const home=checkedHomeroom(i+1,v?.home);
   bindHomeLessons(custom,home||base,home||base);
   // Old examples already leaned towards sciences in year two and arts in year three.
@@ -222,7 +232,7 @@ function rememberedSpeed(key,allowed,defaultSpeed){
  return allowed.includes(v)?v:defaultSpeed
 }
 let walkSpeed=rememberedSpeed('walkPace',WALK_SPEEDS,1.52);
-let day=0,time=410,rate=rememberedSpeed('dayPace',TIME_RATES,1),started=false,sound=true,audioCtx=null,
+let day=0,time=410,rate=rememberedSpeed('dayPace',TIME_RATES,1),started=false,sound=getItem('sound',true)!==false,audioCtx=null,
  progress=getItem('stats',{study:0,health:0,social:0,card:300,visited:[],chats:[]}),manual=null,menu='',action=null,nearPerson=null,graphic=getItem('quality',1)===0?0:1;
 function save(){
  const ok=putItem('stats',progress);
@@ -250,7 +260,7 @@ function bell(){[659,523,587,392].forEach((v,i)=>{tone(v,.98,i*.37,.086);tone(v*
 let routeStop=null;
 function goal(){return manual||routeStop?.site||byId[now().place]||byId.a}
 function destination(b,it=now()){
- if(arguments.length===1&&!manual&&b===routeStop?.site)return {level:routeStop.level,room:routeStop.room};
+ if(arguments.length===1&&b===routeStop?.site)return {level:routeStop.level,room:routeStop.room};
  const side=arguments.length===1&&b===manual&&typeof currentInvite==='function'&&currentInvite();
  if(side&&side.place===b.id&&side.level)return {level:side.level,room:side.room};
  if(!b.levels)return {level:0,room:0};
@@ -308,11 +318,16 @@ function navigation(){
   const arrived=atOutdoorGoal(b);
   return {text:arrived?'已到达':meters+' m',arrived}
  }
- const bridge=!same&&(isWing(b)&&isWing(here)||isSeniorBlock(b)&&isSeniorBlock(here)),crossing=bridge&&here.x*b.x<=0;
- const floor=same?level:bridge?min(level,crossing?4:5,here.levels):1,u=localX(here,P.x),v=localZ(here,P.z);
- const arrived=same&&(manual===b&&!(typeof currentInvite==='function'&&currentInvite()?.site===b)||activeF===level&&number===room);
+ // A stop outside a building has level 0. Exit via 1F without joining
+ // another block's gallery or descending towards a nonexistent floor.
+ const bridge=level>0&&!same&&(isWing(b)&&isWing(here)||isSeniorBlock(b)&&isSeniorBlock(here)),crossing=bridge&&here.x*b.x<=0;
+ const floor=same?(level||1):bridge?min(level,crossing?4:5,here.levels):1,u=localX(here,P.x),v=localZ(here,P.z);
+ // activeF changes halfway up the stairs. Finish a floor target on the
+ // actual landing, once the player has walked into the corridor.
+ const arrived=same&&activeF===level&&abs(P.y-(level-1)*H)<.05&&
+  (room?number===room:v> -2.9||here===byId.gym);
  if(arrived)return {arrived:true,text:'已到达',room};
- if(here.kind==='gym')return {arrived:false,text:!same?'沿中轴出馆':activeF!==level?'西侧楼梯 · 去 '+level+' 楼':roomName(here,level,room),x:0,z:-1.7,room};
+ if(here.kind==='gym')return {arrived:false,text:!same||!level?'沿中轴出馆':activeF!==level?'西侧楼梯 · 去 '+level+' 楼':roomName(here,level,room),x:0,z:-1.7,room};
  const hub=u<0?-19.5:19.5,du=u-hub,onStairs=abs(du)<1.5&&v< -3.1;
  const up=P.y<(floor-1)*H-.01,down=P.y>(floor-1)*H+.01;
  if(up||down||onStairs){
@@ -322,14 +337,15 @@ function navigation(){
    stairs:true,x:hub+.75*(onStairs&&(top||returning)?-side:side),
    z:!onStairs?-3.36:top?-10.6:returning?-1.7:-10.6}
  }
- if(!same&&(b.id==='zhuangyuan'||here===byId.lab&&isSeniorBlock(b)||isSeniorBlock(here)&&b===byId.lab)&&(here===byId.lab||isSeniorBlock(here)))return {text:'经一楼状元廊',x:here===byId.t2?-21:21,z:-1.68,bridge:true};
+ if(!same&&(b.id==='zhuangyuan'||level>0&&(here===byId.lab&&isSeniorBlock(b)||isSeniorBlock(here)&&b===byId.lab))&&(here===byId.lab||isSeniorBlock(here)))return {text:'经一楼状元廊',x:here===byId.t2?-21:21,z:-1.68,bridge:true};
  if(bridge){
   // Connect by the end facing the plaza, even when the next wing is
   // slightly staggered or has exactly the same east-west coordinate.
   const end=isSeniorBlock(here)?(reversed(here)?1:-1):here===byId.office?Math.sign(b.x):-Math.sign(here.x);
   return {text:'沿连廊前往',x:21*end,z:-1.68,bridge:true}
  }
- if(!same)return {text:'从一楼出楼',x:0,z:0};
+ if(!same||!level)return {text:'从一楼出楼',x:0,z:0};
+ if(!room)return {text:'走回本层走廊',x:number?roomXs(here,activeF)[number-1]:u,z:-1.68};
  const x=roomXs(b,floor)[room-1],z=-3.65;
  const meters=number?abs(v+1.7)+abs(roomXs(here,activeF)[number-1]-x)+2:dist(u,v,x,z);
  return {text:number?'先回走廊':meters<1.9?'请进门':Math.ceil(meters*METRE)+' m',x,z,room}
@@ -385,7 +401,7 @@ function walkTo(x,z){
  if(y>.3&&abs(y-H*(f-1))<.015&&inGallery(x,z,f)){
   P.x=x;P.z=z;return true
  }
- if(b===byId.a&&y<.18&&abs(x-b.x)<8.53){
+ if(y<.18&&openSchool(b)&&abs(x-b.x)<8.53){
   const m=abs(x-b.x),v=z-b.z;
   if(v<.5&&v>-1.08&&(abs(m-3.08)<.58||abs(m-6.25)<.45))return false;
   P.x=x;P.z=z;P.y=0;return true
@@ -398,6 +414,7 @@ function walkTo(x,z){
  if(!b||b.kind==="gym"){if(y>.28||hit(outsideBlocks,x,z,.23))return false;P.y=0}
  else{
  const u=localX(b,x,z),v=localZ(b,z,x),a=abs(u);
+ if(b===byId.annex&&y<.12&&((v>-.23&&v<.48&&a>2.04&&a<3.03)||(v>-.27&&abs(a-4.4)<.61)))return false;
  if(y>.22&&(a>20.53||(v>-.54&&!(b.id==='office'&&a<5.01&&abs(y-H)<.12))||v< -12))return false;
  if(v< -12.13&&v> -12.75&&a<21.23)return false;
  if(v< -2.98&&v> -12.78&&a>=20.5&&a<21.28)return false;
@@ -473,7 +490,7 @@ function go(id,level=0,room=0){
  }else{
   if(id==='zhuangyuan'){P.yaw=-PI/2;P.pitch=.052}
   if(id==='lake'){P.x=-41.8;P.yaw=-.84}
-  if(id==='torch'){P.yaw=-.58;P.pitch=.215}if(id==='loop'){P.yaw=-2.396;P.pitch=-.06}
+  if(id==='torch'){P.yaw=Math.atan2(P.x-torchBase.x,P.z-torchBase.z);P.pitch=.215}if(id==='loop'){P.yaw=-2.396;P.pitch=-.06}
   if(id==='swan'){P.pitch=.133;P.yaw=.045}if(id==='chunhui'){P.yaw=1.31}
   if(id==='walk'){P.yaw=.037;P.pitch=.108}
   if(id==='track')P.z=48;
@@ -492,10 +509,13 @@ const studentName=id=>campusNicknames[id]||names[id%names.length];
 // Keep the full rig only for nearby students. A stable actor ID keeps the same
 // uniform, name and invitations when the player comes back from another area.
 const studentPool=Array.from({length:32},()=>[]);
-function studentRig(id){
- const pool=studentPool[id%32];
+const friendPool=new Map(Object.keys(friendLooks).map(name=>[name,[]])),shownFriends=new Set();
+function rigPool(w){return friendPool.get(w.name)||studentPool[w.i%32]}
+function studentRig(w){
+ const pool=rigPool(w);
  if(pool.length)return pool.pop();
- const body=makeStudent(id%32);body.traverse(o=>o.castShadow=false);
+ const body=friendPool.has(w.name)?makeFriend(w.name):makeStudent(w.i%32);
+ body.traverse(o=>o.castShadow=false);
  const blob=new T.Mesh(geoPlane,darken);blob.rotation.x=-PI/2;blob.scale.set(1.24,.92,1);blob.position.y=.053;body.add(blob);
  return body
 }
@@ -617,6 +637,8 @@ function people(dt){
  const px=aerial?.x??P.x,pz=aerial?.z??P.z,dir=cam.getWorldDirection(crowdView);
  nearPerson=null;let nearest=2.8;
  const partner=typeof mealInvites!=='undefined'?mealInvites.companion?.()?.name:null;
+ shownFriends.clear();
+ if(activeB?.kind==='school')classmates.tick(period,partner,shownFriends);
  crowdNearby.length=crowdShown.length=0;
  for(const w of walkers){
   const {segs,d,zone}=w;
@@ -642,6 +664,7 @@ function people(dt){
  crowdNearby.sort((a,b)=>a.priority-b.priority);
  for(const w of crowdNearby){
   if(crowdShown.length>=limit)break;
+  if(shownFriends.has(w.name))continue;
   // Preserve a small gap to the player and other walkers. Lateral offsets
   // are tested against the static campus and temporary fair separately.
   let x=w.x,z=w.z;
@@ -676,17 +699,18 @@ function people(dt){
    else continue
   }
   w.side=side;x+=nx*side;z+=nz*side;
+  if(friendPool.has(w.name))shownFriends.add(w.name);
   w.cx=x;w.cz=z;w.keep=true;crowdShown.push(w)
  }
  for(const w of walkers){
   if(w.keep||!w.body)continue;
   scene.remove(w.mesh);w.mesh.remove(w.body);w.mesh.visible=false;
-  studentPool[w.i%32].push(w.body);w.body=null;w.angle=null;w.side=0
+  rigPool(w).push(w.body);w.body=null;w.angle=null;w.side=0
  }
  for(const w of crowdShown){
   const {mesh,cx:x,cz:z,y}=w;
   if(!w.body){
-   w.body=studentRig(w.i);mesh.add(w.body);scene.add(mesh);mesh.visible=true;
+   w.body=studentRig(w);mesh.add(w.body);scene.add(mesh);mesh.visible=true;
    w.angle=w.segmentAngle;w.nextPose=0
   }
   const r=w.segmentAngle;
@@ -700,7 +724,7 @@ function people(dt){
    w.nextPose=gameSec+(w.distance<10?0:w.distance<21?.04:.083)
   }
  }
- for(let m of indoorPeople){const [x,z]=pointAt(activeB,m.position.x-activeB.x,m.position.z-activeB.z);m.visible=dist(x,z,P.x,P.z)<14;if(m.visible)m.userData.pose(0,0,gameSec)}
+ if(activeB?.kind!=='school')for(let m of indoorPeople){const [x,z]=pointAt(activeB,m.position.x-activeB.x,m.position.z-activeB.z);m.visible=dist(x,z,P.x,P.z)<14;if(m.visible)m.userData.pose(0,0,gameSec)}
 }
 function lighting(){
  const dusk=clamp((time-1030)/87,0,1),night=max(clamp((time-1100)/62,0,1),clamp((399-time)/78,0,1)),morning=clamp((421-time)/55,0,1);

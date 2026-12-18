@@ -73,6 +73,8 @@ const bedtime=(()=>{
  function open(){
   if(active)return;
   const home=room();
+  if(activeB!==home.b||!inside(activeB)||!roomAt(activeB))
+   return walkGuide.to(home.b.id,home.level,home.room,'','回寝室休息',open,{group:'今晚就寝'});
   modal(menu==='sleep'?'sleep':'bedPlan','今晚怎么睡？','醒来地点 · '+home.b.name+' '+home.level+'0'+home.room+' 室',options())
  }
  function room(forRoute=false){
