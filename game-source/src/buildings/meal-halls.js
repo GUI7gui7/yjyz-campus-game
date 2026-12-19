@@ -422,6 +422,36 @@ const mealHalls=(()=>{
     wallSign('二楼餐厅',6.496,.89,side*(start-.71),1.081,.348,b.ink,'#fff8da');
     S(6.46,H+.39,top,.126,.549,2.308,b.trim);
     wallSign((side<0?'←  ':'')+'二楼入口'+(side>0?'  →':''),6.532,H+.394,side*top,2.169,.403,b.ink,'#fff9eb')
+
+    // ---- 将这道室外楼梯封闭成室内楼梯间 ----
+    // 仅作用于 side=-1；墙边那道楼梯（side=1 的 stairEnd）保持原样。
+    // 墙体都落在 walk() 可走区 d∈[3.56,6.14] 之外，通行判定不变。
+    // 楼梯沿 t 从 end(顶) 到 start(底) 上升；入口在 start 端，墙收到 start-1.1 处留出开口。
+    const wallTopT=start-1.1,wallBotT=end-.3;
+    const wallMid=(wallTopT+wallBotT)/2,wallLen=wallTopT-wallBotT;
+    S(6.7,H,wallMid,.3,2*H,wallLen,paint);                 // 外侧长墙，挡住广场方向视线
+    S(6.86,H,wallMid,.06,2*H-.2,wallLen,0xd99075);         // 墙面暖色分层
+    for(const t of [9.6,13.1]){                             // 外墙采光窗（避开入口端）
+      S(6.9,H*1.28,t,.08,2.05,2.35,0x4e616a);
+      S(6.94,H*1.28,t,.05,1.82,2.12,0x8fa9ad);
+      for(const v of [-1.18,1.18])S(6.95,H*1.28,t+v,.07,2.15,.09,ivory);
+      for(const yy of [H*1.28-1.09,H*1.28+1.09])S(6.95,yy,t,.07,.1,2.45,ivory);
+      S(6.96,H*1.28,t,.06,2.1,.05,ivory);
+    }
+    // 入口在 start 端：只做高处门楣，地面留空让人走进楼梯间。
+    const endT=start+.28;
+    S(5.1,2*H-.75,endT,3.5,1.5,.3,paint);                  // 门楣（底边≈2H-1.5，地面畅通）
+    S(5.1,2*H+.02,endT,3.5,.16,.34,b.trim);
+    S(5.02,2*H+.2,wallMid,3.6,.18,wallLen+.6,ivory);       // 实心屋顶盖住原雨棚
+    S(5.02,2*H+.34,wallMid,3.7,.1,wallLen+.7,paint);
+    // 饭堂建筑左右两端的小侧门（按钮式门扇，纯装饰）
+    for(const eg of [-1,1]){
+      const et=eg*20.3;
+      S(.2,1.18,et,.5,2.36,1.5,0x4e616a);
+      S(.24,1.18,et,.05,2.12,1.3,0x6d858a);
+      S(.27,1.18,et,.03,1.7,.05,ivory);
+      S(.26,2.44,et,.1,.13,1.7,ivory);
+    }
    }
   }
  }
