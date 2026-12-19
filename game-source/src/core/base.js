@@ -27,7 +27,7 @@ const westPitches=[-71,14,36.5].flatMap((z,j)=>[-131.5,-115.75,-100,-84.25].map(
 const annexSite=sites.find(b=>b.id==='annex');
 const torchBase={x:annexSite.x-9.5,z:annexSite.z};
 const spots=[...sites,
- {id:'torch',x:torchBase.x-6.2,z:torchBase.z+3.55,name:'火炬手雕像',note:'行政楼西门 · 造型示意'},
+ {id:'torch',x:torchBase.x-6.2,z:torchBase.z+3.55,name:'火炬手雕像',note:'行政楼前 · 两名红领巾少年共举火炬'},
  {id:'loop',x:92.5,z:-194.8,name:'环校路',note:'沿围墙环绕校园'},
  {id:'westNorth',x:-100,z:-71,name:'西区北篮球场',note:'1 至 4 号场 · 排球场以北'},
  {id:'volley',x:-107.75,z:-36.5,name:'排球场',note:'来一轮接发球'},
@@ -86,26 +86,71 @@ const scene=new T.Scene(),cam=new T.PerspectiveCamera(67,innerWidth/innerHeight,
 cam.rotation.order='YXZ';
 const hemi=new T.HemisphereLight(0xdcebff,0xffeddf,1.93),sun=new T.DirectionalLight(0xffefd4,2.08);
 scene.add(sun,hemi,sun.target);scene.fog=new T.FogExp2(0xc1e3f6,.0048);
-sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);
-Object.assign(sun.shadow.camera,{left:-46,right:46,top:46,bottom:-46,near:1,far:205});
+sun.castShadow=true;sun.shadow.mapSize.set(3072,3072);
+// A wider window keeps the shadow edge away from the player, and the bigger
+// map keeps the texel density of the old narrow window.
+const SHADOW_SPAN=58;
+Object.assign(sun.shadow.camera,{left:-SHADOW_SPAN,right:SHADOW_SPAN,top:SHADOW_SPAN,bottom:-SHADOW_SPAN,near:1,far:205});
 sun.shadow.camera.updateProjectionMatrix();
 sun.shadow.bias=-.00018;sun.shadow.normalBias=.039;
 let shadowX=999,shadowZ=999;
+// The sun keeps the same angle over the whole campus, so the shadow window
+// only slides sideways. Snapping it to the texel grid keeps every shadow
+// edge still while it slides, so the ground no longer crawls underfoot.
+function placeSun(x,z){
+ const texel=SHADOW_SPAN*2*METRE/sun.shadow.mapSize.x;
+ const lx=54*METRE,ly=83*HEIGHT_UNIT,lz=48*METRE,len=Math.hypot(lx,ly,lz);
+ const zx=lx/len,zy=ly/len,zz=lz/len;
+ const rl=Math.hypot(zz,zx)||1,rx=zz/rl,rz=-zx/rl;
+ const ux=zy*rz,uy=zz*rx-zx*rz,uz=-zy*rx;
+ const tx=x*METRE,tz=(z-7)*METRE;
+ const px=tx*rx+tz*rz,py=tx*ux+tz*uz;
+ const dRight=Math.round(px/texel)*texel-px,dUp=Math.round(py/texel)*texel-py;
+ const ox=(rx*dRight+ux*dUp)/METRE,oy=(uy*dUp)/HEIGHT_UNIT,oz=(rz*dRight+uz*dUp)/METRE;
+ sun.position.set(x+54+ox,83+oy,z+41+oz);
+ sun.target.position.set(x+ox,oy,z-7+oz)
+}
 function castLight(x,z){
- if(dist(shadowX,shadowZ,x,z)<22)return;
- shadowX=x;shadowZ=z;sun.position.set(x+54,83,z+41);sun.target.position.set(x,0,z-7);
+ // Slide the window in small steps. A big jump would pop every shadow that
+ // crosses the edge of the map.
+ if(dist(shadowX,shadowZ,x,z)<9)return;
+ shadowX=x;shadowZ=z;placeSun(x,z);
  renderer.shadowMap.needsUpdate=true;
 }
-const skies={zen:{value:new T.Color(0x479de5)},hor:{value:new T.Color(0xd8f2fd)},cloud:{value:new T.Color(0xfffefa)},clock:{value:0}};
+// The sun and the moon live in the same sky as the campus. Their directions
+// are the local ones, so a disc always sits where the light comes from.
+const skies={zen:{value:new T.Color(0x479de5)},hor:{value:new T.Color(0xd8f2fd)},cloud:{value:new T.Color(0xfffefa)},clock:{value:0},
+ sunDir:{value:new T.Vector3(54,83,48).normalize()},moonDir:{value:new T.Vector3(-38,62,-46).normalize()},
+ night:{value:0},shade:{value:0}};
 const sky=new T.Mesh(new T.SphereGeometry(625,32,18),new T.ShaderMaterial({side:T.BackSide,depthWrite:false,uniforms:skies,
  vertexShader:'varying vec3 dir; void main(){dir=position; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
  fragmentShader:`varying vec3 dir; uniform vec3 zen,hor,cloud; uniform float clock;
+ uniform vec3 sunDir,moonDir; uniform float night,shade;
  float hash(vec2 p){vec3 v=fract(p.xyx*vec3(.1031,.1030,.0973));v+=dot(v,v.yzx+33.33);return fract((v.x+v.y)*v.z);}
  float value(vec2 p){vec2 f=fract(p); f=f*f*(3.-2.*f); vec2 i=floor(p);return mix(mix(hash(i),hash(i+vec2(1,0)),f.x),mix(hash(i+vec2(0,1)),hash(i+vec2(1)),f.x),f.y);}
  void main(){vec3 d=normalize(dir);float h=max(.0,d.y);vec3 c=mix(hor,zen,pow(smoothstep(.0,.89,h),.4));
  vec2 u=d.xz/(h+.085)*2.1+clock*.003;float s=value(u)*.54+value(u*2.16)*.275+value(u*4.4)*.132+value(u*9.5)*.064+value(u*20.)*.033;
- c=mix(c,mix(hor,cloud,smoothstep(.4,.62,s)),smoothstep(.505,.66,s)*smoothstep(.045,.21,h)*.96);
- float glow=max(0.,dot(d,normalize(vec3(.6,.52,.6))));c+=cloud*(.21*pow(glow,10.)+.45*pow(glow,150.)+2.*pow(glow,1600.));
+ float cov=smoothstep(.505,.66,s)*smoothstep(.045,.21,h);
+ // The sun by day, the moon by night, both dimmed by cloud and by dusk.
+ vec3 sd=normalize(sunDir),md=normalize(moonDir);
+ float sa=dot(d,sd),ma=dot(d,md);
+ // The cloud thins around the sun and the moon, so both always read.
+ float near=max(smoothstep(.984,.9994,sa),smoothstep(.984,.9995,ma));
+ float thin=cov*(1.-near*.62);
+ c=mix(c,mix(hor,cloud,smoothstep(.4,.62,s)),thin*.96);
+ float clear=1.-thin*.88,day=(1.-night)*(1.-shade*.82);
+ float sunCore=smoothstep(.99934,.99962,sa),sunHalo=smoothstep(.984,.99962,sa);
+ float moonCore=smoothstep(.99945,.99965,ma),moonHalo=smoothstep(.988,.9997,ma);
+ c+=mix(cloud,vec3(1.,.82,.44),.72)*sunHalo*.8*day*clear;
+ c+=vec3(.74,.79,.96)*moonHalo*.4*night*clear;
+ c=mix(c,vec3(1.,.9,.66),sunCore*day*min(1.,clear*1.4));
+ c=mix(c,c*vec3(1.05,.99,.87),sunHalo*day*.55);
+ // The moon keeps a few dark seas so it reads as a disc, not a lamp.
+ vec3 up=vec3(0.,1.,0.),tx=normalize(cross(up,md)),ty=cross(md,tx);
+ vec2 lp=vec2(dot(d,tx),dot(d,ty))/.026;
+ float maria=smoothstep(.5,.28,length(lp-vec2(-.26,.16)))+smoothstep(.42,.22,length(lp-vec2(.24,-.14)))+smoothstep(.3,.15,length(lp-vec2(.04,.42)));
+ vec3 moonCol=mix(vec3(1.,.99,.95),vec3(.72,.75,.85),clamp(maria,0.,1.)*.6);
+ c=mix(c,moonCol,moonCore*night*min(1.,clear*1.45));
  gl_FragColor=vec4(c,1.);
  #include <colorspace_fragment>
  }`}));
@@ -167,6 +212,33 @@ function registerLandscape(obj,list){
  campusBatches.push({obj,mat,rgb,cells:[...cells.values()]})
 }
 const campusScaleMatrix=new T.Matrix4().makeScale(METRE,HEIGHT_UNIT,METRE);
+// The sun also sees the parts of the campus the camera cannot. This second
+// layout is swapped in only while the shadow map is drawn, so the extra
+// pieces never reach the screen.
+function repackBatch(obj,cells,mat,rgb,flag){
+ let n=0;
+ for(const c of cells){
+  if(!c[flag])continue;
+  obj.instanceMatrix.array.set(mat.subarray(c.begin*16,c.end*16),n*16);
+  obj.instanceColor.array.set(rgb.subarray(c.begin*3,c.end*3),n*3);
+  n+=c.end-c.begin
+ }
+ obj.count=n;
+ if(n)for(const attr of [obj.instanceMatrix,obj.instanceColor]){
+  attr.clearUpdateRanges();attr.addUpdateRange(0,n*attr.itemSize);attr.needsUpdate=true
+ }
+}
+function shadowLayout(on){
+ for(const batch of campusBatches){
+  const {obj,cells,mat,rgb}=batch;
+  if(!obj.frustumCulled||!obj.castShadow)continue;
+  if(on){
+   repackBatch(obj,cells,mat,rgb,'near');
+   // The camera gets its own layout back as soon as the sun has drawn.
+   obj.onAfterShadow=()=>repackBatch(obj,cells,mat,rgb,'enabled')
+  }else repackBatch(obj,cells,mat,rgb,'enabled')
+ }
+}
 function fitLandscape(view,all,overview){
  const px=view.position.x/METRE,pz=view.position.z/METRE;
  if(!all){
@@ -218,6 +290,7 @@ function sortFittings(geo,list){
  return [i,groups[0].length+groups[1].length,groups[0].length]
 }
 function dressBuildings(camera,full){
+ let changed=false;
  for(const b of sites){
   const g=b.shell;if(!g)continue;
   g.visible=true;
@@ -227,11 +300,14 @@ function dressBuildings(camera,full){
   const near=(graphic?48:34)+(old===0?4:0),far=(graphic?100:77)+(old<2?7:0);
   const level=full?0:distance>far?2:distance>near?1:0;
   if(g.userData.detail===level)continue;
-  g.userData.detail=level;
+  g.userData.detail=level;changed=true;
   for(const o of g.children)if(o.userData.parts){
    o.count=o.userData.parts[level];o.visible=o.count>0
   }
  }
+ // The shadow map is only redrawn on demand. When a facade drops its small
+ // fittings the baked shadow would keep the old wall, so refresh it now.
+ if(changed&&typeof renderer!=='undefined')renderer.shadowMap.needsUpdate=true
 }
 
 function flush(){

@@ -11,7 +11,7 @@ const bestFriend=(()=>{
   return inClass()&&dist(P.x,P.z,...position())<3.8
  }
  function place(x,y,z,angle,t){
-  if(!actor){actor=makeBrother();actor.name='大哥';scene.add(actor)}
+  if(!actor){actor=makeBrother();actor.name='大哥';softShadow(actor);scene.add(actor)}
   actor.visible=true;
   actor.position.set(x,y,z);
   actor.rotation.y=angle;

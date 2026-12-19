@@ -11,9 +11,10 @@ function stages(){
     if(loc==='lib'&&(d.level===3||d.level===2&&d.room===1))type='lesson';
     const prompt=loc==='swan'?'看天鹅喷泉，或到南岸喂饱五只鸭子。':{sport:'完成一次运动挑战。',meal:'刷卡选一份餐点。',rest:'回寝室休息。',lesson:'完成课程互动或自习。',visit:'在指定地点互动打卡。',arrive:'到达后在任务面板确认打卡。'}[type];
     missions.push({item,title,type,place:loc,...d,prompt})
+   }
+   missions.push({type:'drone',title:'云端取景',prompt:'起飞无人机，飞到取景点上方，按 C 键拍下一张照片。',place:'lib',level:0,room:0});
+   return missions
   }
-  return missions
- }
  const pick=(type,title,prompt,find,fallback)=>{
    const it=list.find(find),b=byId[it?it.place:fallback],d=it?destination(b,it):{room:2,level:3};
    missions.push({type,title,prompt,item:it,place:b.id,...d})
@@ -26,7 +27,8 @@ function stages(){
  const checkpoints=['lake','chunhui','zhuangyuan','swan','lake'];
  const finish=checkpoints[day];
  missions.push({type:'sport',title:'课后的约定',prompt:'完成一场投篮、排球接发、短跑或自由泳。',place:exercise?.place||'court',item:exercise},
- {type:'visit',title:'写下今天',prompt:finish==='zhuangyuan'?'走到⑦实验楼东和高三楼之间，在白拱下记下一天。':finish==='swan'?'看天鹅喷泉，或到南岸喂饱五只鸭子。':'走进'+byId[finish].name+'，在亭中小憩。',place:finish});
+  {type:'drone',title:'云端取景',prompt:'起飞无人机，飞到取景点上方，按 C 键拍下一张照片。',place:'lib',level:0,room:0},
+  {type:'visit',title:'写下今天',prompt:finish==='zhuangyuan'?'走到⑦实验楼东和高三楼之间，在白拱下记下一天。':finish==='swan'?'看天鹅喷泉，或到南岸喂饱五只鸭子。':'走进'+byId[finish].name+'，在亭中小憩。',place:finish});
  const late=list.find(v=>v.a>=1080&&v.name.includes('自习')&&byId[v.place]?.kind==='school');
  if(late)missions.push({type:'lesson',title:'最后一页',item:late,place:late.place,...destination(byId[late.place],late),prompt:'选基础题或圆锥曲线挑战，交卷后完成自习。'});
  return missions
@@ -53,6 +55,8 @@ function awardStage(event){
    if(arguments[1]==='ducks'){
     if(q.place!=='swan'||!duckPond.near()||!duckPond.complete())return ''
    }else if(q.place==='zhuangyuan'?!onZhuangyuan(P.x,P.z,P.y):dist(P.x,P.z,byId[q.place].x,byId[q.place].z)>(q.place==='swan'?10:4.1))return '';
+ }else if(event==='drone'){
+  if(!droneFly.consumeShot())return ''
  }else if(event!=='sport'){
    if(q.place!==activeB?.id||q.level!==activeF||q.room!==roomAt(activeB))return ''
  }

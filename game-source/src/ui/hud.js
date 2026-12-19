@@ -46,7 +46,14 @@ function activity(){
   location=b.name+' · '+activeF+' 楼';const j=roomXs(b,activeF).findIndex(x=>abs(x-u)<1.85);
   if(openSchool(b)&&activeF===1&&abs(u)<9){
    location=b.name+' · 一楼架空层';label='查看架空层';fn=()=>floorMenu(b.id)
-  }else if(j!=-1){label='楼层导览 · '+roomName(b,activeF,j+1);fn=()=>floorMenu(b.id)}
+  }else if(j!=-1){
+   // Standing at a dorm door: offer the room itself instead of the floor map,
+   // so the entrance never reads as a wall the player cannot get through.
+   if((b.kind==='dorm'||b.kind==='flat')&&v> -3.1&&v< -.2){
+    location=b.name+' · '+roomName(b,activeF,j+1)+'门口';
+    label='进入 '+roomName(b,activeF,j+1);fn=()=>go(b.id,activeF,j+1)
+   }else{label='楼层导览 · '+roomName(b,activeF,j+1);fn=()=>floorMenu(b.id)}
+  }
   else{label='查看本层房间';fn=()=>floorMenu(b.id)}
  }else{
   const lake=coast.some(q=>dist(P.x,P.z,q.x,q.z)<6)?1:3;

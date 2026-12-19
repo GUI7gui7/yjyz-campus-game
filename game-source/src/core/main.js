@@ -1,4 +1,4 @@
-let air=null;
+let air=null,droneLocked=false;
 function aerialView(){
  closeMenu();if(document.pointerLockElement)document.exitPointerLock();
  air={r:cam.aspect<.88?346:304,a:-.035,el:.817};Object.assign(sun.shadow.camera,{left:-204,right:204,top:204,bottom:-204,near:1,far:610});
@@ -26,8 +26,9 @@ function zoomAir(delta){if(air)air.r=clamp(air.r+delta,60,391)}
 function exitAir(){air=null;$('focusCam').textContent='航拍视角';resize();
  Object.assign(sun.shadow.camera,{left:-46,right:46,top:46,bottom:-46,near:1,far:205});
  sun.shadow.camera.updateProjectionMatrix();shadowX=999;castLight(P.x,P.z);cam.near=WALK_NEAR;cam.updateProjectionMatrix();resetMotion();scene.fog.density=.0048;$('hud').hidden=false;$('birdbar').hidden=true}
-canvas.addEventListener('wheel',e=>{if(air)zoomAir(e.deltaY*.14)},{passive:true});
+canvas.addEventListener('wheel',e=>{if(!air)return;if(air.drone)droneFly.zoom(e.deltaY*.14);else zoomAir(e.deltaY*.14)},{passive:true});
 function aerialTick(dt){
+ if(air.drone){droneFly.tick(dt);return}
  air.a+=dt*((keys.ArrowLeft?1:0)-(keys.ArrowRight?1:0))*.69;
  const d=air.r*cos(air.el);
  const x=air.x??-18,z=air.z??(air.focus?-58:air.top?-83:-58);
@@ -62,7 +63,7 @@ function resize(){
  orientationCheck();clearHover();
  $('birdbar').classList.toggle('sideDock',!!(air?.top||air?.zone));
  const ww=playView.w,hh=playView.h;
- cam.aspect=ww/hh;cam.fov=air?.top?Math.max(64,Math.atan(.63/cam.aspect)*360/PI):air?.focus?clamp(2*Math.atan(.584/cam.aspect)*180/PI,32,98):cam.aspect<.88?79:67;cam.updateProjectionMatrix();
+ cam.aspect=ww/hh;cam.fov=air?.drone?74:air?.top?Math.max(64,Math.atan(.63/cam.aspect)*360/PI):air?.focus?clamp(2*Math.atan(.584/cam.aspect)*180/PI,32,98):cam.aspect<.88?79:67;cam.updateProjectionMatrix();
  setResolution()
 }
 function setResolution(){
@@ -98,7 +99,13 @@ addEventListener('keydown',e=>{
   e.preventDefault();listening.key(e);return
  }
  if(festival.active){if(e.code==='Escape')festival.stop();if(e.code==='Space'&&!e.repeat)festival.angle();e.preventDefault();return}
- if(air&&['Escape','KeyM','KeyH','KeyT','KeyE'].includes(e.code)){exitAir();return}
+ if(air&&air.drone){
+  if(e.code==='Escape'){e.preventDefault();droneFly.land();return}
+  if(e.code==='KeyC'){e.preventDefault();if(!e.repeat)droneFly.shoot();return}
+  if(e.code==='Space')e.preventDefault();
+  if(['KeyM','KeyH','KeyT','KeyE','Tab'].includes(e.code)){e.preventDefault();return}
+ }
+ if(air&&!air.drone&&['Escape','KeyM','KeyH','KeyT','KeyE'].includes(e.code)){exitAir();return}
  if(e.code==='Escape'){
   if(menu)closeMenu();
   else if(document.pointerLockElement===canvas)document.exitPointerLock();
@@ -154,12 +161,12 @@ function resetLook(){
  clearHover();pendingX=pendingY=viewTailX=viewTailY=0
 }
 function canLockLook(){
- return followMouse&&!phoneInput&&!menu&&!air&&!listening.active()&&!festival.active&&!portraitPaused&&!document.hidden
+ return followMouse&&!phoneInput&&!menu&&(!air||air.drone)&&!listening.active()&&!festival.active&&!portraitPaused&&!document.hidden
 }
 function modeHint(){
  const locked=document.pointerLockElement===canvas;
  const manual=!followMouse||lockFailed||!canvas.requestPointerLock;
- $('mouseHint').textContent=locked?'Esc 释放鼠标':manual?'按住拖动转头':'点击画面隐藏光标';
+ $('mouseHint').textContent=locked?(air?.drone?'Esc 降落':'Esc 释放鼠标'):manual?'按住拖动转头':'点击画面隐藏光标';
  canvas.style.cursor=locked?'none':manual?'grab':'default'
 }
 function toggleFollow(){followMouse=!followMouse;putItem('mouseFollow',followMouse);lockFailed=freeCursor=false;resetLook();modeHint();settings()}
@@ -212,10 +219,12 @@ document.addEventListener('pointerlockchange',()=>{
  resetLook();drag=null;
  if(document.pointerLockElement===canvas){
   if(!canLockLook()||!document.hasFocus()){document.exitPointerLock();return}
-  lockFailed=false
+  lockFailed=false;
+  if(air?.drone)droneLocked=true
  }else{
   // Esc returns a usable cursor without steering toward a HUD control.
-  freeCursor=true
+  freeCursor=true;
+  if(air?.drone&&droneLocked){droneLocked=false;droneFly.land()}
  }
  modeHint()
 });
@@ -284,7 +293,7 @@ function easeView(dt){
 
 
 function look(x,y,s){
- if(air){air.a-=x*s;air.el=clamp(air.el+y*s,.53,1.57078);return}
+ if(air){if(air.drone){droneFly.aim(x,y,s);return}air.a-=x*s;air.el=clamp(air.el+y*s,.53,1.57078);return}
  P.yaw-=x*s;P.pitch=clamp(P.pitch-y*s,-1.39,1.4)
 }
 canvas.onpointermove=e=>{
@@ -360,9 +369,15 @@ function drawCampus(camera){
  }
  const shadows=renderer.shadowMap;
  dressBuildings(camera,!!air);
- fitLandscape(view,!!air||shadows.enabled&&(shadows.needsUpdate||shadows.autoUpdate),!!air);
+ fitLandscape(view,!!air,!!air);
+ // Draw the sun shadow with the whole neighbourhood in place, then restore
+ // the camera's own layout. Without this the extra trees and posts would pop
+ // into the picture every time the shadow map was refreshed.
+ const swap=shadows.enabled&&shadows.needsUpdate&&!air;
+ if(swap)shadowLayout(true);
  try{renderer.render(scene,view)}
  finally{
+  if(swap)shadowLayout(false);
   scene.fog.density=old;scene.scale.setScalar(1);scene.updateMatrix();camera.updateMatrixWorld(true)
  }
 }
@@ -387,6 +402,9 @@ function tick(t){
   hudAge+=dt;if(!listening.active()&&hudAge>.083){hudAge=0;hud()}
   drawCampus(cam);
  }
+ // The story markers sit above the frame, so they update even while a panel
+ // is open and can be switched off.
+ questFX.frame();
  requestAnimationFrame(tick)
 }
 resize();campusSave.restore();move(0);people(0);lighting();weatherTick(0);hud();drawCampus(cam);$('loading').hidden=true;requestAnimationFrame(tick);

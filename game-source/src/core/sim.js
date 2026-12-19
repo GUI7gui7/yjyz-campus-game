@@ -430,7 +430,9 @@ function walkTo(x,z){
    base=H*(flight+e)
   }else{
    if(a<.29||abs(a-9)<.34||a>17.66)return false;
-   if(v> -3.77&&!CX.some(cx=>abs(cx-u)<.65))return false;
+   // The doorway is 1.77 wide on screen. Keep the walkable gap inside the
+   // frame so a player walking in at an angle never snags on a hidden edge.
+   if(v> -3.77&&!CX.some(cx=>abs(cx-u)<.85))return false;
    if(b===activeB&&(b.id==='lib'?hit(roomBlocks,b.x+u,b.z+v,.195):hit(roomBlocks,x,z,.195)))return false
   }
  }
@@ -515,8 +517,7 @@ function studentRig(w){
  const pool=rigPool(w);
  if(pool.length)return pool.pop();
  const body=friendPool.has(w.name)?makeFriend(w.name):makeStudent(w.i%32);
- body.traverse(o=>o.castShadow=false);
- const blob=new T.Mesh(geoPlane,darken);blob.rotation.x=-PI/2;blob.scale.set(1.24,.92,1);blob.position.y=.053;body.add(blob);
+ softShadow(body);
  return body
 }
 function walker(i,points,offset,speed,mode=0,zone='plaza',rank=0,face=null){
@@ -734,5 +735,5 @@ function lighting(){
  mood(skies.hor.value,0xd6eff9,0xffbd89,0x415077);mood(skies.cloud.value,0xfffefa,0xf7b19a,0x344867);mood(scene.fog.color,0xc1e3f6,0xffc698,0x253859);
  sun.intensity=2.16-shade*.83-night*1.13;sun.color.set(0xffeed9).lerp(col.set(0xffac74),shade);
  hemi.intensity=1.87-shade*.46-night*(inside(activeB)?.04:.91);hemi.color.set(0xe3f1ff).lerp(col.set(0x8daaff),night);
- skies.clock.value=gameSec;flagMotion(gameSec);fountainMotion(gameSec)
+ skies.clock.value=gameSec;skies.night.value=night;skies.shade.value=shade;flagMotion(gameSec);fountainMotion(gameSec)
 }

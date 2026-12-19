@@ -22,13 +22,14 @@ function libraryMark(c){
   }
   c.lineTo(...pointAt(b,-L.inner,L.neck));c.closePath();c.fillStyle=tint;c.fill()
  }
- path(L.radius+.25,'#a96953');path(L.radius-1.1,'#efd4b3');
+ path(L.radius+.25,'#c9a17f');path(L.radius-1.1,'#f3e2c8');
  c.beginPath();c.moveTo(...pointAt(b,0,4.6));c.lineTo(...pointAt(b,0,20));
  c.lineWidth=4.55;c.strokeStyle='#fff7dd';c.stroke()
 }
 function libraryShell(){
  const L=libRound,R=L.radius,cz=L.cz,A=Math.asin(L.gap/R),N=68,q=(TAU-2*A)/N,h=4*H;
- const cornice=0xf5ecd9,cream=0xefd6b7,ochre=0xd49c7e,clay=0xb77058,stone=0xcdc7ba,al=0x4e6870;
+ // 配色参照阳江一中高中部图书馆实景：米黄砂岩 + 浅色竖向格栅，临湖通透玻璃。
+ const cornice=0xf7f0e2,cream=0xf0e2ca,ochre=0xe0c7a6,clay=0xc7a889,stone=0xd3cec1,al=0x5a7076;
  const pt=(i,d=0)=>[(R+d)*sin(A+i*q),cz+(R+d)*cos(A+i*q)];
  function extrusion(pts,y,depth,tint){
   const path=new T.Shape(pts.map(([x,z])=>new T.Vector2(x,-z)));
@@ -42,7 +43,7 @@ function libraryShell(){
  // A rhythm of sandstone fins and recessed continuous glazing.
  const glass=texture(256,512,(c,w,h)=>{
   const g=c.createLinearGradient(0,0,0,h);
-  for(const [p,t] of [[0,'#274853'],[.28,'#678f9c'],[.63,'#91b0b8'],[1,'#446776']])g.addColorStop(p,t);
+  for(const [p,t] of [[0,'#3a5a63'],[.28,'#7d9ba1'],[.63,'#aac0bf'],[1,'#5b7a83']])g.addColorStop(p,t);
   c.fillStyle=g;c.fillRect(0,0,w,h);
   c.fillStyle='#d8f8fd2a';c.beginPath();c.moveTo(0,40);c.lineTo(w,244);c.lineTo(w,309);c.lineTo(0,112);c.fill();
   for(const v of [6,145,481]){c.fillStyle='#334e53';c.fillRect(0,v,w,9);c.fillStyle='#aec9c7';c.fillRect(0,v,w,2)}
@@ -101,8 +102,8 @@ function libraryShell(){
  box(0,h+.697,L.neck,13.64,1.238,.389,ochre);
  box(0,h+1.307,L.neck,13.73,.116,.543,cornice);
  box(0,4.51,L.neck+.332,13.94,1.865,.641,clay);
- box(0,4.53,L.neck+.683,12.217,1.65,.096,0x9f5b48);
- sign('图　书　馆',0,4.535,L.neck+.779,7.29,1.547,null,'#fff0bf',0,'KaiTi');
+ box(0,4.53,L.neck+.683,12.217,1.65,.096,0x8a6a4f);
+ sign('图　书　馆',0,4.535,L.neck+.779,7.29,1.547,null,'#fff6df',0,'KaiTi');
  box(0,3.536,5.24,13.76,.256,3.04,cornice);box(0,3.42,6.704,13.74,.086,.125,clay);
  for(let j=-3;j<=3;j++)lightbar(j*1.805,3.38,5.79,.72,.061,.218);
  // Forecourt and radial bands stop short of the lake.

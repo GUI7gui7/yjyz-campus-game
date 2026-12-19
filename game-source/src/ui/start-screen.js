@@ -39,6 +39,8 @@
   const screen = document.createElement('div');
   screen.id = 'startScreen';
   screen.hidden = true;
+  // 一旦玩家点过开始，就不再因为加载兜底而重新弹出。
+  let began = false;
   screen.innerHTML = `
     <div class="ss-fade"></div>
     <div class="ss-inner">
@@ -56,14 +58,15 @@
   document.body.appendChild(screen);
 
   function show() {
-    if (!screen.hidden) return;
+    if (began || !screen.hidden) return;
     screen.hidden = false;
     // 暂停游戏时间与输入；游戏首帧已渲染，作为背景。
     try { if (typeof menu !== 'undefined') menu = 'start'; } catch (e) {}
   }
 
   function begin() {
-    if (screen.classList.contains('leaving')) return;
+    if (began || screen.classList.contains('leaving')) return;
+    began = true;
     screen.classList.add('leaving');
     setTimeout(() => {
       screen.hidden = true;
@@ -91,7 +94,8 @@
       if (loading.hidden) { ob.disconnect(); show(); }
     });
     ob.observe(loading, { attributes: true, attributeFilter: ['hidden'] });
-    setTimeout(() => { ob.disconnect(); if (document.getElementById('loading')?.hidden) show(); }, 30000);
+    // 兜底：加载迟迟没有触发属性变化时，也不要再把开始页盖回游戏上。
+    setTimeout(() => { ob.disconnect(); if (!began) show(); }, 30000);
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', watch);
   else watch();

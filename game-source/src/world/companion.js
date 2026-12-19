@@ -65,7 +65,7 @@ const companion=(()=>{
    reset();key=id;
    if(!models.has(id))models.set(id,makeFriend(q.name));
    actor=models.get(id);actor.name=q.name;actor.userData.companion=q.role;
-   scene.add(actor)
+   softShadow(actor);scene.add(actor)
   }
   dt=clamp(dt,0,.1);
   const follow=!!heroModel?.visible;

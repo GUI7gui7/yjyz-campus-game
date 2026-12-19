@@ -142,8 +142,9 @@ const missionDesk=(()=>{
  }
  const stamp=`<svg aria-hidden="true" viewBox="0 0 40 40"><circle cx="20" cy="20" r="18"/><circle cx="20" cy="20" r="15" stroke-dasharray="1 3"/><path d="m20 10 3 6 7 1-5 5 1 7-6-3-6 3 1-7-5-5 7-1Z" fill="#f9dbb1"/></svg>`;
  const clock=`<svg aria-hidden="true" viewBox="0 0 24 24" width="16" height="16"><circle cx="12" cy="12" r="9"/><path d="M12 6v6l4 2"/></svg>`;
- const where=q=>q.type==='sport'&&!edited?'任选运动':byId[q.place].name+(q.level&&q.room?' · '+q.level+'0'+q.room:'');
+ const where=q=>q.type==='drone'?'校园上空':q.type==='sport'&&!edited?'任选运动':byId[q.place].name+(q.level&&q.room?' · '+q.level+'0'+q.room:'');
  const hint=q=>{
+  if(q.type==='drone')return '起飞无人机，飞到取景点上方，按 C 键拍下一张照片。';
   if(q.type==='visit'&&q.place==='swan')return '看天鹅喷泉，或在南岸喂鸭子。';
   if(q.type==='lesson'&&q.item){
    if(['月考','期中考','期末考'].some(s=>q.item.name.includes(s)))return '到考场答题并交卷。';
@@ -171,7 +172,7 @@ const missionDesk=(()=>{
   const extra=q.item&&q.item.name!==q.title?' · '+esc(q.item.name):'';
   const status='<div class="mbLabel">'+label+' · 第 '+(i+1)+' 站'+extra+'</div>';
   const meta='<div class="mbMeta"><span>'+clock+describe(q,active)+'</span><span>'+icon('pin',16)+esc(where(q))+'</span></div>';
-  const actions=active?btn('追踪今日任务','questGo()','go')+(q.type==='sport'&&!edited?btn('选择运动','exercise()'):''):'<button class="go" id="mbBack">'+(n===seq.length?'查看今日成果':'回到当前任务')+'</button>';
+  const actions=active?(q.type==='drone'?btn('起飞无人机','droneFly.takeoff()','go'):btn('追踪今日任务','questGo()','go'))+(q.type==='sport'&&!edited?btn('选择运动','exercise()'):''):'<button class="go" id="mbBack">'+(n===seq.length?'查看今日成果':'回到当前任务')+'</button>';
   return arch(q.item?.a??(q.type==='visit'?1080:time))+status+'<h3>'+esc(q.title)+'</h3>'+meta+'<p>'+esc(hint(q))+'</p>'+
    '<div class="mbActions">'+actions+(active&&q.place==='swan'&&q.type==='visit'?btn('喂鸭子','questFeed()'):'')+btn('查看地图',"mapMenu('"+area.id+"')")+(active&&q.type==='arrive'?btn('确认打卡','confirmVisit()'):'')+'</div>'
  }
@@ -238,6 +239,7 @@ const missionDesk=(()=>{
    [['star','校庆日','点亮舞台','舞台之光'],['ball','运动会','短跑 · 投篮 · 游泳','全能接力'],['heart','爱心义卖','挑一件手作','爱心摊主'],['lens','动漫社','换装与合影','定格青春']].map(([k,title,desc,badge],i)=>
     tile(k,title,stamps[i]?'✓ '+badge:desc,'schoolFair.enter('+i+')')).join('')+
    tile('pin','天鹅池喂鸭','瞄准水面，投喂五只小鸭','duckPond.start()')+tile('lens','校园摄影',albumProgress(),'openAlbum()')+
+   tile('map','无人机航拍',droneSummary(),'droneFly.takeoff()')+
    '</div><div class="castChoice">'+btn('自由运动','exercise()')+btn('知识翻牌','term.pairs()')+(festival.link()||btn('校庆谢幕后看烟花',"journal('story')"))+'</div>'
  }
  function tools(){

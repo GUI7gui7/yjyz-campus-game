@@ -222,6 +222,7 @@ function makeBuilding(b,k){
    box(cx,2.63,-3.38,1.86,.12,.31,0x357282);
    lightbar(cx,3.565,-7.9,2.2,.07,.28);
    if(f===0){box(cx,.01,-3.39,1.85,.02,.32,0xa4b5af)}
+   else box(cx,.01,-3.39,1.88,.02,.34,0xd8bd82)
   }
   for(const edge of [-19.5,19.5]){
    ox=x+edge;
@@ -261,12 +262,12 @@ function makeBuilding(b,k){
  box(0,h+1.28,-.41,9,1.91,2.1,wall);
  box(0,h+2.31,-.49,9.46,.21,2.5,accent);
  }
- if(kind!=='office'&&kind!=='admin'){
- box(0,3.64,.94,7.65,.34,2.7,ivory);
- box(0,3.8,2.27,7.67,.12,.15,accent);
- box(0,3.39,2.29,6.15,.62,.17,0x135269);
- sign(b.name+'  ·  入口',0,3.39,2.39,5.82,.59,'#134f65','#fffceb');
- }
+  if(kind!=='office'&&kind!=='admin'&&kind!=='dorm'){
+   box(0,3.64,.94,7.65,.34,2.7,ivory);
+   box(0,3.8,2.27,7.67,.12,.15,accent);
+   box(0,3.39,2.29,6.15,.62,.17,0x135269);
+   sign(b.name+'  ·  入口',0,3.39,2.39,5.82,.59,'#134f65','#fffceb');
+  }
  if(namedRoof)sign(b.name,0,h+1.32,.662,8.49,1.84,null,'#b32d24',0,'KaiTi');
  }
  if(kind==='dorm')dormElevation(N,k);

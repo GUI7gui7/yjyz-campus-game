@@ -1,5 +1,5 @@
 // Original low-poly students. Coordinates in metres, facing +Z.
-var {makeStudent,makeBrother,makeFriend,friendLooks,compilePupil} = (() => {
+var {makeStudent,makeBrother,makeFriend,friendLooks,compilePupil,softShadow} = (() => {
   const material = new THREE.MeshLambertMaterial({vertexColors:true});
   const library=new Map();
   const tau=Math.PI*2, sin=Math.sin, cos=Math.cos;
@@ -420,6 +420,24 @@ var {makeStudent,makeBrother,makeFriend,friendLooks,compilePupil} = (() => {
     m.name=name;
     return m
   }
+  // The sun shadow map is redrawn only when the player walks far enough, so a
+  // character that moves every frame would leave a frozen shadow behind and
+  // jump whenever the map refreshes. Give those characters a soft contact
+  // patch that travels with them instead, and keep them out of the map.
+  function softShadow(root,width=1.24){
+    if(root.userData.contact)return root.userData.contact;
+    root.traverse(o=>{if(o.isMesh)o.castShadow=false});
+    const blob=new THREE.Mesh(geoPlane,darken);
+    blob.rotation.x=-Math.PI/2;
+    blob.position.y=.05;
+    // The rig is modelled in metres, so one local unit is already one metre.
+    const metre=typeof METRE!=='undefined'?METRE:1;
+    const unit=Math.abs(root.scale.x||1)*metre||1;
+    blob.scale.set(width/unit,width*.68/unit,1);
+    root.add(blob);
+    root.userData.contact=blob;
+    return blob
+  }
   // Freeze a desk or dining pose into a shared indexed geometry. Only static
   // classmates use this path; the friend next to the player can still react.
   function compilePupil(m){
@@ -436,6 +454,6 @@ var {makeStudent,makeBrother,makeFriend,friendLooks,compilePupil} = (() => {
     g.setAttribute('color',new THREE.Float32BufferAttribute(rgb,3));
     g.setIndex(idx);g.computeVertexNormals();return {g,material}
   }
-  return {makeStudent,makeBrother,makeFriend,friendLooks,compilePupil};
+  return {makeStudent,makeBrother,makeFriend,friendLooks,compilePupil,softShadow};
 })();
 

@@ -505,9 +505,13 @@ for(let j=0;j<6;j++)rand(); // Ducks are animated in feed-ducks.js.
 // Shore plantings are placed with the final road and doorway checks below.
 flush();
 for(let s of [-1,1]){
- box(s*11,1.55,77,11,3.2,1.26,0xd09478);box(s*5.8,2.32,77,1.24,4.64,1.6,0xf2e6ce);
- box(s*11,3.23,77,11.2,.18,1.45,0xfff9ed);block(s*11,77,11.32,1.59);
- sign('阳江市第一中学',s*11,1.86,76.35,9.22,1.74,null,'#fff0b3',PI,'KaiTi')
+ // The real entrance carries the school name on grey granite with a red coping.
+ box(s*11,1.55,77,11,3.2,1.26,0xcac4b7);box(s*5.8,2.32,77,1.24,4.64,1.6,0xf2e6ce);
+ box(s*11,3.23,77,11.2,.18,1.45,0xc0272d);block(s*11,77,11.32,1.59);
+ sign('阳江市第一中学',s*11,1.86,76.35,9.22,1.74,null,'#c0272d',PI,'KaiTi')
+ // Granite cladding is laid in panels; the joints catch the light.
+ for(let j=0;j<5;j++)box(s*(7.1+j*2.05),1.55,76.34,.09,2.9,.06,0xb4ada0);
+ box(s*11,2.02,76.33,11,.07,.07,0xb4ada0)
 }
 box(0,4.48,77,14.02,.32,2.04,0xe6e0d5);
 perimeter.build();

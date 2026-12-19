@@ -86,6 +86,31 @@ const residences=(()=>{
   }
   panels(0,6*H+1.1,-9.8,12.48,4.15)
  }
+ // Every dorm entrance carries a covered gate house: two columns, a beam, a
+ // solid storey with the name board and a tiled roof. The walk-up point sits
+ // under the roof instead of on a bare platform.
+ function dormGate(b,v,span=10.4){
+  const stone=0xc6bda8,trim=0xece5d6,roofA=0x8f4a36,roofB=0xa85a42,board=0x8c4437;
+  const half=span*.5,col=half-.66;
+  paved(0,v+1.5,span+1.9,4,.03,0xffffff);
+  box(0,.09,v+3.76,span+1,.18,.9,0xd3c9b8);
+  box(0,.22,v+3.02,span+.34,.44,.8,0xd3c9b8);
+  for(const s of [-1,1])box(s*(half+.52),.47,v+2.52,.56,.94,2.8,0xd9cfbd);
+  for(const s of [-1,1]){
+   box(s*col,.24,v+1.6,.96,.48,.96,0xd3c9b8);
+   box(s*col,1.86,v+1.6,.66,2.76,.66,stone);
+   box(s*col,3.31,v+1.6,1,.22,1,trim);
+   box(s*col,3.02,v+1.6,1.12,.4,1.12,trim)
+  }
+  box(0,3.5,v+1.25,span+.6,.84,3.7,stone);
+  box(0,4.67,v+1.5,span-.2,1.56,2.5,stone);
+  box(0,5.52,v+1.5,span+.34,.14,2.9,trim);
+  box(0,5.68,v+1.5,span+1.5,.18,3.5,roofA);
+  box(0,5.86,v+1.5,span+.8,.18,2.9,roofB);
+  box(0,4.67,v+2.79,6.6,1.34,.16,board);
+  sign(b.name,0,4.67,v+2.88,6.1,1.1,'#8c4437','#ffe9c0',0,'KaiTi');
+  for(const s of [-1,1])lightbar(s*2.6,3.05,v+1.05,2.2,.08,.28)
+ }
  function dorm(b){
   const w=b.id==='d1'?54:46,d=gateDepth(b),h=H*6,gap=3.23;
   roofRow();
@@ -97,6 +122,7 @@ const residences=(()=>{
     for(let k=0;k<4;k++)box(s*20.29,h+.82+k*.26,-4.792,2.95,.102,.128,dark);
     for(let x of [4.75,11.84,17.9])box(s*x,h*.5,.223,.57,h,.93,0xe5af92)
    }
+   dormGate(b,0,11.6);
    return
   }
   const end=w*.5,thick=b.id==='d1'?10:8.6,inner=end-thick;
@@ -137,9 +163,7 @@ const residences=(()=>{
   wing(0,d-depth/2,gap*2,depth,6,H,sand);
   box(0,3.835,d-depth/2,gap*2,.25,depth,sill);
   for(let v of [d-1.4,d-5.2,d-9.4])lightbar(0,3.677,v,2.4,.056,.224);
-  box(0,4.84,d+.5,7.57,1.83,.79,0xb7785d);
-  box(0,5.86,d+.57,7.97,.23,1.46,0xedd9c4);
-  sign(b.name,0,4.86,d+.92,6.69,1.22,'#844635','#ffe4ac',0,'KaiTi');
+  dormGate(b,d,10.4);
   paved(0,(d+3)*.5,5.49,d+7,.058);
   for(let s of [-1,1])flat(2.118*s,.063,(d+4)/2,.14,d+4,0xa87461);
   for(let j=0;j<2;j++)flat(0,.064,j?back-1.5:3,inner*2,1.7,0xcabcaa)

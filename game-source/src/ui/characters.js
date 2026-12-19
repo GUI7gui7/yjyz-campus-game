@@ -112,7 +112,7 @@ function castTick(){
   if(!guideTeacher||ts!==lastTeacher){
    if(guideTeacher)scene.remove(guideTeacher);
    guideTeacher=makeStudent(teacherSeeds[ts.style],false,{tint:parseInt(uniformColors[ts.tint].slice(1),16),glasses:ts.glasses});
-   guideTeacher.scale.multiplyScalar(1.049);scene.add(guideTeacher);lastTeacher=ts
+   guideTeacher.scale.multiplyScalar(1.049);softShadow(guideTeacher);scene.add(guideTeacher);lastTeacher=ts
   }
   guideTeacher.position.set(offset,(activeF-1)*H,worldZ(activeB,-6.373));
   guideTeacher.rotation.y=PI/2+.16+(reversed(activeB)?PI:0);guideTeacher.visible=dist(P.x,P.z,guideTeacher.position.x,guideTeacher.position.z)>.69;
@@ -142,8 +142,8 @@ function castTick(){
  const modelKey=equipped?'suit-'+character.costume:character.sex;
  if(!heroModel||heroSeed!==modelKey){
   if(heroModel)scene.remove(heroModel);heroSeed=modelKey;
-  if(!playerOutfits.has(modelKey))playerOutfits.set(modelKey,equipped?makeCosplayer(character.costume):makeStudent(character.sex?7:4));
-  heroModel=playerOutfits.get(modelKey);scene.add(heroModel)
+if(!playerOutfits.has(modelKey))playerOutfits.set(modelKey,equipped?makeCosplayer(character.costume):makeStudent(character.sex?7:4));
+   heroModel=playerOutfits.get(modelKey);softShadow(heroModel);scene.add(heroModel)
  }
  const floorY=P.y+archLift(P.x,P.z,true),moving=abs(heroLast-P.step)>.0005?1:0;
  rig.stride+=(moving-rig.stride)*(1-Math.exp(-dt/.065));

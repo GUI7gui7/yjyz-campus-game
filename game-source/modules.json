@@ -19,6 +19,7 @@
   ],
   "client": [
     "ui/menus.js",
+    "ui/quest-fx.js",
     "school/classroom.js",
     "ui/hud.js",
     "life/daily-challenges.js",
@@ -32,6 +33,7 @@
     "school/term.js",
     "life/bonds.js",
     "activities/photo-game.js",
+    "activities/drone.js",
     "activities/festival.js",
     "school/course-picker.js",
     "life/takeout.js",

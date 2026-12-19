@@ -28,7 +28,9 @@
   window.openTakeout = function openTakeout(){
     if(menu==='takeout'&&active)return
     if(!atOutdoorGoal(byId.entry))return walkGuide.to('entry',0,0,'南门 · 围栏边','取外卖',openTakeout)
-    const roll=Math.random(), encounter=roll<.45?'guard':roll<.75?'leader':'quiet'
+    // Getting caught at the fence is the likely case: a guard or a teacher is
+    // almost always passing by. Only a quiet corner lets the meal through.
+    const roll=Math.random(), encounter=roll<.5?'guard':roll<.85?'leader':'quiet'
     const scene=scenes[encounter], options=[scene.extra,...choices]
     const ticket=active={}
     function show(){

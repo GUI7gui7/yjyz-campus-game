@@ -1,5 +1,8 @@
 // A single class project follows the player through timetable and grade changes.
 // Actions in the game record a take. Opening a destination never counts as one.
+// The story banner lives in the page layer, so the headless tests can skip it.
+const storyBanner=(...args)=>{if(typeof questFX!=='undefined')questFX.banner(...args)};
+const storyBannerNow=(...args)=>{if(typeof questFX!=='undefined')questFX.bannerNow(...args)};
 const chapterPath=(()=>{
  const state=progress.broadcast??={takes:{},route:'',outro:''};
  const takes=state.takes;
@@ -23,6 +26,14 @@ const chapterPath=(()=>{
   const before=step();
   takes[id]={value,day:daynames[day],time:fmt(time)};
   save();
+  const after=step();
+  // Every collected sound reads like a chapter beat, not a silent counter.
+  const at=ids.indexOf(id);
+  storyBanner('✓','校庆主线 · 采声 +1',places[at],words[value]||'');
+  if(after>before){
+   if(after<ids.length)storyBanner('★','新目标',places[after],'');
+   else storyBanner('★','校庆主线 · 全部收齐','放学以后 · 准备播出','六段声音都录好了。去校庆舞台，把节目播给全班听。');
+  }
   return step()>before?'校庆主线 · '+(places[step()]||'谢幕时刻'):''
  }
  function note(event){
@@ -88,7 +99,8 @@ const chapterPath=(()=>{
   if(step()!==6||finished()||!['laugh','name'].includes(choice))return;
   state.outro=choice;
   state.credit=formName(yearProfile(),true)+' · '+String(character.name).slice(0,12);
-  progress.social+=5;save();finale();play()
+  progress.social+=5;save();finale();play();
+  storyBannerNow('★','校庆特辑 · 已播出','放学以后','你们的声音，留在了一整年的校园广播里。');
  }
  let nextPlay=0;
  function play(){
