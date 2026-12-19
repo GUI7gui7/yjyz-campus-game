@@ -5,7 +5,7 @@ const walkGuide=(()=>{
  const cell=(x,z)=>origin+Math.round(x)+W*Math.round(z);
  const xy=k=>[k%W-232,Math.floor(k/W)-256];
  const terrain=new Uint8Array(W*Hg);
- let built=false,line=[],anchor='',daily=null,invitation=null,paused=false;
+ let built=false,line=[],anchor='',daily=null,invitation=null,paused=true;
  let visit='',sideTrip=null,focus=false;
  function rect(x,z,w,h,c){
   for(let j=Math.max(-255,Math.ceil(z-h/2));j<=Math.min(104,z+h/2);j++)
@@ -301,7 +301,7 @@ const walkGuide=(()=>{
   if(!level&&b.levels&&!stop.near&&!stop.radius)stop.radius=1.8;
   if(reached(stop)){sideTrip=null;update();return stop.act()}
   visit='';manual=invitation=daily=null;
-  sideTrip=stop;anchor='';selected();
+  paused=true;sideTrip=stop;anchor='';selected();
   toast('沿金线步行 · '+name)
  }
  function selected(){
@@ -314,15 +314,15 @@ const walkGuide=(()=>{
   if(routeStop)toast('沿金线步行 · '+routeStop.title)
  }
  function change(){chapterPath.swap();follow()}
- function pause(){sideTrip=null;manual=null;visit='';daily=invitation=null;paused=true;routeStop=null;closeMenu();toast('自由活动 · 在手帐里继续主线')}
+ function pause(){focus=false;sideTrip=null;manual=null;visit='';daily=invitation=null;paused=true;routeStop=null;closeMenu();toast('已取消追踪')}
  function visitFriend(to){
-  sideTrip=null;visit=to;daily=invitation=manual=null;selected();
+  paused=true;sideTrip=null;visit=to;daily=invitation=manual=null;selected();
   toast('沿金线步行 · '+routeStop.site.name+' · '+routeStop.title)
  }
  function release(to){if(visit===to){visit='';update()}}
  function dinner(q){
   visit='';sideTrip=null;
-  invitation=q;daily=manual=null;selected();
+  paused=true;invitation=q;daily=manual=null;selected();
   toast(q.name+'和你并肩出发 · '+byId[q.place].name+'见')
  }
  function today(silent=false){
@@ -339,23 +339,23 @@ const walkGuide=(()=>{
    if(q.type==='sport')return playSport(({track:'run',smalltrack:'run',pool:'swim',volley:'volley'})[q.place]||'basket');
    return result('记下校园里的风景。',5,0,1,0,0,'visit')
   });
-  stop.group='今日安排';daily={id:c.id,n:c.n,stop};invitation=manual=null;
+  paused=true;stop.group='今日安排';daily={id:c.id,n:c.n,stop};invitation=manual=null;
   if(!silent){selected();toast('今日路线 · '+stop.title)}
  }
  function bookmark(){
   const target=sideTrip?.pin?[sideTrip.place,sideTrip.level,sideTrip.room]:undefined;
-  return {visit,paused,today:!!daily,dinner:invitation?.id,pin:manual?.id,target}
+  return {visit,paused,tracking:!paused,today:!!daily,dinner:invitation?.id,pin:manual?.id,target}
  }
  function resume(mark){
   if(!mark)return;
-  paused=mark.paused===true;
+  paused=mark.tracking!==true||mark.paused===true;
   if(['class','dorm'].includes(mark.visit)||mark.visit==='hoops'&&bestFriend.waiting())visit=mark.visit;
   else if(mark.today)today(true);
   else if(mark.dinner){
    const q=mealInvites.outing();
    if(q?.id===mark.dinner&&q.record?.state==='accepted')invitation=q
   }
-  if(typeof mark.pin==='string'&&Object.hasOwn(byId,mark.pin))manual=byId[mark.pin];
+  if(typeof mark.pin==='string'&&Object.prototype.hasOwnProperty.call(byId,mark.pin))manual=byId[mark.pin];
   if(Array.isArray(mark.target)){
    const [id,f,n]=mark.target,b=spots.find(v=>v.id===id);
    if(b&&Number.isInteger(f)&&f>=0&&f<=(b.levels||0)&&Number.isInteger(n)&&
@@ -363,11 +363,12 @@ const walkGuide=(()=>{
   }
  }
  function actions(q){
-  if(q.i===0||chapterPath.finished())return btn(q.action+'　›',q.fn,'go');
+  const cancel=routeStop?btn('取消追踪','walkGuide.pause()'):'';
+  if(q.i===0||chapterPath.finished())return btn(q.action+'　›',q.fn,'go')+cancel;
   const stop=(!manual&&!sideTrip&&!visit&&!daily&&!invitation&&!paused)?next():null;
   const here=stop&&reached(stop);
-  return btn(here?esc(stop.label):'追踪主线　›',here?'walkGuide.use()':'walkGuide.follow()','go')+
-   (q.i===2?btn('邀伴同行','mealInvites.choose()'):'')+chapterPath.other()
+  return btn(here?esc(stop.label):stop?'继续追踪　›':'追踪主线　›',here?'walkGuide.use()':'walkGuide.follow()','go')+
+   (q.i===2?btn('邀伴同行','mealInvites.choose()'):'')+chapterPath.other()+cancel
  }
  function use(){update();if(routeStop&&reached(routeStop))routeStop.act()}
  function group(){

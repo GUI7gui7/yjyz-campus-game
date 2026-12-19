@@ -180,7 +180,7 @@ const schoolFair=(()=>{
   save();chapterPath.note('photo');const kept=putItem('fair-shot-'+i,livePhoto);
   album(i,kept?'已收进本机相册，获得「定格青春」。':'本机相册空间不足，请先保存这张照片。',livePhoto)
  }
- function album(i=state.photos.at(-1),note='',fresh=''){
+ function album(i=state.photos[state.photos.length-1],note='',fresh=''){
   const pic=fresh||getItem('fair-shot-'+i,'');
   let html='<div class="row wrap">'+state.photos.map(j=>act(actors[j][0],'album('+j+')',j===i)).join('')+'</div>';
   if(actors[i]&&typeof pic==='string'&&pic.startsWith('data:image/jpeg;base64,')){

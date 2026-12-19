@@ -77,7 +77,16 @@ function orientedBoxes(b,cells){
 const byId=Object.fromEntries(spots.map(s=>[s.id,s]));
 Object.assign(byId,{d4:byId.d1,d5:byId.d2,d6:byId.d3});
 let canvas=$('scene'),renderer;
-try{renderer=new T.WebGLRenderer({canvas,antialias:true,alpha:false,powerPreference:'high-performance'})}catch(err){$('loading').innerHTML='浏览器未能启动 WebGL，请开启硬件加速后用 Edge 或 Chrome 重新打开。';throw err}
+try{
+ renderer=new T.WebGLRenderer({canvas,antialias:true,alpha:false,powerPreference:'high-performance'})
+}catch{
+ // Some mobile drivers decline a multisampled context.
+ try{renderer=new T.WebGLRenderer({canvas,antialias:false,alpha:false})}
+ catch(err){
+  $('loading').innerHTML='浏览器未能启动 WebGL，请开启硬件加速或在系统浏览器中打开。<button class="go" onclick="location.reload()">重试</button>';
+  throw err
+ }
+}
 renderer.shadowMap.enabled=true;
 renderer.shadowMap.type=T.PCFSoftShadowMap;
 renderer.shadowMap.autoUpdate=false;

@@ -11,17 +11,8 @@
     font-family:"Microsoft YaHei","PingFang SC",system-ui,sans-serif;overflow:auto}
   #startScreen[hidden]{display:none!important}
   #startScreen .ss-inner{width:min(620px,94vw);display:flex;flex-direction:column;align-items:center;gap:0}
-  #startScreen .ss-badge{font-size:12px;letter-spacing:4px;color:#3c7d78;font-weight:700;margin-bottom:14px}
-  #startScreen .ss-title{font-size:clamp(44px,9vw,76px);font-weight:900;letter-spacing:8px;line-height:1.1;
-    color:#0d3b52;margin:0;text-shadow:0 3px 0 #ffffff}
-  #startScreen .ss-sub{font-size:clamp(17px,3vw,23px);letter-spacing:6px;font-weight:700;color:#14766f;margin:10px 0 4px}
-  #startScreen .ss-line{width:64px;height:3px;border-radius:3px;background:#14766f;margin:18px 0 22px;opacity:.7}
-  #startScreen .ss-word{background:#ffffffcc;border:1px solid #ffffff;border-radius:16px;padding:20px 24px 18px;
-    box-shadow:0 8px 30px #16506a14;max-width:min(520px,92vw)}
-  #startScreen .ss-word .ss-motto{margin:0;font-size:clamp(20px,4.2vw,27px);font-weight:900;letter-spacing:5px;
-    color:#0d3b52;line-height:1.5}
-  #startScreen .ss-word .ss-note{margin:12px 0 0;font-size:clamp(13px,2.2vw,15px);line-height:1.9;color:#33505c}
-  #startScreen .ss-word .ss-sign{display:block;margin-top:10px;text-align:right;font-weight:800;color:#14766f}
+  #startScreen .ss-motto{margin:0;color:#0d3b52;font-size:clamp(26px,5vw,46px);font-weight:800;letter-spacing:.16em}
+  #startScreen .ss-tip:empty{display:none}
   #startScreen .ss-btn{margin-top:28px;border:0;border-radius:40px;padding:16px 54px;font-size:19px;font-weight:800;
     letter-spacing:3px;color:#fff;cursor:pointer;background:linear-gradient(150deg,#12877e,#0b5f59);
     box-shadow:0 10px 26px #0b5f5947;transition:transform .16s,box-shadow .16s}
@@ -33,7 +24,7 @@
   #startScreen .ss-fade{position:absolute;inset:0;background:#f3f8f2;opacity:0;pointer-events:none;
     transition:opacity .45s ease}
   #startScreen.leaving .ss-fade{opacity:1}
-  @media(max-height:560px){#startScreen .ss-line{margin:10px 0 12px}#startScreen .ss-btn{margin-top:16px;padding:12px 44px}
+  @media(max-height:560px){#startScreen .ss-btn{margin-top:16px;padding:12px 44px}
     #startScreen .ss-tip{margin-top:10px}}
   `;
   const style = document.createElement('style');
@@ -48,17 +39,9 @@
   screen.innerHTML = `
     <div class="ss-fade"></div>
     <div class="ss-inner">
-      <div class="ss-badge">GUANGDONG · YANGJIANG NO.1 HIGH SCHOOL</div>
-      <h1 class="ss-title">阳江一中</h1>
-      <div class="ss-sub">校园日记</div>
-      <div class="ss-line"></div>
-      <div class="ss-word">
-        <p class="ss-motto">做好眼前的事</p>
-        <p class="ss-note">用 Three.js 一点一点搭起这座校园，是想把走过的三年留在一个能重新走进去的地方。楼未必分毫不差，路也未必条条正确，但走在里面、和同学擦肩而过的那点感觉，是真的。</p>
-        <span class="ss-sign">—— 规7.</span>
-      </div>
+      <h1 class="ss-motto">做好眼前的事</h1>
       <button class="ss-btn" id="ssStart" type="button" disabled>正在准备校园…</button>
-      <div class="ss-tip">按 WASD 移动 · 鼠标转向 · Tab 打开手帐 · 右上角可看作者与玩法</div>
+      <div class="ss-tip" role="status"></div>
     </div>`;
   document.body.appendChild(screen);
 
@@ -75,13 +58,15 @@
   function enable() {
     if (ready) return;
     ready = true;
+    screen.querySelector('.ss-retry')?.remove();
+    tip.textContent = '';
     button.disabled = false;
     button.textContent = '开始游戏';
     try { if (typeof menu !== 'undefined') menu = 'start'; } catch (e) {}
   }
 
   function fail(message) {
-    if (began) return;
+    if (began || ready) return;
     ready = false;
     button.disabled = true;
     button.textContent = '校园没有启动';
@@ -95,7 +80,7 @@
       again.addEventListener('click', () => location.reload());
       button.insertAdjacentElement('afterend', again);
     }
-    tip.innerHTML = '<b>' + String(message).replace(/[。.]$/, '') + '</b>　请检查网络后重新加载。';
+    tip.textContent = String(message);
   }
 
   function begin() {
@@ -140,8 +125,7 @@
     }
     show();
   }
-  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', watch);
-  else watch();
+  watch();
 
   // If the bundle never reports in, do not leave the player waiting on a
   // button that will never work.

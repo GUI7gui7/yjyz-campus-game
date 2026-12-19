@@ -315,7 +315,7 @@ const MORE_SUBJECTS=[
   session=null;
   result(text,minutes,learn,0,0,0,'lesson');bell()
  }
- return {open,start,jump,answer,back,submit,review,finish}
+ return {open,start,jump,answer,back,submit,review,finish,question}
 })();
 function classMenu(){
  if(isRecess(now()))return term.recess();

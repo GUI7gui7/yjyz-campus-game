@@ -30,6 +30,9 @@ const droneFly=(()=>{
  #droneMark{position:absolute;transform:translate(-50%,-50%);border:2px solid #ffd77f;border-radius:9px;background:#08202f5c;padding:3px 9px;font-size:12px;font-weight:800;white-space:nowrap;box-shadow:0 0 0 1px #06202f88,0 0 16px #ffd77f40;text-align:center}
  #droneMark small{display:block;font-weight:600;font-size:11px;color:#ffe9b8;opacity:.92}
  #droneHud .dFoot{position:absolute;left:50%;bottom:max(16px,env(safe-area-inset-bottom));transform:translateX(-50%);display:flex;gap:10px;align-items:center;background:#0c2a3ed9;border:1px solid #ffffff26;border-radius:16px;padding:9px 15px;font-size:12.5px;white-space:nowrap}
+ body.inFlight #aiFab,.touchGame #droneHud .dFoot{display:none}
+ @keyframes hideFlightKeys{to{opacity:0;visibility:hidden}}
+ #droneHud .dFoot{animation:hideFlightKeys .4s 4s forwards}
  #droneHud .dFoot kbd{margin-right:5px}
  #droneHud .dAct{position:absolute;right:max(16px,env(safe-area-inset-right));bottom:max(18px,env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:9px;pointer-events:auto}
  #droneHud .dAct button{border-radius:16px;padding:12px 17px;font-weight:800;font-size:15px;background:#0c2a3ee6;color:#eaf7ff;border:1px solid #ffffff33;box-shadow:0 5px 16px #061c2a55}
@@ -85,7 +88,7 @@ const droneFly=(()=>{
   if(ui)return;
   ui=document.createElement('div');ui.id='droneHud';
   ui.innerHTML=css+'<div class="dTop"><span>⛬ 电量</span><span class="dBat" id="dBat"><i></i></span><span id="dAlt">高度 0 米</span><span id="dCount">0 / '+spots.length+' 枚</span></div>'+
-   '<div class="dHint" id="dHint">把镜头对准取景点，按 C 键或右下角按钮拍照</div>'+
+   '<div class="dHint" id="dHint">对准取景点，点拍照</div>'+
    '<div class="dArrow" id="dArrow" hidden><svg width="17" height="17" viewBox="0 0 24 24" id="dArrowIcon"><path d="M12 3l7 17-7-4-7 4z" fill="currentColor"/></svg><span id="dArrowText"></span></div>'+
    '<div id="droneMark" hidden></div>'+
    '<div class="dFoot"><span><kbd>W A S D</kbd>飞行</span><span><kbd>空格 / Shift</kbd>升降</span><span><kbd>方向键</kbd>转向</span><span><kbd>C</kbd>拍照</span><span><kbd>Esc</kbd>降落</span></div>'+
@@ -117,12 +120,12 @@ const droneFly=(()=>{
   renderer.shadowMap.needsUpdate=true;cam.near=2;cam.updateProjectionMatrix();
   scene.fog.density=.0011;
   resize();$('hud').hidden=true;$('birdbar').hidden=true;
-  buildUI();flying=true;battery=100;lowWarned=false;hudAge=1;
+  buildUI();document.body.classList.add('inFlight');flying=true;battery=100;lowWarned=false;hudAge=1;
   toast('无人机已起飞 · 拖动画面或方向键转向，C 键拍照，Esc 降落')
  }
  function land(){
   if(!flying)return;
-  flying=false;removeUI();droneLocked=false;
+  flying=false;document.body.classList.remove('inFlight');removeUI();droneLocked=false;
   exitAir();
   toast('已降落 · 本次拍摄 '+taken()+' 枚航拍章')
  }
@@ -181,13 +184,13 @@ const droneFly=(()=>{
   if(best){
    mark.hidden=false;
    mark.style.left=(best.uv.x*.5+.5)*100+'%';
-   mark.style.top=(-best.uv.y*.5+.5)*100+'%';
+   mark.style.top='clamp(135px,'+((-best.uv.y*.5+.5)*100)+'%,calc(100% - 28px))';
    mark.innerHTML=best.s.name+'<small>'+gradeOf(best.e.total).label+' '+best.e.total+' 分</small>';
    $('dHint').textContent=best.e.tip;
    arrow.hidden=true
   }else{
    mark.hidden=true;
-   $('dHint').textContent='把镜头对准取景点，按 C 键或右下角按钮拍照';
+   $('dHint').textContent='对准取景点，点拍照';
    // 指示最近的未拍取景点方向
    let near=null,nd=1e9;
    for(const s of spots){

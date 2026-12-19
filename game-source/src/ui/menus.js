@@ -224,6 +224,64 @@ function pickTrack(track,d){
  scheduleMenu(d);
  if(!saved)timetableNotice(false)
 }
+// A preview never advances the clock, issues exam stamps or settles homework.
+const classPreview=(()=>{
+ let round=null;
+ const eligible=it=>['school','lab','lib'].includes(byId[it.place]?.kind)&&!isRecess(it)&&!/考试|月考|期中|期末|晚自习/.test(it.name);
+ const key=(d,it)=>'warmup-'+schoolYear+'-'+d+'-'+it.a+'-'+it.name;
+ const solved=(d,it)=>getItem(key(d,it),false)===true;
+ function open(d,i){
+  const it=week[d][i];
+  round={it,d,i,q:eligible(it)?yjClassroom.question(it.name):null,answer:null};
+  render()
+ }
+ function pick(n){
+  if(!round||menu!=='preview'||round.answer!==null||!round.q?.answers[n])return;
+  round.answer=n;
+  if(n===round.q.key)putItem(key(round.d,round.it),true);
+  render()
+ }
+ function render(){
+  const {d,i,it,q,answer}=round,b=byId[it.place],dst=destination(b,it);
+  const name=daynames[d]+' '+fmt(it.a)+' · '+b.name+(dst.level?' '+dst.level+'0'+dst.room:'');
+  let html='';
+  if(q){
+   const right=answer===q.key;
+   html='<div class="warmCard"><small>课前一题　·　不消耗游戏时间</small><h3>'+esc(q.title)+'</h3>';
+   if(answer===null)html+=q.answers.map((s,k)=>btn('ABCD'[k]+'　'+esc(s),'classPreview.pick('+k+')','btn warmChoice')).join('');
+   else{
+    html+='<strong>'+(right?'答对了！　':'再想想　')+esc(q.answers[q.key])+'</strong><p>'+esc(q.why)+'</p>';
+    if(!right)html+=btn('再试一次','classPreview.open('+d+','+i+')');
+    const next=week[d].findIndex((v,j)=>j>i&&eligible(v)&&!solved(d,v));
+    if(next>=0)html+=btn('下一题 · '+esc(week[d][next].name),'classPreview.open('+d+','+next+')')
+   }
+   html+='</div>'
+  }
+  html+='<div class="row wrap">'+btn('追踪到场','classPreview.track()','go')+btn('切换至此时段','skip('+d+','+i+')')+btn('返回课表','scheduleMenu('+d+')')+'</div><p class="muted">追踪只显示路线。到场互动时切换到这节课的时间。</p>';
+  modal('preview',courseLabel(it),name,html)
+ }
+ function track(){
+  if(!round||menu!=='preview')return;
+  const {d,it}=round,b=byId[it.place],dst=destination(b,it);
+  walkGuide.to(b.id,dst.level,dst.room,'',it.name,()=>{
+   if(day!==d||now()!==it||time<it.a)setCampusTime(d,it.a);
+   if(isRecess(it))return term.recess();
+   const fn=({school:classMenu,lab:classMenu,lib:classMenu,dorm:sleepMenu,food:meal,gym:exercise})[b.kind];
+   if(fn)return fn();
+   const sport=({track:'run',court:'basket',pool:'swim',volley:'volley'})[it.place];
+   if(sport)return playSport(sport);
+   toast('已到达 · '+it.name)
+  },{group:'课表'})
+ }
+ function invite(d){
+  const list=week[d],play=list.filter(eligible);
+  if(!play.length)return '';
+  const done=play.filter(it=>solved(d,it)).length;
+  const slot=play.find(it=>!solved(d,it)&& (day!==d||it.b>time))||play.find(it=>!solved(d,it))||play[0];
+  return '<button id="weekQuiz" onclick="classPreview.open('+d+','+list.indexOf(slot)+')"><span>课前一题　'+done+' / '+play.length+'</span><strong>'+esc(slot.name)+(done===play.length?' · 重温':' · 挑战')+'　›</strong></button>'
+ }
+ return {open,pick,track,invite,eligible,solved}
+})();
 function scheduleMenu(d=day){
  const p=yearProfile(),hasCustom=!!yearSchedule().custom;
  const track=courseTrack(),direction={general:'全科',arts:'文科',science:'理科'}[track];
@@ -262,7 +320,7 @@ function scheduleMenu(d=day){
   #weekItems .course strong{grid-column:2;grid-row:1;font-size:13px}
  }
  </style>`;
- html+='<div id="weekCard" class="card"><div class="weekbar"><div role="group" aria-label="年级">'+
+ html+=classPreview.invite(d)+'<div id="weekCard" class="card"><div class="weekbar"><div role="group" aria-label="年级">'+
   schoolYears.map((item,i)=>choice(item.name,'pickYear('+(i+1)+','+d+')',i+1===schoolYear)).join('')+
   '</div>'+tracks+'<div role="group" aria-label="课表类型">'+choice('示例课表','pickWeek(false,'+d+')',!edited)+choice('我的课表','pickWeek(true,'+d+')',edited)+'</div></div>'+
   '<div class="classLink"><button id="openClass" onclick="homeroom.open()"><strong>我的班级</strong><span>'+esc(formName(p))+'　›</span></button><button class="btn" onclick="homeroom.enter(true)">坐下听课</button></div><b>'+home+'</b><div id="timetableNote" role="status" class="muted">'+hint+'</div></div>';
@@ -272,9 +330,9 @@ function scheduleMenu(d=day){
  week[d].forEach((it,i)=>{
   const b=byId[it.place],dst=destination(b,it),prev=week[d][i-1];
   if(prev&&prev.b<it.a)html+='<div class="recessLine">'+fmt(prev.b)+' – '+fmt(it.a)+'　'+(it.a-prev.b<=30?'课间休息':'自由活动')+' · '+(it.a-prev.b)+' 分钟</div>';
-  html+='<div class="course '+(day===d&&it===current&&time>=it.a?'here':'')+'"><span class="time">'+fmt(it.a)+' – '+(it.b===1440?'24:00':fmt(it.b))+'</span><strong>'+esc(courseLabel(it))+'</strong><span class="muted">'+b.name+(b.levels?' '+dst.level+'0'+dst.room:'')+'</span>'+btn('快进至此','skip('+d+','+i+')')+'</div>'
+  html+='<div class="course '+(day===d&&it===current&&time>=it.a?'here':'')+'"><span class="time">'+fmt(it.a)+' – '+(it.b===1440?'24:00':fmt(it.b))+'</span><strong>'+esc(courseLabel(it))+'</strong><span class="muted">'+b.name+(b.levels?' '+dst.level+'0'+dst.room:'')+'</span>'+btn(classPreview.eligible(it)?classPreview.solved(d,it)?'✓ 复习':'挑战':'参与','classPreview.open('+d+','+i+')')+'</div>'
  });
- html+='</div><div class="muted">选择周几可预览当天安排。点“快进至此”切换到该时段，周五结束后回到周一。</div>';
+ html+='</div><div class="muted">选择周几可预览当天安排。选一节课挑战、追踪或调整时间，周五结束后回到周一。</div>';
  modal('time','一周课表 · '+label,'游戏时间 '+daynames[day]+' '+fmt(time)+'　打开面板时游戏暂停',html,false)
 }
 function clockMenu(d=day,settingsEntry=false){
@@ -415,7 +473,7 @@ function settings(page=menu==='settings'?settingPage:0){
     group(['30 帧','60 帧'],[30,60],frameTarget,v=>'setFrameTarget('+v+')')+'</div></div>'+
    schoolMusic.card()+'<div class="prefActions">'+action(sound?'环境音效　开':'环境音效　关','sound=!sound;putItem(\'sound\',sound);initSound();settings()')+'</div>'+weatherSettings()
  }else{
-  const keys=[['WASD','行走'],['Shift','奔跑'],['空格','跳跃'],['E','互动'],['V','切换视角'],['Tab','任务手帐'],['G','对准路线'],['F','时间倍速'],['T','课表'],['M','地图'],['H','设置']];
+  const keys=[['WASD','行走'],['Shift','奔跑'],['空格','跳跃'],['E','互动'],['V','切换视角'],['Tab','任务手帐'],['G','对准路线'],['F','时间倍速'],['T','课表'],['M','地图'],['B','校园航拍'],['H','设置']];
   content='<div class="prefBox"><strong>沿金线走到目标</strong><p>点箭头或按 G 对准路线。楼梯中途在平台转身，沿另一段继续走。到达后按 E 或点互动按钮。</p>'+
    '<div class="prefKeys">'+keys.map(([key,name])=>'<span><kbd>'+key+'</kbd>'+name+'</span>').join('')+'</div></div>'+
    '<div class="prefBox">电脑点击画面锁定鼠标，Esc 释放。手机横屏，左侧移动，右侧转头。<p>进度保存在本机浏览器。手帐的「全部」里可以立即存档。</p></div>'+
@@ -434,7 +492,7 @@ function taskMenu(){
   return modal('task','步行指引 · '+q.title,period.title+' · '+period.detail,
    '<div class="card"><h3>'+esc(nav.text)+'</h3><p>沿地面金线走，点箭头或按 G 对准路线。到达后按 E 或点互动按钮，'+esc(q.label)+'。</p></div><div class="row wrap">'+
    btn(nav.here?esc(q.label):'继续步行',nav.here?'walkGuide.use()':'closeMenu()','go')+
-   btn('查看地图','mapMenu()')+btn('自由逛逛','walkGuide.pause()')+breakLink+'</div>')
+   btn('查看地图','mapMenu()')+btn('取消追踪','walkGuide.pause()')+breakLink+'</div>')
  }
  const b=goal(),f=destFloor(b),t=now(),active=!manual;
  modal('task',active?period.title:'地图标记',destText()+' · '+navigation().text,

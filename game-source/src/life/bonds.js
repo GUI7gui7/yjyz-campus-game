@@ -308,7 +308,7 @@ const classPostcards=(()=>{
   const r=current(),p=people[active];
   if(!r)return list();
   if(r.letter==='new'&&available(r))return letter();
-  const route=routes[r.step],latest=r.history.at(-1);
+  const route=routes[r.step],latest=r.history[r.history.length-1];
   let html=lead(active);
   if(!r.pending)html+=actions(r);
   if(!route){

@@ -99,6 +99,10 @@ addEventListener('keydown',e=>{
   e.preventDefault();listening.key(e);return
  }
  if(festival.active){if(e.code==='Escape')festival.stop();if(e.code==='Space'&&!e.repeat)festival.angle();e.preventDefault();return}
+ if(!menu&&e.code==='KeyB'&&!e.repeat&&!e.ctrlKey&&!e.altKey&&!e.metaKey){
+  if(air?.drone)droneFly.land();else if(air)exitAir();else droneTakeoff();
+  return
+ }
  if(air&&air.drone){
   if(e.code==='Escape'){e.preventDefault();droneFly.land();return}
   if(e.code==='KeyC'){e.preventDefault();if(!e.repeat)droneFly.shoot();return}

@@ -209,7 +209,7 @@ const readingRoom=(()=>{
  function seatReader(read,x,z,s){
   read(x,z,s>0?Math.PI:0);
   // This is a room-local instance of the existing uniformed student rig.
-  const student=indoorPeople.at(-1),torso=student?.children[0]?.children[0];
+  const student=indoorPeople[indoorPeople.length-1],torso=student?.children[0]?.children[0];
   if(!torso||torso.children.length<3)return;
   const pose=student.userData.pose;
   student.userData.pose=(phase=0,amount=0,t=0)=>{

@@ -45,6 +45,10 @@ assert.ok(offline.includes('data:audio/mpeg;base64,' + music.toString('base64'))
 assert.ok(offline.includes('drawCampus(cam)'));
 assert.doesNotMatch(offline, /<script [^>]*src=/);
 assert.ok(Buffer.byteLength(site) < 96 * 1024, 'Keep the initial page small');
+for(const page of [site,offline]){
+  assert.ok(page.includes('<div id="loading"><b>做好眼前的事</b></div>'));
+  assert.ok(page.includes('id="flyBtn"')&&page.includes('id="weekBtn"'));
+}
 const loaderIndex = site.indexOf("getElementById('loading')");
 assert.ok(loaderIndex >= 0 && loaderIndex < site.indexOf('<script defer'));
 const tags = [...site.matchAll(/<script defer src="([^"]+)" integrity="([^"]+)"><\/script>/g)];

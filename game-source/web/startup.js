@@ -5,7 +5,7 @@
  const panel=document.getElementById('loading');
  const status=document.createElement('small');
  status.setAttribute('role','status');
- status.textContent='正在加载校园…';
+ status.hidden=true;
  const retry=document.createElement('button');
  retry.type='button';
  retry.className='go';
@@ -45,7 +45,8 @@
   if(!panel||!status.isConnected)return;
   // A slow network is not a verdict, so it must not lock out a later report.
   if(settled&&!soft)return;
-  settled=true;
+  settled=!soft;
+  status.hidden=false;
   const tail=canRetry?'，请检查网络后重试。':'。';
   status.textContent=message.replace(/[。.]$/,'')+tail;
   retry.hidden=!canRetry;
@@ -91,16 +92,17 @@
   let attempts=0;
   try{attempts=Number(sessionStorage.getItem(REPAIR)||0)}catch(e){}
   if(attempts>=2)return;
-  try{sessionStorage.setItem(REPAIR,String(attempts+1))}catch(e){}
+  try{sessionStorage.setItem(REPAIR,String(attempts+1))}catch(e){return}
   if(status&&status.isConnected)status.textContent='正在更新校园资源…';
-  await clean();
-  location.reload();
+  if(attempts>0)await clean();
+  if(!panel.hidden)location.reload();
  }
  function failed(event){
   if(event.target!==window&&event.target.tagName!=='SCRIPT')return;
   clearTimeout(slow);
   const tag=event.target;
   const name=tag&&tag.src?tag.src.split('/').pop():'';
+  if(name.includes('three.js')||name.includes('campus.js'))setTimeout(repair,500);
   if(name.includes('campus.js'))
    report('游戏资源下载失败。');
   else if(name.includes('three.js'))
@@ -127,5 +129,7 @@
  // When the integrity hash does not match, the browser refuses the file
  // without raising an error, so the bundle simply never reports in. Give it
  // a moment, then repair the version pair once on the player's behalf.
- setTimeout(()=>{ if(!settled&&!repairing)repair(); },9000);
+ setTimeout(()=>{
+  if(!settled&&!repairing&&!panel.hidden)report('下载较慢，可以继续等待或重新加载。');
+ },25000);
 })();

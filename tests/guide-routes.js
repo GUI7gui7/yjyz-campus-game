@@ -52,6 +52,12 @@ function followArrow(i){
 // Resume a lesson from other upper floors instead of spawning on the plaza.
 // In particular, leave the connecting deck before turning along its spine.
 changeSchoolYear(1);time=410;day=0;
+walkGuide.update();assert.equal(routeStop,null);
+walkGuide.resume({paused:false});walkGuide.update();assert.equal(routeStop,null);
+walkGuide.follow();const marked=walkGuide.bookmark();assert(routeStop);
+walkGuide.pause();walkGuide.update();assert.equal(routeStop,null);
+walkGuide.resume(marked);walkGuide.update();assert(routeStop);
+console.log('PASS opt-in trail, stop tracking and legacy saves');
 for(const [id,f] of [['b',3],['c',2],['lab',3],['office',2],['t2',2],['d2',3],['d1',3],['d3',3],['gym',2]]){
  go(id,f,2);followArrow(1)
 }
@@ -62,12 +68,12 @@ go('office',2,2);followArrow(1);
 go('t2',3,2);followArrow(1);
 for(const year of [1,2,3]){
  changeSchoolYear(year);time=410;day=0;go('walk');
- hall=year===2?'food2':'food';pond=year===3;
+ walkGuide.follow();hall=year===2?'food2':'food';pond=year===3;
  if(!followArrow(1))go(yearProfile().school,yearProfile().level,yearProfile().room);
  if(!followArrow(2))go(hall,1,2);
  if(!followArrow(3))go('westNorth');
  if(followArrow(4))followArrow(5);
- go('walk');walkGuide.dorm();followArrow(0);walkGuide.release('dorm')
+ go('walk');walkGuide.dorm();followArrow(0);walkGuide.release('dorm');assert.equal(routeStop,null)
 }
 go('walk');
 walkGuide.brother();

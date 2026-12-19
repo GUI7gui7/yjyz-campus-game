@@ -59,12 +59,12 @@ const campusAgenda=(()=>{
     walkGuide.to(p.school,p.level,p.room,address(p),'翻牌拿备考印章',()=>term.pairs(p.i),{group:p.name+'备考'})}
  }
  function current(){
-  const n=begins.findLastIndex(t=>time>=t),end=begins[n+1]??1440;
+  const n=time>=begins[3]?3:time>=begins[2]?2:time>=begins[1]?1:0,end=begins[n+1]??1440;
   const exams=[0,1,2].map(term.examInfo).sort((a,b)=>a.a-b.a);
   function pick(d,k,t){
    const active=exams.find(x=>x.d===d&&t>=x.a&&t<x.b);
    const list=exams.filter(x=>x.d===d&&x.a>=begins[k]&&x.a<(begins[k+1]??1440));
-   const paper=active||list.find(x=>x.a>=t)||list.at(-1);
+   const paper=active||list.find(x=>x.a>=t)||list[list.length-1];
    return paper?assessment(paper):plan[d][k]()
   }
   const entry=pick(day,n,time);

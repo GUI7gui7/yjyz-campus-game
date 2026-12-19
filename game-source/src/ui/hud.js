@@ -94,6 +94,9 @@ function activity(){
   }
   if(manual&&atOutdoorGoal(manual)){toast('已到达'+manual.name);manual=null}
  }
+ if(!routeStop&&chapterPath.info().i===0&&P.y<.3&&atOutdoorGoal(byId.walk)){
+  label='接下校庆邀请';fn=chapterPath.intro
+ }
  if(walkGuide.active()&&walkGuide.reached(routeStop)){
   label=routeStop.label;fn=walkGuide.use
  }

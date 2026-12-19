@@ -236,3 +236,25 @@
  #hud #controls #mouseHint{display:none}
 }
 @media(pointer:fine) and (max-width:740px){#hud #controls span:nth-last-child(-n+2){display:none}}
+
+#hud #controls{display:none!important}
+#mapDock{position:absolute;left:var(--pad);top:var(--pad);display:flex;align-items:flex-start;gap:12px}
+#hud #mapDock #miniBtn{position:relative;inset:auto}
+#mapTools{display:grid;gap:7px}
+#mapTools button{display:flex;align-items:center;justify-content:center;gap:5px;background:#143947eb;color:white;font-size:14px;font-weight:700;padding:8px 14px;border-radius:20px;border:1px solid #ffffff70;box-shadow:0 3px 10px #10354130}
+#mapTools #flyBtn{background:#ffde93;color:#213f41;border-color:#fff0bd}
+#mapTools button:hover{filter:brightness(1.12)}
+@media(max-width:850px),(max-height:510px){
+ #mapDock{gap:7px}#mapTools button{padding:6px 10px;font-size:12px}
+}
+.lowGame #hud #mapDock{gap:4px}
+.touchGame.lowGame #hud #viewBtn{top:calc(var(--pad) + 77px);left:calc(var(--pad) + 110px)}
+@media(max-width:680px){#mapTools svg{display:none}#mapTools button{padding:6px 8px}}
+
+#weekQuiz{width:100%;background:linear-gradient(105deg,#125957,#207873);color:white;border-radius:15px;display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:10px;padding:14px 18px;font-size:15px;text-align:left}
+#weekQuiz span{color:#ffe8a8;flex-shrink:0}
+.warmCard{background:#edf5ef;border-radius:16px;padding:16px;margin-bottom:14px}
+.warmCard small,.warmCard strong{color:#106c63}
+.warmCard .warmChoice{display:block;text-align:left;margin-top:6px;background:white;width:100%}
+.warmCard .warmChoice:hover{background:#fff0c8}
+@media(max-height:500px){#weekQuiz{padding:10px 13px;font-size:13px}.warmCard{padding:9px}.warmCard h3{margin:6px 0;font-size:15px}.warmCard .warmChoice{padding:7px 10px}}

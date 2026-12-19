@@ -80,7 +80,7 @@ function courseLocation(name,p=yearProfile()){
   物理实验:['lab',3,1],化学实验:['lab',2,2],生物实验:['c',2,3],
   信息技术:['lab',1,4],通用技术:['c',1,4],阅读分享:['lib',2,2],专题讲座:['lib',3,2],视频讲演课:['lib',3,2]
  };
- return Object.hasOwn(special,name)?special[name]:[p.school,p.level,p.room]
+ return Object.prototype.hasOwnProperty.call(special,name)?special[name]:[p.school,p.level,p.room]
 }
 function defaults(year=schoolYear){
  const p=yearProfile(year);
@@ -122,7 +122,7 @@ function defaults(year=schoolYear){
 }
 function validSchoolDay(items){
  return Array.isArray(items)&&items.length>0&&items.every((it,i)=>it&&
-  typeof it.name==='string'&&it.name.trim()&&typeof it.place==='string'&&Object.hasOwn(byId,it.place)&&
+  typeof it.name==='string'&&it.name.trim()&&typeof it.place==='string'&&Object.prototype.hasOwnProperty.call(byId,it.place)&&
   Number.isInteger(it.a)&&Number.isInteger(it.b)&&it.a>=0&&it.b<=1440&&it.a<it.b&&(!i||items[i-1].b<=it.a))
 }
 function readTimetables(){
