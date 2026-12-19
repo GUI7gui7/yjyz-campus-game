@@ -147,6 +147,7 @@ function mapMenu(id=goal().id){
  html+='<svg id="mapPlayer" aria-label="你的位置" viewBox="-16 -16 32 32" style="left:'+(50+(P.x+18)/4.31)+'%;top:'+(50+(P.z+83)/3.62)+'%;transform:translate(-50%,-50%) rotate('+(-P.yaw)+'rad)"><path d="M0 -14 11 11 0 6 -11 11Z" fill="#086c9d" stroke="white" stroke-width="2.8"/></svg>';
  let b=byId[id],where=inside(b)&&b===activeB?'当前在 '+activeF+' 楼':Math.round(METRE*dist(P.x,P.z,...gateAt(b)))+' 米';
  html+='</div><select id="pickPlace" aria-label="按名称选择地点" style="width:100%;border:1px solid #c3d6d3;border-radius:10px;background:#fff;padding:9px;margin:12px 0 0" onchange="mapMenu(this.value)">'+spots.map(s=>'<option value="'+s.id+'" '+(s===b?'selected':'')+'>'+s.name+(s.levels?' · '+s.levels+' 层':'')+'</option>').join('')+'</select><div id="mapctrl"  class="row between wrap"><div><strong>'+b.name+'</strong><div class="muted">'+b.note+' · '+where+'</div></div><div class="row wrap">'+btn('步行到这里',"targetSite('"+id+"')",'go')+'</div></div>';
+ if(id==='third')html+='<div class="row wrap line">'+streetCarts.map((q,i)=>btn(q.name,'guideCart('+i+')')).join('')+'</div>';
  if(id==='gym')html+='<div class="row wrap line">'+btn('一楼北门 · 小卖部',"walkGuide.to('gym',1,3,'体育馆 · 小卖部','买东西',()=>buySnack(false),{shop:true,near:()=>P.y<.2&&arena.atShop(P.x,P.z)})")+'</div>';
  if(id==='office')html+=historyButtons();
  if(id==='swan')html+='<div class="row wrap line">'+btn('喂鸭子','duckPond.start()','go')+'<span class="muted">南岸 · 让五只鸭子吃饱</span></div>';
@@ -194,8 +195,13 @@ function mapMenu(id=goal().id){
  }
  context.restore()
 }
+function guideCart(i){
+ const cart=streetCarts[i];
+ walkGuide.to('third',0,0,'三饭 · '+cart.name,'买'+cart.name,()=>buySnack(true),
+  {at:[byId.third.x,cart.z],near:()=>nearbyCart(P.x,P.z,P.y)===cart,group:'三饭'})
+}
 function targetSite(id){
- if(id==='third')return walkGuide.to(id,0,0,'三饭 · 美食街','逛三饭',()=>buySnack(true),{radius:2.2});
+ if(id==='third')return guideCart(1);
  const b=byId[id];if(!b)return;
  walkGuide.to(id,b.levels?1:0,0,b.name,'结束指引',null,{group:'地图标记'})
 }
@@ -207,6 +213,7 @@ function galleryHelp(){
 function floorMenu(id){
  let b=byId[id],f=b===activeB?activeF:1;
  let html='<div class="floors">'+Array.from({length:b.levels},(_,i)=>btn(i+1+' 楼<span>'+(i+1===f?'当前楼层':b.id==='office'&&i===0?'架空层':openSchool(b)&&i===0?'102 – 103':(i+1)+'01 – '+(i+1)+'04')+'</span>',"walkGuide.to('"+id+"',"+(i+1)+")",'floor '+(i+1===f?'active':''))).join('')+'</div>';
+ if(id==='third')html+='<div class="row wrap line">'+streetCarts.map((q,i)=>btn(q.name,'guideCart('+i+')')).join('')+'</div>';
  if(id==='gym')html+='<div class="row wrap line">'+btn('一楼北门 · 小卖部',"walkGuide.to('gym',1,3,'体育馆 · 小卖部','买东西',()=>buySnack(false),{shop:true,near:()=>P.y<.2&&arena.atShop(P.x,P.z)})")+'</div>';
  if(id==='office')html+=historyButtons();
  html+='<h3>'+((id==='office'&&f===1)?'一楼为开放通道':'这一层')+'</h3><div class="row wrap">'+CX.map((_,j)=>!hasRoom(b,f,j+1)?'':btn(roomName(b,f,j+1),"walkGuide.to('"+id+"',"+f+","+(j+1)+")")).join('')+'</div><br>'+btn('指引到楼外',"walkGuide.to('"+id+"')")+' '+btn('校园地图',"mapMenu('"+id+"')");

@@ -591,41 +591,66 @@ flush();
 
 // The upper gym floor is one hall, with independently walkable exterior stairs.
 arena.build();
-// 三饭 sits against the west fence, clear of the ring road and track.
+// 三饭: small, separate handcarts on the public side of the school railings.
 {
- const row=[['阳江猪肠碌',0x197673],['鲜虾云吞',0xb74832],['三饭 · 美食街',0x15585a],['手打柠檬茶',0x58804d],['椰汁清补凉',0xc16a35]];
- const Z=byId.third.z;
- road(-220.35,Z,5.15,34,.037);
- for(const [i,[label,c]] of row.entries()){
-  const z=Z+(i-2)*5.6;
-  box(-221.12,1.58,z,3.16,3.16,5.4,0xe9c8a0);
-  box(-219.5,1.62,z,.11,1.76,4.89,0x493730);
-  box(-219.36,2.81,z,.3,.78,5.41,c);
-  sign(label,-219.19,2.8,z,4.57,.65,null,'#fff4ce',PI/2);
-  box(-220.8,3.27,z,4.04,.18,5.55,0x354e54);
-  box(-219.22,.52,z,.68,1.04,5.06,c);
-  box(-219.18,1.05,z,.81,.08,5.11,0xffedd4);
-  block(-220.79,z,3.89,5.4);
-  for(let j=-6;j<=6;j++)box(-218.96,2.31,z+j*.41,1.22,.11,.414,j%2?c:0xffe7b9,0,0,-.16);
-  for(const dz of [-2.31,2.31]){
-   post(-218.72,2.04,z+dz,.036,.57,0x754737);
-   ball(-218.72,1.86,z+dz,.16,.23,.16,0xffb238,0,true)
+ flat(-225.3,.02,16,4.45,31,0xbcb8ac);
+ for(const [i,{x,z,name,color,price}] of streetCarts.entries()){
+  const cream=0xffefc8,metal=0xd1dadb,dark=0x363a41,skin=0xe7ae85;
+  // Spoked cart wheels, foot brake and push handle.
+  for(const s of [-1,1]){
+   const a=x+s*.48;
+   for(const t of [-.73,.73]){
+    post(a,.29,z+t,.28,.109,dark,0,0,PI/2);
+    post(a+s*.062,.29,z+t,.202,.021,metal,0,0,PI/2);
+    post(a+s*.084,.29,z+t,.071,.04,dark,0,0,PI/2)
+   }
+   box(x+s*.36,.91,z+1.22,.044,.047,.64,dark);
+   post(x+s*.45,1.67,z-1,.032,1.53,metal);
+   post(x+s*.45,1.67,z+1,.032,1.53,metal)
   }
-  sign(['猪肠碌  ¥5','云吞  ¥8','阳江小吃','柠檬茶  ¥5','清补凉  ¥6'][i],-218.87,.56,z,2.43,.47,'#fff3d6','#694431',PI/2);
-  lightbar(-219.27,2.21,z,.09,.045,4.31);
-  for(const k of [-1,1]){
-   box(-219.435,1.72,z+k*1.54,.09,.74,.82,0xb87d4a);
-   sign(k<0?'现做':'招牌',-219.38,1.72,z+k*1.54,.76,.36,'#fce3ac','#84362d',PI/2)
+  box(x,.91,z+1.52,.78,.059,.069,dark);
+  box(x,.655,z,.94,.626,2.15,color);
+  box(x,.981,z,1.08,.078,2.28,metal);
+  // Fabric canopy above the fence line, scalloped valance and price board.
+  const h=2.55+.06*(i%3);
+  for(let k=-5;k<=5;k++){
+   const cloth=k%2?cream:color;
+   box(x-.16,h,z+k*.224,1.92,.061,.225,cloth,0,0,-.105);
+   box(x+.79,h-.18,z+k*.224,.039,.196,.225,cloth);
+   ball(x+.79,h-.28,z+k*.224,.026,.073,.114,cloth)
   }
-  for(let j=-4;j<=4;j++){
-   const t=z+j*.44;
-   if(i<3){
-    post(-219.12,1.16,t,.17,.13,0xfffaf0);
-    ball(-219.12,1.25,t,.16,.07,.16,j%2?0xf7bd65:0xf0e4b8)
-   }else{
-    post(-219.12,1.25,t,.105,.33,j%2?0xf9c653:0xe4efbf);
-    post(-219.12,1.43,t,.12,.04,0xffffff);
-    post(-219.12,1.52,t,.018,.21,c)
+  sign(name+'  '+price+'元',x+.834,h+.146,z,2.19,.45,'#fff0c7','#632e18',PI/2);
+  lightbar(x+.33,h-.16,z,.064,.045,1.75);
+  // Vendor in an apron and cap, facing east across the counter.
+  const a=x-.89,t=z+.18;
+  for(const s of [-1,1]){
+   box(a,.446,t+s*.117,.213,.82,.171,dark);
+   box(a+.046,.1,t+s*.117,.314,.149,.184,0x292f36);
+   box(a+.065,1.26,t+s*.277,.197,.34,.158,cream,0,0,.22);
+   box(a+.279,1.124,t+s*.274,.34,.126,.135,skin,0,0,-.16);
+   ball(a+.475,1.095,t+s*.27,.104,.082,.084,skin,0,true)
+  }
+  box(a,1.106,t,.368,.68,.477,cream);
+  box(a+.186,1.068,t,.048,.598,.415,color);
+  post(a,1.47,t,.1,.175,skin);
+  ball(a,1.686,t,.214,.25,.217,skin,0,true);
+  for(const s of [-1,1])ball(a+.192,1.71,t+s*.081,.024,.034,.024,dark);
+  ball(a+.202,1.594,t,.021,.087,.172,0xf4fcfc,0,true);
+  post(a,1.904,t,.232,.145,color);
+  box(a+.213,1.853,t,.25,.026,.39,color);
+  if(i<2){
+   for(const dz of [-.62,0]){
+    post(x,1.155,z+dz,.29,.28,metal);
+    post(x,1.315,z+dz,.304,.05,cream);
+    post(x,1.372,z+dz,.069,.07,dark)
+   }
+   for(let j=0;j<5;j++)post(x,1.06+j*.062,z+.639,.182,.055,cream)
+  }else{
+   for(let k=-3;k<=3;k++){
+    const b=z+k*.268;
+    post(x+.17,1.17,b,.11,.29,i===2?0xffc845:cream);
+    post(x+.17,1.33,b,.119,.036,0xffffff);
+    post(x+.17,1.42,b,.016,.194,color)
    }
   }
  }

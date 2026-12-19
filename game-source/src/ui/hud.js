@@ -1,7 +1,9 @@
 function buySnack(street){
- const choices=street?[['猪肠碌',5],['鲜虾云吞',8],['手打柠檬茶',5],['椰汁清补凉',6]]:[['矿泉水',2],['运动饮料',4],['牛奶面包',5]];
+ const cart=street&&nearbyCart(P.x,P.z,P.y);
+ if(street&&!cart)return;
+ const choices=street?[[cart.name,cart.price]]:[['矿泉水',2],['运动饮料',4],['牛奶面包',5]];
  const items=choices.map(([name,cost])=>btn(name+'　¥'+cost,"result('买到了"+name+"。',"+(street?15:4)+",0,2,0,"+cost+",'"+(street?'meal':'snack')+"')")).join('');
- modal('snack',street?'三饭 · 美食街':'体育馆 · 小卖部','校园卡余额 ¥'+progress.card+'　·　游戏内消费','<div class="choices">'+items+'</div>')
+ modal('snack',street?'三饭 · 栏杆外的'+cart.name+'摊':'体育馆 · 小卖部','校园卡余额 ¥'+progress.card+'　·　游戏内消费','<div class="choices">'+items+'</div>')
 }
 function meal(){
  let html='<div class="choices">'+[['白粥配鸡蛋',4],['番茄炒蛋饭',7],['鸡腿时蔬饭',10]].map(([v,c])=>btn(v+'　¥'+c,"result('用餐结束。',20,0,2,0,"+c+",'meal')")).join('')+btn('模拟充值 ¥50',"result('校园卡已充值。',0,0,0,0,-50)")+'</div>';
@@ -99,8 +101,9 @@ function activity(){
   }
   if(manual&&atOutdoorGoal(manual)){toast('已到达'+manual.name);manual=null}
  }
- if(P.y<.2&&P.x< -214&&P.x> -219&&abs(P.z-byId.third.z)<14.6){
-  location='三饭 · 美食街';label='逛三饭';fn=()=>buySnack(true)
+ const cart=nearbyCart(P.x,P.z,P.y);
+ if(cart){
+  location='三饭 · 围墙边';label='买'+cart.name;fn=()=>buySnack(true)
  }else if(P.y<.2&&arena.atShop(P.x,P.z)){
   location='体育馆 · 一楼北门';label='小卖部买东西';fn=()=>buySnack(false)
  }else if(insideB&&b.kind==='food'&&abs(u)<17.65&&v<0){

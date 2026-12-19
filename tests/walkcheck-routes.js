@@ -315,6 +315,15 @@ test('gym north stair and ground floor store',()=>{
  segment(x,-83.9);segment(x,-81);segment(x+10.5,-81);assert(arena.atShop(P.x,P.z));
  assert.equal(P.y,0)
 });
+test('street carts stay outside and orders stay inside the west fence',()=>{
+ for(const cart of streetCarts){
+  assert(!perimeter.inBounds(cart.x+.85,cart.z));
+  assert(!nearbyCart(-216,cart.z,0));
+  Object.assign(P,{x:-216,z:cart.z,y:0});segment(byId.third.x,cart.z);
+  assert.equal(nearbyCart(P.x,P.z,P.y),cart);
+  assert(!walkTo(-223,cart.z))
+ }
+});
 // Test connectivity independently from the teleports. Build a conservative
 // metre grid from walkTo, excluding building interiors, stairs and water, then
 // actually walk every route from the starting plaza in 6 cm increments.

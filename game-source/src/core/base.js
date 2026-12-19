@@ -33,7 +33,7 @@ const spots=[...sites,
  {id:'volley',x:-107.75,z:-36.5,name:'排球场',note:'来一轮接发球'},
  {id:'westSouth',x:-100,z:14,name:'西区南篮球场',note:'5 至 12 号场 · 车棚以北'},
  {id:'shelter',x:-107.75,z:49.55,name:'有棚停车场',note:'西区南端 · 篮球场旁'},
- {id:'third',x:-217,z:14,name:'三饭',note:'大田径场西侧 · 围墙边的美食街'},
+ {id:'third',x:-221.45,z:13.75,name:'三饭',note:'大田径场西侧 · 隔着栏杆向小贩点餐'},
  {id:'lake',x:-42,z:-80,name:'芬芳亭',note:'西侧 · 假山旁'},{id:'track',x:FIELD[0],z:FIELD[1],name:'大田径场',note:'运动时间'},{id:'entry',x:0,z:73,name:'南门',note:'校前广场'},
  {id:'smalltrack',x:93,z:20,name:'小足球场',note:'运动时间'},{id:'court',x:132,z:16,name:'篮球场',note:'运动时间'},{id:'walk',x:START[0],z:START[1],name:'升旗广场',note:'出发地点'},
  {id:'chunhui',x:48,z:-83,name:'春晖亭',note:'东侧 · 位置示意'},{id:'swan',x:41,z:-66,name:'天鹅池',note:'东岸 · 喷泉'},
@@ -76,6 +76,12 @@ function orientedBoxes(b,cells){
  })
 }
 const byId=Object.fromEntries(spots.map(s=>[s.id,s]));
+// The vendor row sits outside the fence. Each service point is inside it.
+const streetCarts=[['鲜虾云吞',8,0xbd4634],['猪肠碌',5,0x13746a],['手打柠檬茶',5,0x628135],['椰汁清补凉',6,0xb46431]]
+ .map(([name,price,color],i)=>({name,price,color,z:byId.third.z+(i-1)*5.5,x:-224.16-(i%2)*.17}));
+function nearbyCart(x,z,y){
+ return y<.2&&x< -220.15&&perimeter.inBounds(x,z,.49)&&streetCarts.find(c=>abs(z-c.z)<1.96)
+}
 Object.assign(byId,{d4:byId.d1,d5:byId.d2,d6:byId.d3});
 let canvas=$('scene'),renderer;
 try{
