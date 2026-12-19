@@ -59,6 +59,7 @@
     "life/mission-board.js",
     "activities/feed-ducks.js",
     "life/checkpoint.js",
+    "ai/ai-companion.js",
     "core/main.js"
   ]
 }
