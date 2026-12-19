@@ -20,7 +20,7 @@ for (const [name, html] of [['site', site], ['standalone', offline]]) {
     assert.ok(hints.includes('<kbd>' + key + '</kbd>'), name + ': missing grouped hint for ' + key);
   }
   const scripts = [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)];
-  assert.equal(scripts.length, name === 'site' ? 1 : 2, `${name}: unexpected inline scripts`);
+  assert.equal(scripts.length, name === 'site' ? 2 : 3, `${name}: unexpected inline scripts`);
   for (const [index, match] of scripts.entries()) {
     new Script(match[1], { filename: `${name}-script-${index + 1}.js` });
   }
@@ -65,8 +65,39 @@ for(const source of [read('dist/campus.js'),offline]){
 }
 assert.doesNotMatch(site, /breeze\.mp3|data:audio\/mpeg/);
 assert.ok(site.includes("serviceWorker.register('./campus-offline.js'"));
-assert.ok(!offline.includes('serviceWorker.register('));
+// The offline copy carries the same shell, but it must never register the
+// offline worker: the guard keeps it away from the file protocol.
+assert.ok(offline.includes("location.protocol!=='file:'"));
+assert.ok(offline.includes("serviceWorker.register('./campus-offline.js'"));
 assert.equal(read('dist/favicon.svg'), read('game-source/assets/favicon.svg'));
+
+// The title screen and the retry path must live in the page shell, not in the
+// game bundle. If they were bundled, a failed download would leave the player
+// with a bare loading message and no way forward.
+const shell = read('game-source/web/start-screen.js');
+const startup = read('game-source/web/startup.js');
+for (const [name, html] of [['site', site], ['standalone', offline]]) {
+  assert.ok(html.includes("'startScreen'"), name + ': missing the title screen');
+  assert.ok(html.includes('做好眼前的事'), name + ': missing the author motto');
+  assert.ok(html.includes('window.campusReady'), name + ': missing the ready signal');
+  assert.ok(html.includes('window.campusFailed'), name + ': missing the failure signal');
+}
+assert.ok(!read('dist/campus.js').includes("'startScreen'"), 'The title screen must stay outside the bundle');
+assert.ok(!read('dist/campus.js').includes('id="startScreen"'));
+// The bundle has to report in, otherwise the title screen waits forever.
+assert.ok(read('dist/campus.js').includes('window.campusReady'));
+assert.ok(read('dist/campus.js').includes('window.campusFailed'));
+// A retry that only reloads can replay the same broken cache.
+assert.ok(startup.includes('caches.delete'), 'The retry must clear the site cache');
+assert.ok(startup.includes('unregister'), 'The retry must unregister the offline worker');
+assert.ok(shell.includes('ss-motto'), 'The title screen needs the motto style');
+// A version mismatch makes the browser refuse the file silently, so the
+// shell has to notice that the bundle never reported in and repair it.
+assert.ok(startup.includes('yj-game-repair'), 'The shell must repair a mismatched version pair');
+assert.ok(startup.includes("attempts>=2"), 'The repair must not loop forever');
+// The boot sequence must be guarded so a thrown init cannot strand the page.
+assert.ok(read('dist/campus.js').includes('function bootCampus()'));
+assert.ok(read('dist/campus.js').includes("window.campusFailed('校园启动失败，请重新加载。')"));
 const worker = read('dist/campus-offline.js');
 const photo = bytes('dist/brother.png');
 expected[versioned('brother.png',photo)] = integrity(photo);

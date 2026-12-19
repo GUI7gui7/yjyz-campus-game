@@ -407,4 +407,27 @@ function tick(t){
  questFX.frame();
  requestAnimationFrame(tick)
 }
-resize();campusSave.restore();move(0);people(0);lighting();weatherTick(0);hud();drawCampus(cam);$('loading').hidden=true;requestAnimationFrame(tick);
+// Bring the campus up. Every step here can throw (a bad save, a missing
+// WebGL feature, a broken asset), and the loading panel is the only thing
+// standing between the player and a blank screen. Report the failure and
+// unlock the start screen instead of leaving it loading forever.
+function bootCampus(){
+ try{
+  resize();campusSave.restore();move(0);people(0);lighting();weatherTick(0);hud();drawCampus(cam);
+  $('loading').hidden=true;
+  if(typeof window.campusReady==='function')window.campusReady();
+  requestAnimationFrame(tick);
+ }catch(err){
+  console.error('campus boot failed',err);
+  const panel=$('loading');
+  if(panel){
+   panel.hidden=false;
+   const message=document.createElement('small');
+   message.textContent='校园启动失败：'+(err&&err.message?err.message:'未知错误');
+   message.style.cssText='max-width:min(560px,88vw);text-align:center;line-height:1.7;color:#8a3a2a';
+   panel.appendChild(message);
+  }
+  if(typeof window.campusFailed==='function')window.campusFailed('校园启动失败，请重新加载。');
+ }
+}
+bootCampus();

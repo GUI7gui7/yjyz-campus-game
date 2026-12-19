@@ -62,7 +62,6 @@
     "activities/feed-ducks.js",
     "life/checkpoint.js",
     "ai/ai-companion.js",
-    "ui/start-screen.js",
     "core/main.js"
   ]
 }

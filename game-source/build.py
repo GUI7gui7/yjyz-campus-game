@@ -55,8 +55,13 @@ def build_standalone(page, library, code, music):
         image = (SOURCE / "assets" / name).read_bytes()
         mime = "image/" + Path(name).suffix[1:]
         code = replace_once(code, f"__PORTRAIT_{index}__", f"data:{mime};base64," + base64.b64encode(image).decode())
+    # The offline copy keeps the title screen too, so a player who opens the
+    # downloaded file sees the same entry point as the website.
+    shell = "<script>\n" + read("web/startup.js") + "\n" + read("web/start-screen.js") + "\n</script>"
     page = replace_once(page, "/*LIB*/", library)
-    return replace_once(page, "/*GAME*/", code)
+    # The template already wraps the marker in a script tag, so the shell
+    # needs its own block and the game code takes the original one.
+    return replace_once(page, "<script>/*GAME*/</script>", shell + "\n<script>" + code + "</script>")
 
 
 def asset_url(name, data):
@@ -81,7 +86,11 @@ def build_site(page, library, code, music):
         scripts[url] = integrity(data)
         tag = f'<script defer src="{url}" integrity="{scripts[url]}"></script>'
         if marker == "LIB":
-            tag = "<script>\n" + read("web/startup.js") + "</script>\n" + tag
+            # The shell carries the loading panel, the title screen and the
+            # retry path, so a failed bundle still leaves the player a screen
+            # with a way out instead of a permanent "loading" message.
+            tag = ("<script>\n" + read("web/startup.js") + "\n</script>\n"
+                   "<script>\n" + read("web/start-screen.js") + "\n</script>\n" + tag)
         page = replace_once(page, f"<script>/*{marker}*/</script>", tag)
     head = '<head><meta charset="utf-8">'
     page = replace_once(
