@@ -1,11 +1,8 @@
 // The two entrances face one another. d measures distance in front of the
 // entrance, t measures distance left when facing the door. All lengths are metres.
 const mealHalls=(()=>{
- const halls=[
-  {x:-108.7,z:-110,s:1,name:'第一饭堂',paint:0xcb826a,trim:0x923f32,ink:'#883d30'},
-  {x:-66.3,z:-117,s:-1,name:'第二饭堂',paint:0xcb826a,trim:0x923f32,ink:'#883d30'}
- ];
- const start=19.8,run=4.8,rest=1.56,end=start-run*2-rest,lip=5.7;
+ const halls=[byId.food2,byId.food].map(b=>({...b,s:turn(b),paint:0xcb826a,trim:0x923f32,ink:'#883d30'}));
+ const run=4.8,rest=1.56,lip=5.7;
  const ivory=0xfffaef,cream=0xf1e7da,stone=0xbebdb4,
        rail=0x627474,tile=0xe5e1d9;
  // Both halls share the same plan. Local d points out of the door and t
@@ -35,72 +32,34 @@ const mealHalls=(()=>{
  function pitch(u){
   return H*.5*(Math.min(1,Math.max(0,u/run))+Math.min(1,Math.max(0,(u-run-rest)/run)))
  }
+ function approach(x,z){
+  for(const b of halls){
+   const d=(x-b.x)*b.s;
+   if(d>0&&d<20&&Math.abs(z-b.z)<21)return byId[b.id]
+  }
+ }
  function walk(x,z,y){
-  if(x< -122||x> -53||z< -141.7||z> -85.3)return null;
+  if(x<byId.food2.x-14||x>byId.food.x+14||z<byId.food.z-25||z>byId.food2.z+25)return null;
   for(const b of halls){
    const d=(x-b.x)*b.s,t=(z-b.z)*b.s,a=Math.abs(t);
    if(d>=backD&&d<.16&&t>=20.54&&t<21.41)return false;
    const turning=sideHeight(d,t,y);
    if(turning!==null)return turning;
    if(d<-.62||d>6.83||a>21.32)continue;
-   const leftFront=t>0;
-   // Ground access under the high end is independent from the stairs above.
-   // Their first riser can be entered only from the north/south apron.
    if(y<.16){
-    if(a>=2.01&&d>-.33&&d<.632)return false;
+    if(a>=2.01&&Math.abs(a-13.5)>1.12&&d>-.33&&d<.632)return false;
     if(a>2.46&&a<3.09&&d>=.34&&d<=4.69)return false;
     if(a>19.47&&a<20.21&&Math.abs(d-2.89)<.49)return false;
-    if(leftFront)return null;
-    if(Math.abs(d-6.21)<.47&&a>5.58&&a<8.73)return false;
-    if(d<2.96||d>6.74||a<11.66||a>start+.23)return null;
-    if(d<3.56||d>6.14)return false;
-    if(a>=start)return 0;
+    return null
    }
-   if(leftFront&&d>2.84)return false;
-   if(d>=3.56&&d<=6.14&&a>=end&&a<start+.23){
-    const height=pitch(start-a);
-    return Math.abs(y-height)<.16?height:false
-   }
+   if(d>2.84)return false;
    if(Math.abs(y-H)>.16||a>20.35)return false;
    if(d<.52&&[3.08,6.25,12,18,20.63].some(v=>Math.abs(a-v)<(v===3.08||v===20.63?.58:.43)))return false;
    if(Math.abs(d-2.89)<.54&&columnTs.some(v=>Math.abs(v-a)<.56))return false;
-   if(d>6.04&&(Math.abs(a-6.02)<.39||Math.abs(a-8.29)<.39))return false;
-   // Leave enough clearance for the handrail returns at each junction.
-   if(d<=2.84||d<=6.14&&a>=lip+.33&&a<=end-.33)return H;
-   if(d>=3.56&&d<=6.14&&a> end-.33&&a<end)return H;
-   return false
+   return H
   }
   return null
  }
- function menuPanel(b){
-  const map=texture(512,384,(c,w,h)=>{
-   function disc(x,y,r,color){c.fillStyle=color;c.beginPath();c.arc(x,y,r,0,Math.PI*2);c.fill()}
-   function text(t,x,y,size,color){c.textAlign='center';c.font='bold '+size+'px "Microsoft YaHei", sans-serif';c.fillStyle=color;c.fillText(t,x,y)}
-   c.fillStyle='#ffefd2';c.fillRect(0,0,w,h);
-   c.fillStyle=b.ink;c.fillRect(0,0,w,96);
-   text('今日餐牌',w/2,65,47,'#fff6de');
-   const names=b.s===1?['豉油鸡','蒸排骨','玉米汤']:['叉烧饭','煎鸡蛋','冬瓜汤'];
-   for(let i=0;i<3;i++){
-    const x=94+i*162;
-    disc(x,198,69,'#daa777');disc(x,194,68,'#fffdf4');disc(x,194,56,'#d5e2d6');disc(x,194,52,'#fff5dd');
-    if(i===2){
-     disc(x,194,51,'#f9d392');
-     for(let j=0;j<6;j++)disc(x+Math.sin(j)*31,194+Math.cos(j)*31,11,b.s===1?'#f8b443':'#98c873');
-    }else{
-     for(let j=-1;j<2;j++)disc(x-23+j*11,169-j*6,14,j?'#7cba63':'#58a357');
-     if(i===1&&b.s<0){disc(x+9,199,37,'white');disc(x+12,201,19,'#ffb533')}
-     else for(let j=0;j<3;j++){
-      c.fillStyle=j%2?'#bc6c39':'#9e4c2a';c.fillRect(x-32+j*17,182+j*14,47,18);
-      c.fillStyle='#efa45e';c.fillRect(x-32+j*17,182+j*14,47,5)
-     }
-    }
-    text(names[i],x,305,30,b.ink)
-   }
-   text('按 需 取 餐    ·    珍 惜 粮 食',w/2,361,22,'#865f43')
-  });
-  return new T.MeshLambertMaterial({map})
- }
- // Low, gridded solar banks sit above the parapet, leaving the rooftop nameplate clear.
  function solar(B,d,t,w,l,y){
   B(d,y,t,w,.116,l,0x8996a8);
   B(d,y+.064,t,w-.065,.024,l-.065,0x25345c);
@@ -223,11 +182,20 @@ const mealHalls=(()=>{
   // The entry sits behind the edge of the balcony. The canopy is formed by
   // the projecting floor above, with a rhythm of white soffit beams.
   for(const s of [-1,1]){
-   B(.077,1.877,s*11.651,.47,3.76,18.96,wall);
-   tileAt(.319,1.876,s*11.651,18.96,3.755);
-   B(.313,.101,s*11.651,.047,.201,18.95,0xbca393);
+   for(const [lo,hi] of [[2.171,12.14],[14.86,21.13]]){
+    const t=s*(lo+hi)/2,l=hi-lo;
+    B(.077,1.877,t,.47,3.76,l,wall);
+    tileAt(.319,1.876,t,l,3.755);
+    B(.313,.101,t,.047,.201,l,0xbca393)
+   }
+   for(const h of [0,H]){
+    B(.07,h+3.21,s*13.5,.47,1.09,2.73,wall);
+    for(const u of [12.14,14.86])B(.28,h+1.33,s*u,.2,2.66,.13,steel);
+    face((h?'二':'一')+'楼 · 侧门',.322,h+3.13,s*13.5,2.04,.49,'#22665f','#fff8dc')
+   }
    for(let j=0;j<11;j++){
     const t=s*(4.42+j*1.521);
+    if(Math.abs(t)>11.61&&Math.abs(t)<15.42)continue;
     B(.341,1.527,t,.045,2.364,1.014,0x4e616a);
     B(.369,2.316,t,.036,.716,.954,0x849da7);
     for(const dz of [-.496,0,.496])B(.385,1.534,t+dz,.053,2.385,.034,0xcad2d4);
@@ -259,7 +227,7 @@ const mealHalls=(()=>{
   }
   for(const s of [-1,1]){
    for(const a of [1,2,3,4]){
-    const t=s*(a*4.14);
+    const t=s*(a===3?11.7:a*4.14);
     B(.195,H*1.5,t,.32,H-.1,.296,wall);
    }
    for(const t of [s*16.42,s*7.394]){
@@ -281,7 +249,6 @@ const mealHalls=(()=>{
    const X=d=>b.x+b.s*d,Z=t=>b.z+b.s*t,rot=b.s*Math.PI/2,paint=b.paint;
    const B=(d,y,t,w,h,l,color,rx=0)=>box(X(d),y,Z(t),w,h,l,color,0,rx*b.s);
    const wallSign=(txt,d,y,t,w,h,bg,fg)=>sign(txt,X(d),y,Z(t),w,h,bg,fg,rot);
-   const board=menuPanel(b);
    walkEW(b.z,b.x,-86.5,6.2,.032);
    road(X(4.18),b.z,8.42,43.28,.036);
    // Pale paving border on the two sides of the entrance approach.
@@ -306,7 +273,7 @@ const mealHalls=(()=>{
    diningDoor(b,B,X,Z,wallSign);
    solar(B,1.745,0,3.315,41.71,2*H+.152);
    for(const h of [H,2*H])for(let i=-3;i<=3;i++){
-    lightbar(X(1.6),h-.305,i*5.94,.18,.045,1.57);
+    lightbar(X(1.6),h-.305,Z(i*5.94),.18,.045,1.57);
    }
    // Rail pieces are split at the two open landings. a and c are local t.
    function railZ(d,a,c,y=H){
@@ -347,113 +314,10 @@ const mealHalls=(()=>{
      stairEnd(B,railX,railZ,X,Z,b.s);
      continue
     }
-    railZ(3.17,side>0?end:-20.65,side>0?20.65:-end);
-    railX(side*20.65,.07,3.17);
-    // Outdoor stair and a level landing for the turn back onto the gallery.
-    const top=(end+lip)*.5;
-    S(4.87,H-.147,top,3.245,.289,end-lip,tile);
-    S(6.426,H-.187,top,.146,.36,end-lip,paint);
-    S(4.86,H-.197,lip,3.25,.341,.135,paint);
-    railZ(6.45,side>0?lip:-end,side>0?end:-lip);
-    railX(side*lip,3.17,6.45);
-    for(const t of [6.02,8.29]){
-     S(6.21,H/2,t,.378,H,.388,ivory);
-     S(6.421,H*1.5,t,.273,H,.314,ivory);
-     S(6.21,.285,t,.423,.57,.431,paint);
-     S(4.845,2*H-.462,t,3.27,.391,.311,ivory)
-    }
-    S(4.93,2*H-.067,top,3.394,.296,3.299,ivory);
-    S(6.56,2*H-.086,top,.232,.539,3.306,paint);
-    S(6.588,2*H+.193,top,.298,.089,3.376,ivory);
-    solar(B,5.017,top*side,3.035,3.146,2*H+.151);
-    lightbar(X(4.87),2*H-.247,Z(top*side),1.48,.069,.203);
-    S(4.856,H+.012,top,2.984,.019,2.715,tile);
-    for(const t of [6.64,7.86])S(4.882,H+.027,t,2.837,.014,.09,b.trim);
-    S(6.21,1.753,top,.23,2.255,2.23,b.trim);
-    unit(geoPlane,X(6.338),1.753,Z(side*top),1.94,1.455,1,0xffffff,rot,0,0,board,false);
-    wallSign('二楼餐厅',6.34,2.674,side*top,1.65,.325,b.ink,'#fff3cd');
-    block(X(6.21),Z(side*top),.396,2.676);
-    const middle=start-run-rest/2;
-    S(4.85,H/2-.13,middle,3.28,.26,rest,stone);
-    for(const d of [3.36,6.34]){
-     S(d,H/4,middle,.25,H/2,.31,cream);
-     S(d,H/2-.125,middle,.28,.32,rest,ivory);
-     S(d,H/2+.328,middle,.182,.691,rest,ivory);
-     S(d,H/2+.688,middle,.221,.067,rest,cream);
-     S(d,H/2+1.079,middle,.081,.078,rest,rail);
-     for(const v of [-.51,.51])S(d,H/2+.891,middle+v,.068,.382,.07,rail)
-    }
-    const theta=Math.atan2(H/2,run),slope=Math.hypot(run,H/2);
-    for(let j=0;j<2;j++){
-     const toe=start-j*(run+rest),centre=toe-run/2,level=H*(.25+.5*j);
-     for(let k=0;k<12;k++){
-      const t=toe-(k+.5)*run/12,y=H*(j*12+k+1)/24;
-      S(4.85,y-.114,t,3.029,.228,run/12+.005,k%2?tile:0xddd9cd);
-      S(4.85,y+.007,t+.153,3.17,.015,.048,k===0||k===11?0xe0a742:0x716f68);
-      S(4.85,y+.007,t+.089,2.873,.014,.017,0x9d9e95)
-     }
-     S(4.85,level-.18,centre,3.19,.185,slope,stone,theta);
-     for(const d of [3.36,6.34]){
-      S(d,level-.112,centre,.245,.347,slope+.068,ivory,theta);
-      S(d,level+.326,centre,.185,.69,slope+.05,ivory,theta);
-      S(d,level+.689,centre,.227,.067,slope+.063,cream,theta);
-      S(d,level+1.079,centre,.072,.073,slope+.05,rail,theta);
-      for(let k=0;k<=6;k++){
-       S(d,level-H/4+k*H/12+.894,toe-k*run/6,.046,.382,.047,rail)
-      }
-     }
-    }
-    // Screen the low-headroom area. The higher end stays open underneath.
-    for(const d of [3.36,6.34]){
-     for(let n=0;n<23;n++){
-      const t=11.88+n*.33,length=start-t;
-      const h=H*.5*(Math.min(1,length/run)+Math.max(0,(length-run-rest)/run))-.18;
-      if(h>.1)S(d,h/2,t,.111,h,.137,cream)
-     }
-    }
-    S(4.85,1.188,11.94,3.02,2.38,.156,0xb3b19e);
-    block(X(4.85),Z(side*15.776),3.218,7.75);
-    // A sheltered stair identifier at the outer edge of the first tread.
-    for(const d of [3.38,6.32]){
-     S(d,.61,start-.06,.122,1.22,.119,b.trim);
-     S(d,1.227,start-.06,.155,.06,.155,ivory)
-    }
-    S(6.444,.89,start-.71,.093,.436,1.133,b.trim);
-    wallSign('二楼餐厅',6.496,.89,side*(start-.71),1.081,.348,b.ink,'#fff8da');
-    S(6.46,H+.39,top,.126,.549,2.308,b.trim);
-    wallSign((side<0?'←  ':'')+'二楼入口'+(side>0?'  →':''),6.532,H+.394,side*top,2.169,.403,b.ink,'#fff9eb')
-
-    // ---- 将这道室外楼梯封闭成室内楼梯间 ----
-    // 仅作用于 side=-1；墙边那道楼梯（side=1 的 stairEnd）保持原样。
-    // 墙体都落在 walk() 可走区 d∈[3.56,6.14] 之外，通行判定不变。
-    // 楼梯沿 t 从 end(顶) 到 start(底) 上升；入口在 start 端，墙收到 start-1.1 处留出开口。
-    const wallTopT=start-1.1,wallBotT=end-.3;
-    const wallMid=(wallTopT+wallBotT)/2,wallLen=wallTopT-wallBotT;
-    S(6.7,H,wallMid,.3,2*H,wallLen,paint);                 // 外侧长墙，挡住广场方向视线
-    S(6.86,H,wallMid,.06,2*H-.2,wallLen,0xd99075);         // 墙面暖色分层
-    for(const t of [9.6,13.1]){                             // 外墙采光窗（避开入口端）
-      S(6.9,H*1.28,t,.08,2.05,2.35,0x4e616a);
-      S(6.94,H*1.28,t,.05,1.82,2.12,0x8fa9ad);
-      for(const v of [-1.18,1.18])S(6.95,H*1.28,t+v,.07,2.15,.09,ivory);
-      for(const yy of [H*1.28-1.09,H*1.28+1.09])S(6.95,yy,t,.07,.1,2.45,ivory);
-      S(6.96,H*1.28,t,.06,2.1,.05,ivory);
-    }
-    // 入口在 start 端：只做高处门楣，地面留空让人走进楼梯间。
-    const endT=start+.28;
-    S(5.1,2*H-.75,endT,3.5,1.5,.3,paint);                  // 门楣（底边≈2H-1.5，地面畅通）
-    S(5.1,2*H+.02,endT,3.5,.16,.34,b.trim);
-    S(5.02,2*H+.2,wallMid,3.6,.18,wallLen+.6,ivory);       // 实心屋顶盖住原雨棚
-    S(5.02,2*H+.34,wallMid,3.7,.1,wallLen+.7,paint);
-    // 饭堂建筑左右两端的小侧门（按钮式门扇，纯装饰）
-    for(const eg of [-1,1]){
-      const et=eg*20.3;
-      S(.2,1.18,et,.5,2.36,1.5,0x4e616a);
-      S(.24,1.18,et,.05,2.12,1.3,0x6d858a);
-      S(.27,1.18,et,.03,1.7,.05,ivory);
-      S(.26,2.44,et,.1,.13,1.7,ivory);
-    }
+    railZ(3.17,-20.65,-lip);
+    railX(-20.65,.07,3.17);
    }
   }
  }
- return {build,walk}
+ return {build,walk,approach}
 })();

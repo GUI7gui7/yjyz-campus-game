@@ -591,10 +591,50 @@ flush();
 
 // The upper gym floor is one hall, with independently walkable exterior stairs.
 arena.build();
+// 三饭 sits against the west fence, clear of the ring road and track.
+{
+ const row=[['阳江猪肠碌',0x197673],['鲜虾云吞',0xb74832],['三饭 · 美食街',0x15585a],['手打柠檬茶',0x58804d],['椰汁清补凉',0xc16a35]];
+ const Z=byId.third.z;
+ road(-220.35,Z,5.15,34,.037);
+ for(const [i,[label,c]] of row.entries()){
+  const z=Z+(i-2)*5.6;
+  box(-221.12,1.58,z,3.16,3.16,5.4,0xe9c8a0);
+  box(-219.5,1.62,z,.11,1.76,4.89,0x493730);
+  box(-219.36,2.81,z,.3,.78,5.41,c);
+  sign(label,-219.19,2.8,z,4.57,.65,null,'#fff4ce',PI/2);
+  box(-220.8,3.27,z,4.04,.18,5.55,0x354e54);
+  box(-219.22,.52,z,.68,1.04,5.06,c);
+  box(-219.18,1.05,z,.81,.08,5.11,0xffedd4);
+  block(-220.79,z,3.89,5.4);
+  for(let j=-6;j<=6;j++)box(-218.96,2.31,z+j*.41,1.22,.11,.414,j%2?c:0xffe7b9,0,0,-.16);
+  for(const dz of [-2.31,2.31]){
+   post(-218.72,2.04,z+dz,.036,.57,0x754737);
+   ball(-218.72,1.86,z+dz,.16,.23,.16,0xffb238,0,true)
+  }
+  sign(['猪肠碌  ¥5','云吞  ¥8','阳江小吃','柠檬茶  ¥5','清补凉  ¥6'][i],-218.87,.56,z,2.43,.47,'#fff3d6','#694431',PI/2);
+  lightbar(-219.27,2.21,z,.09,.045,4.31);
+  for(const k of [-1,1]){
+   box(-219.435,1.72,z+k*1.54,.09,.74,.82,0xb87d4a);
+   sign(k<0?'现做':'招牌',-219.38,1.72,z+k*1.54,.76,.36,'#fce3ac','#84362d',PI/2)
+  }
+  for(let j=-4;j<=4;j++){
+   const t=z+j*.44;
+   if(i<3){
+    post(-219.12,1.16,t,.17,.13,0xfffaf0);
+    ball(-219.12,1.25,t,.16,.07,.16,j%2?0xf7bd65:0xf0e4b8)
+   }else{
+    post(-219.12,1.25,t,.105,.33,j%2?0xf9c653:0xe4efbf);
+    post(-219.12,1.43,t,.12,.04,0xffffff);
+    post(-219.12,1.52,t,.018,.21,c)
+   }
+  }
+ }
+ flush()
+}
 walkEW(-92,-215.5,-46,5.85,.026);walkEW(-105.5,-96,-80,4.72,.023);
 walkNS(-86.5,-143,-66,5,.025);
 walkNS(-33,-143,-105.5,4.6,.024);
-walkEW(-110,-108.7,-86.5,5,.024);walkEW(-117,-86.5,-66.3,5,.024);
+walkEW(-110,-108.7,-86.5,5,.024);walkEW(-117,-86.5,byId.food.x,5,.024);
 walkNS(byId.gym.x,-92,-86,5,.025);
 walkNS(-144,-92,69.5,5.35,.024);
 walkNS(-196,-245.5,-92,4.8,.026);
@@ -604,8 +644,8 @@ walkEW(-16.2,-144,-73,5.5,.033);
 mealHalls.build();
 // Connect each stair apron to the main north/south circulation paths.
 walkNS(-103.85,-133.3,-131,3.9,.035);
-walkEW(-139.62,-70.8,-53.35,3.37,.038);
-walkNS(-71.15,-96,-92,3.9,.039);
+walkEW(-139.62,byId.food.x-4.5,byId.food.x+13,3.37,.038);
+walkNS(byId.food.x-4.85,-96,-92,3.9,.039);
 
 // The entry is at the foot of the south wall stair. Keep the pavement
 // outside the closed kitchen wing all the way around the corner.

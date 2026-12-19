@@ -429,10 +429,13 @@ function walkTo(x,z){
    if(flight<0||flight>b.levels-2)return false;
    base=H*(flight+e)
   }else{
-   if(a<.29||abs(a-9)<.34||a>17.66)return false;
+   if(a>17.66)return false;
+   if(b.kind==='food'){
+    if(abs(v+7.92)<.44&&(a<.35||abs(a-9)<.35))return false
+   }else if(a<.29||abs(a-9)<.34)return false;
    // The doorway is 1.77 wide on screen. Keep the walkable gap inside the
    // frame so a player walking in at an angle never snags on a hidden edge.
-   if(v> -3.77&&!CX.some(cx=>abs(cx-u)<.85))return false;
+   if(b.kind!=='food'&&v> -3.77&&!CX.some(cx=>abs(cx-u)<.85))return false;
    if(b===activeB&&(b.id==='lib'?hit(roomBlocks,b.x+u,b.z+v,.195):hit(roomBlocks,x,z,.195)))return false
   }
  }
@@ -442,7 +445,8 @@ function walkTo(x,z){
  P.x=x;P.z=z;return true
 }
 function updateLayer(){
- const b=around(P.x,P.z,.15)||around(P.x,P.z,5.5);
+ // Furnish the hall in sight across the forecourt before the player enters.
+ const b=around(P.x,P.z,.15)||around(P.x,P.z,5.5)||mealHalls.approach(P.x,P.z);
  layer(b,Math.round(P.y/H)+1);
  if(inside(b)){mark(b.id);let invite=typeof currentInvite==='function'&&manual===b&&currentInvite();if(manual===b&&(!invite||invite.site!==b||!invite.level||activeF===invite.level&&roomAt(b)===invite.room)){toast('已到达'+b.name);manual=null}}
 }

@@ -139,12 +139,10 @@ function makeBuilding(b,k){
  for(let f=0;f<N;f++){
   oy=f*H;
   if(dining){
-   // Low tiled dividers preserve a view across the four dining sections.
+   // The centre aisle continues through the serving bays, under the beams.
    for(const u of [-9,0,9]){
-    box(u,.554,-7.92,.177,1.11,9.12,0xf1eadb);
-    box(u,1.117,-7.92,.238,.079,9.12,diningTrim);
     box(u,3.419,-7.92,.329,.374,9.12,ivory);
-    for(const v of [-3.5,-7.92,-12.19])box(u,1.813,v,.29,3.626,.318,ivory)
+    for(const v of [-7.92,-12.19])box(u,1.813,v,.29,3.626,.318,ivory)
    }
    box(0,1.81,-12.31,36,3.62,.07,0xe9e1d0);
    for(const v of [-3.13,-.71])box(0,.049,v,41.95,.013,.067,diningTrim);
@@ -185,20 +183,8 @@ function makeBuilding(b,k){
    if(!hasRoom(b,f+1,i+1))continue;
    if(kind==='office'&&f===1&&abs(cx)<6){exhibitBays(Math.sign(cx));continue}
    if(dining){
-    // Open food hall portals, a visible stainless sill and a high transom.
-    box(cx,3.18,-3.393,8.99,.84,.211,0xf4e9d6);
-    box(cx,2.728,-3.39,8.99,.113,.262,diningTrim);
-    box(cx,.046,-3.405,1.89,.037,.423,0x909e97);
-    for(const s of [-1,1]){
-     const u=cx+s*2.68;
-     box(u,.384,-3.409,3.502,.77,.182,0xe9e1d1);
-     box(u,.796,-3.402,3.546,.079,.325,diningTrim);
-     box(u,.155,-3.402,3.546,.216,.209,0xb6ada0);
-     box(cx+s*.94,1.368,-3.396,.106,2.736,.248,diningTrim);
-     for(let n=1;n<=3;n++)box(cx+s*(.94+n*.864),1.747,-3.397,.055,1.882,.087,0x738a88);
-     box(u,2.243,-3.396,3.506,.052,.105,0x738a88)
-    }
-
+    box(cx,3.3,-3.393,9,.55,.211,0xf4e9d6);
+    box(cx,3.01,-3.39,9,.06,.262,diningTrim);
     continue
    }
    box(cx,.47,-12.42,9,.94,.16,wall);box(cx,3.26,-12.42,9,.68,.16,wall);

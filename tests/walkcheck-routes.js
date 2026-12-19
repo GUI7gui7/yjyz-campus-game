@@ -256,7 +256,7 @@ for(const b of routedSites)for(const side of [-1,1])test('walk '+b.id+' '+b.leve
    if(lev===1)forbidden.push(c-.75);
    if(lev===b.levels)forbidden.push(c+.75);
    // Centre divider, nonexistent flight and a solid wall beside the outer door.
-   if(b!==byId.office||lev!==1)forbidden.push(side*11.36);
+   if(b.kind!=='food'&&(b!==byId.office||lev!==1))forbidden.push(side*11.36);
    for(const u of forbidden){
     walkU(b,u,-1.68);
     assert(expectBlocked(b,u,-4.5)>-3.12,'missing stair or room barrier '+here());
@@ -291,6 +291,29 @@ for(const b of routedSites)test('teleports '+b.id,()=>{
    walkU(b,xs[n-1],-1.68,'room exit');assertFloor(b,lev);roomSpawns++
   }
  }
+});
+for(const b of [byId.food,byId.food2]){
+ for(const f of [1,2])test(b.name+' '+f+'F both side doors and open cross aisle',()=>{
+  go(b.id,f);
+  walkU(b,0,-4);
+  for(const u of [-13.5,13.5]){
+   walkU(b,u,-4);walkU(b,u,f===1?5:1.5);walkU(b,u,-4);
+   assert.equal(P.y,(f-1)*H)
+  }
+  walkU(b,0,-4);walkU(b,0,f===1?6:1.5)
+ });
+ test(b.name+' flat entrance and retained wall stair',()=>{
+  go(b.id);
+  walkU(b,4,7);walkU(b,4,4.8);walkU(b,20,4.8);assert.equal(P.y,0);
+  walkU(b,20,7);walkU(b,-22,7);walkU(b,-22,-12);assert.equal(P.y,H);
+  walkU(b,-22,1.6);assert.equal(P.y,0)
+ })
+}
+test('gym north stair and ground floor store',()=>{
+ const x=byId.gym.x;
+ go('gym',1);segment(x,-83.9);segment(x-18,-83.9);assert.equal(P.y,H);
+ segment(x,-83.9);segment(x,-81);segment(x+10.5,-81);assert(arena.atShop(P.x,P.z));
+ assert.equal(P.y,0)
 });
 // Test connectivity independently from the teleports. Build a conservative
 // metre grid from walkTo, excluding building interiors, stairs and water, then

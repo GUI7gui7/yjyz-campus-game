@@ -250,6 +250,39 @@ const arena=(()=>{
    lightbar(-157+i*1.3,H+5.083,-76.69,.19,.067,.19)
   }
  }
+ function kiosk(){
+  // North entrance. Leave the line between the doorway and stair foot open.
+  const x=-135.5,z=-84.48;
+  blockAt(1,x,z,8.2,2.4);
+  box(x,1.53,z-.89,8.1,3.06,.23,0x176961);
+  box(x,.49,z+.88,8,.98,.6,0x19897c);
+  box(x,1.01,z+.88,8.2,.082,.74,ivory);
+  box(x,2.99,z,8.4,.69,2.62,0x186c62);
+  sign('小 卖 部',x,3,z+1.325,4,.58,null,'#fff6cb');
+  sign('饮品  2 元起',x-2.45,.55,z+1.2,2.15,.44,'#12584f','#fff8ce');
+  sign('牛奶面包  5 元',x+2.4,.55,z+1.2,2.36,.44,'#12584f','#fff8ce');
+  for(const k of [-1,1]){
+   lightbar(x+k*1.95,2.61,z+.9,3.41,.06,.16);
+   for(let j=0;j<6;j++){
+    const u=x+k*(1.38+j*.36);
+    post(u,1.31,z+.83,.125,.49,0xb4dee4);
+    post(u,1.32,z+.83,.13,.18,k<0?0x3687ab:0xf8be4d);
+    post(u,1.6,z+.83,.075,.11,0xf7f5eb)
+   }
+  }
+  for(const k of [-1,1])box(x+k*4,1.44,z,.16,2.88,2.41,ivory);
+  for(let j=0;j<3;j++){
+   const y=1.06+j*.51;
+   box(x,y,z-.48,7.9,.075,.72,0xfce4c3);
+   for(let i=-11;i<=11;i++){
+    const a=x+i*.334;
+    box(a,y+.195,z-.35,.231,.32,.25,[0xffb644,0xba412e,0x6cc7d0,ivory][(i+12+j)%4])
+   }
+  }
+  sign('小卖部 →',-144.6,2.7,-85.53,2.5,.43,teal);
+  sign('北门　·　楼梯 ↑　小卖部',-147.3,2.61,-86.03,4.21,.48,teal,'#fff',PI);
+  sign('北梯　上二楼 →',-151.8,2.74,-86.04,3.23,.48,teal,'#fff',PI)
+ }
  function groundHall(){
   // Distinct activity areas with a free central cross aisle.
   for(const x of [-157,-135.5])for(const z of [-76,-62]){
@@ -303,8 +336,8 @@ const arena=(()=>{
  function build(){
   obstacles[1].length=obstacles[2].length=0;
   const saveX=ox;ox+=shift;
-  try{shell();groundHall();stage();badminton();basketball();flush()}finally{ox=saveX}
+  try{shell();groundHall();kiosk();stage();badminton();basketball();flush()}finally{ox=saveX}
  }
- return {build,walk:(x,z,y)=>walk(x-shift,z,y),room:(x,z,f)=>room(x-shift,z,f),
+ return {build,atShop:(x,z)=>abs(x-shift+135.5)<4.37&&z> -83.22&&z< -80.45,walk:(x,z,y)=>walk(x-shift,z,y),room:(x,z,f)=>room(x-shift,z,f),
   spawn(f,n){const [x,z,a]=spawn(f,n);return [x+shift,z,a]}}
 })();

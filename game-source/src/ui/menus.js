@@ -28,6 +28,14 @@ function indoorMap(canvas){
   box(X(x)-9,132,18,8,goal?'#f28a29':'#fff8de');
   label(f+'0'+(i+1),X(x),72,25,goal?'#913f10':'#245162')
  }
+ if(b.kind==='food'){
+  box(36,51,288,99,'#c9e5df');
+  label('用 餐 区',180,82,26,'#225e57');
+  for(const x of [-13.5,0,13.5]){
+   box(X(x)-15,165,30,12,'#fff8de');
+   label(x?'侧门':'正门',X(x),122,17,'#276363')
+  }
+ }
  for(let x of [-19.5,19.5]){
   const u=X(x);
   box(u-12,50,24,87,'#739594');box(u-10,52,20,85,'#eef3ed');
@@ -36,7 +44,7 @@ function indoorMap(canvas){
   if(f<b.levels)label('↑',u,91,22,'#315769');
   if(f>1)label('↓',u,116,22,'#315769')
  }
- if(!nav.arrived){
+ if(walkGuide.active()&&!nav.arrived){
   const x=X(nav.x),z=Z(nav.z),n=roomAt(b);
   c.beginPath();c.moveTo(X(u),Z(v));
   if(n){c.lineTo(X(roomXs(b,f)[n-1]),Z(v));c.lineTo(X(roomXs(b,f)[n-1]),Z(-1.7))}
@@ -44,7 +52,7 @@ function indoorMap(canvas){
   c.lineTo(x,z);c.strokeStyle='#df8133';c.lineWidth=4;c.setLineDash([6,5]);c.stroke();c.setLineDash([]);
   c.beginPath();c.arc(x,z,8,0,TAU);c.fillStyle='#ee8428';c.strokeStyle='#fff';c.stroke();c.fill()
  }
- const caption=nav.bridge?'沿连廊前往'+goal().name:nav.arrived?'已到达 '+f+(nav.room?'0'+nav.room:' 楼'):nav.room?'前往 '+f+'0'+nav.room:nav.text;
+ const caption=b.kind==='food'&&!walkGuide.active()?'刷卡用餐':nav.bridge?'沿连廊前往'+goal().name:nav.arrived?'已到达 '+f+(nav.room?'0'+nav.room:' 楼'):nav.room?'前往 '+f+'0'+nav.room:nav.text;
  label(caption,180,196,23,nav.arrived?'#086d62':'#905026');
  c.translate(clamp(X(u),18,342),clamp(Z(v),60,171));c.rotate(-P.yaw+yawOf(b));
  c.beginPath();c.moveTo(0,-17);c.lineTo(12,12);c.lineTo(0,6);c.lineTo(-12,12);c.closePath();
@@ -139,6 +147,7 @@ function mapMenu(id=goal().id){
  html+='<svg id="mapPlayer" aria-label="你的位置" viewBox="-16 -16 32 32" style="left:'+(50+(P.x+18)/4.31)+'%;top:'+(50+(P.z+83)/3.62)+'%;transform:translate(-50%,-50%) rotate('+(-P.yaw)+'rad)"><path d="M0 -14 11 11 0 6 -11 11Z" fill="#086c9d" stroke="white" stroke-width="2.8"/></svg>';
  let b=byId[id],where=inside(b)&&b===activeB?'当前在 '+activeF+' 楼':Math.round(METRE*dist(P.x,P.z,...gateAt(b)))+' 米';
  html+='</div><select id="pickPlace" aria-label="按名称选择地点" style="width:100%;border:1px solid #c3d6d3;border-radius:10px;background:#fff;padding:9px;margin:12px 0 0" onchange="mapMenu(this.value)">'+spots.map(s=>'<option value="'+s.id+'" '+(s===b?'selected':'')+'>'+s.name+(s.levels?' · '+s.levels+' 层':'')+'</option>').join('')+'</select><div id="mapctrl"  class="row between wrap"><div><strong>'+b.name+'</strong><div class="muted">'+b.note+' · '+where+'</div></div><div class="row wrap">'+btn('步行到这里',"targetSite('"+id+"')",'go')+'</div></div>';
+ if(id==='gym')html+='<div class="row wrap line">'+btn('一楼北门 · 小卖部',"walkGuide.to('gym',1,3,'体育馆 · 小卖部','买东西',()=>buySnack(false),{shop:true,near:()=>P.y<.2&&arena.atShop(P.x,P.z)})")+'</div>';
  if(id==='office')html+=historyButtons();
  if(id==='swan')html+='<div class="row wrap line">'+btn('喂鸭子','duckPond.start()','go')+'<span class="muted">南岸 · 让五只鸭子吃饱</span></div>';
  if(id==='lib')html+='<div class="row wrap line">'+btn('缺口圆楼俯瞰',"districtAir('library')")+btn('前往阅览室',"walkGuide.to('lib',1,2)",'go')+'</div>';
@@ -186,6 +195,7 @@ function mapMenu(id=goal().id){
  context.restore()
 }
 function targetSite(id){
+ if(id==='third')return walkGuide.to(id,0,0,'三饭 · 美食街','逛三饭',()=>buySnack(true),{radius:2.2});
  const b=byId[id];if(!b)return;
  walkGuide.to(id,b.levels?1:0,0,b.name,'结束指引',null,{group:'地图标记'})
 }
@@ -197,6 +207,7 @@ function galleryHelp(){
 function floorMenu(id){
  let b=byId[id],f=b===activeB?activeF:1;
  let html='<div class="floors">'+Array.from({length:b.levels},(_,i)=>btn(i+1+' 楼<span>'+(i+1===f?'当前楼层':b.id==='office'&&i===0?'架空层':openSchool(b)&&i===0?'102 – 103':(i+1)+'01 – '+(i+1)+'04')+'</span>',"walkGuide.to('"+id+"',"+(i+1)+")",'floor '+(i+1===f?'active':''))).join('')+'</div>';
+ if(id==='gym')html+='<div class="row wrap line">'+btn('一楼北门 · 小卖部',"walkGuide.to('gym',1,3,'体育馆 · 小卖部','买东西',()=>buySnack(false),{shop:true,near:()=>P.y<.2&&arena.atShop(P.x,P.z)})")+'</div>';
  if(id==='office')html+=historyButtons();
  html+='<h3>'+((id==='office'&&f===1)?'一楼为开放通道':'这一层')+'</h3><div class="row wrap">'+CX.map((_,j)=>!hasRoom(b,f,j+1)?'':btn(roomName(b,f,j+1),"walkGuide.to('"+id+"',"+f+","+(j+1)+")")).join('')+'</div><br>'+btn('指引到楼外',"walkGuide.to('"+id+"')")+' '+btn('校园地图',"mapMenu('"+id+"')");
  if(isSeniorBlock(b)||id==='lab')html+='<div class="row wrap line">'+btn('查看状元廊',"mapMenu('zhuangyuan')")+'</div>';

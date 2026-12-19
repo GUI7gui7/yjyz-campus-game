@@ -141,6 +141,12 @@ const walkGuide=(()=>{
     if(u> -18.2)return [[b.x-19,P.z]];
     return [[b.x-19,z]]
    }
+   if(f===1&&routeStop.shop){
+    if(P.z> -80.65&&abs(u)>.46)return [[b.x,P.z]];
+    if(P.z> -80.65)return [[b.x,-81]];
+    if(P.z< -81.35)return [[P.x,-81]];
+    return [[b.x+10.5,-81]]
+   }
    if(f===1){
     const [x,z]=arena.spawn(f,routeStop.room);
     return [[abs(P.z-z)>.42?P.x:x,z]]
