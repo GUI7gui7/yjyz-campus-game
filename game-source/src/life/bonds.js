@@ -340,6 +340,8 @@ const classPostcards=(()=>{
   if(step===2&&available(r)&&!r.letter)r.letter='new';
   r.pending=step===0&&r.afterClass?{event:'lesson',at:r.afterClass}:null;
   r.afterClass=null;r.step++;saveStory();
+  if(typeof questFX!=='undefined')questFX.banner('✓','同窗来信 · '+p.name,routes[step].title,
+   r.letter==='new'?'她有话想单独跟你说。':'明信片又完成了一张。');
   novel.show({title:routes[step].title,actor:p.name,mood:r.state==='dating'?'blush':'smile',
    lines:[['我',v.label],[step===3?'旁白':p.name,v.line]],next:show,back:list})
  }
@@ -359,13 +361,24 @@ const classPostcards=(()=>{
   else exercise()
  }
  function agree(i,mode='dating'){
-   const r=stories[i];
-   if(!r||!available(r)||!['dating','friends','wait'].includes(mode))return false;
-   decide(r,mode);active=i;invitation=-1;
-   remember(r,'等我两分钟','那天放学，我们在路灯下慢慢往前走。',mode==='wait'?'我想再想想。':mode==='dating'?'我也喜欢你。':'我们做朋友吧。',mode==='wait'?'好，不着急。':mode==='dating'?'那明天放学见。':'好，明天见！');
-   saveStory();return true
+  const r=stories[i];
+  if(!r||!available(r)||!['dating','friends','wait'].includes(mode))return false;
+  decide(r,mode);active=i;invitation=-1;
+  remember(r,'等我两分钟','那天放学，我们在路灯下慢慢往前走。',mode==='wait'?'我想再想想。':mode==='dating'?'我也喜欢你。':'我们做朋友吧。',mode==='wait'?'好，不着急。':mode==='dating'?'那明天放学见。':'好，明天见！');
+  saveStory();return true
  }
- return {show,list,choose,toggle,reply,history,travel,friends,progressText,eventDone,agree,letter,date,summary,
+ // The campus needs to know who is standing where and what each of them still
+ // wants, so a classmate can be met on foot instead of through a menu.
+ function worldInfo(){
+  return people.map((p,i)=>{
+   const r=stories[i];
+   return {name:p.name,index:i,state:r.state,step:r.step,pending:!!r.pending,
+    letter:r.letter||'',started:r.step>0||r.history.length>0||r.state!=='meet',
+    canAsk:canAsk(r),canMeet:canMeet(r),dates:r.dates.length,dateReady:!!r.dateReady,
+    title:p.title,line:p.line}
+  })
+ }
+ return {show,list,choose,toggle,reply,history,travel,friends,progressText,eventDone,agree,letter,date,summary,worldInfo,
   snapshot:()=>({active,muted,states:stories.map(s=>s.state),waiting:stories.map(s=>s.letter==='later')})}
 })();
 const heartStory={open:classPostcards.show,summary:classPostcards.summary,onMoment:classPostcards.eventDone};

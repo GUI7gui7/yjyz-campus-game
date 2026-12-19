@@ -98,6 +98,12 @@ assert.ok(startup.includes("attempts>=2"), 'The repair must not loop forever');
 // The boot sequence must be guarded so a thrown init cannot strand the page.
 assert.ok(read('dist/campus.js').includes('function bootCampus()'));
 assert.ok(read('dist/campus.js').includes("window.campusFailed('校园启动失败，请重新加载。')"));
+// The postcard classmates have to ship with the game, not only in the source.
+const bundle = read('dist/campus.js');
+assert.ok(bundle.includes('const campusFriends'), 'The campus classmates module must be bundled');
+assert.ok(bundle.includes('stationWalker'), 'The standing classmates must be in the bundle');
+for (const name of ['林溪', '周遥', '许棠', '陆扬'])
+  assert.ok(bundle.includes("'" + name + "'"), name + ' must ship with the game');
 const worker = read('dist/campus-offline.js');
 const photo = bytes('dist/brother.png');
 expected[versioned('brother.png',photo)] = integrity(photo);

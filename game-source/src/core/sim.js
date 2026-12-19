@@ -506,12 +506,14 @@ function go(id,level=0,room=0){
 }
 const walkers=[],names=['小林','阿乐','小晴','子轩','阿澄','晓雨','小冉','阿杰','小程','柏言','阿昕','嘉琪','文浩','梓欣','雨桐','阿源'];
 // One fixed spot per nickname. Keep the original rotating list and invite IDs.
+// The postcard classmates are stationed separately: they have their own scenes,
+// so they must not take a slot in the road conversation cast.
 const campusNicknames={233:'小v',238:'丁真',250:'舍',254:'大哥',258:'分志'};
 const studentName=id=>campusNicknames[id]||names[id%names.length];
 // Keep the full rig only for nearby students. A stable actor ID keeps the same
 // uniform, name and invitations when the player comes back from another area.
 const studentPool=Array.from({length:32},()=>[]);
-const friendPool=new Map(Object.keys(friendLooks).map(name=>[name,[]])),shownFriends=new Set();
+const friendPool=new Map([...Object.keys(friendLooks),...Object.keys(postcardLooks)].map(name=>[name,[]])),shownFriends=new Set();
 function rigPool(w){return friendPool.get(w.name)||studentPool[w.i%32]}
 function studentRig(w){
  const pool=rigPool(w);
@@ -531,6 +533,16 @@ function walker(i,points,offset,speed,mode=0,zone='plaza',rank=0,face=null){
   building:mode===2?sites[i-92]:null,side:0,nextPose:0,name:studentName(i)})
 }
 function lane(x,start,sign){let z1=-23,z2=70;return [ [[x,z1],[x,z2]], sign>0?start-z1:z2-z1+z2-start ]}
+// A classmate from the postcard story holds one corner of the campus. Station
+// walkers never join the crowd shuffle, so the player always finds them where
+// they were left, and they turn to face whoever walks up.
+const stationPosts=[];
+function stationWalker(i,name,x,z,zone){
+ const mesh=new T.Group();mesh.visible=false;
+ stationPosts.push({x,z});
+ walkers.push({i,mesh,body:null,speed:0,segs:[],d:0,offset:0,mode:0,zone,rank:0,face:null,phase:i*1.73,angle:null,
+  building:null,side:0,nextPose:0,name,station:{x,z,angle:0}})
+}
 // Parallel routes give companions the same pace without putting anyone
 // directly behind their friend at a turn. Keep the first IDs used in saves.
 for(let i=0;i<22;i++){
@@ -600,6 +612,14 @@ waitTogether(252,'dorm',-29,-190.38,.95);
 waitTogether(254,'gym',byId.gym.x+6,-49.35,1.03,true);
 waitTogether(257,'lake',-15,-64.3,1.5);
 waitTogether(259,'lake',46,-67.1,.27);
+// The postcard classmates wait where their story says they would be. The
+// player meets them on foot, the way they meet in the diary. Every post sits
+// inside a spot the walking guide already treats as reached, so the guide can
+// always walk the player to them.
+stationWalker(300,'林溪',44.6,-68.4,'lake');
+stationWalker(301,'周遥',0,-33,'class');
+stationWalker(302,'许棠',45.8,-82.4,'lake');
+stationWalker(303,'陆扬',-97.5,12.2,'gym');
 // Keep the lake-bound students on the ground as the player climbs above them.
 for(const side of [-1,1])for(let i=0;i<2;i++){
  const lane=side*(10.92+.085*i),cross=-53.17-side*.81,under=side*.53;
@@ -636,36 +656,46 @@ function people(dt){
  const aerial=typeof air!=='undefined'&&air;
  const limit=compact?19:32,range=compact?38:53,canChat=!activeB||localZ(activeB,P.z)>=-3.2||activeB===byId.office&&P.y<.1&&abs(P.x)<17.65;
  const px=aerial?.x??P.x,pz=aerial?.z??P.z,dir=cam.getWorldDirection(crowdView);
- nearPerson=null;let nearest=2.8;
+ nearPerson=null;let nearest=2.8,nearestPost=null,postDist=4.4;
  const partner=typeof mealInvites!=='undefined'?mealInvites.companion?.()?.name:null;
  shownFriends.clear();
  if(activeB?.kind==='school')classmates.tick(period,partner,shownFriends);
  crowdNearby.length=crowdShown.length=0;
  for(const w of walkers){
   const {segs,d,zone}=w;
-  w.pace=w.face===null?w.speed*(period===0||period===5?1.08:period===3&&zone==='meal'?1.15:1):0;
-  w.offset=(w.offset+dt*w.pace/METRE+d)%d;
-  w.phase+=dt*w.pace*5.03;
   w.keep=false;
-  if(w.i===254||w.name===partner)continue; // Keep IDs for contacts without duplicating a special character.
-  if(w.rank>=crowdRhythm[zone][period]||w.mode===2&&(period===1||period===4)&&w.building!==activeB)continue;
-  let s=segs[w.segment||0];
-  if(w.offset>=s.end||w.offset<s.end-s.len){
-   w.segment=segs.findIndex(k=>k.end>w.offset);s=segs[w.segment]||segs[0]
+  if(w.station){
+   // A story classmate stands still and watches the player come closer.
+   w.pace=0;w.x=w.station.x;w.z=w.station.z;
+   w.segmentAngle=Math.atan2(px-w.x,pz-w.z)
+  }else{
+   w.pace=w.face===null?w.speed*(period===0||period===5?1.08:period===3&&zone==='meal'?1.15:1):0;
+   w.offset=(w.offset+dt*w.pace/METRE+d)%d;
+   w.phase+=dt*w.pace*5.03;
+   if(w.i===254||w.name===partner)continue; // Keep IDs for contacts without duplicating a special character.
+   if(w.rank>=crowdRhythm[zone][period]||w.mode===2&&(period===1||period===4)&&w.building!==activeB)continue;
+   let s=segs[w.segment||0];
+   if(w.offset>=s.end||w.offset<s.end-s.len){
+    w.segment=segs.findIndex(k=>k.end>w.offset);s=segs[w.segment]||segs[0]
+   }
+   const t=1-(s.end-w.offset)/s.len;
+   w.x=s.x+t*s.dx;w.z=s.z+t*s.dz;w.segmentAngle=w.face??s.angle
   }
-  const t=1-(s.end-w.offset)/s.len;
-  w.x=s.x+t*s.dx;w.z=s.z+t*s.dz;w.segmentAngle=w.face??s.angle;
   const dx=w.x-px,dz=w.z-pz,d2=dx*dx+dz*dz;
   if(d2>range*range||!aerial&&d2>85&&dx*dir.x+dz*dir.z<-.1*Math.sqrt(d2))continue;
-  w.y=w.building&&w.building===activeB&&inside(activeB)?(activeF-1)*H:0;
+  w.y=w.station?0:w.building&&w.building===activeB&&inside(activeB)?(activeF-1)*H:0;
   w.distance=Math.sqrt(d2);
   w.priority=w.distance+(abs(P.y-w.y)>1.8?6:0)-(w.body?2.5:0);
   crowdNearby.push(w)
  }
  crowdNearby.sort((a,b)=>a.priority-b.priority);
  for(const w of crowdNearby){
-  if(crowdShown.length>=limit)break;
+  if(crowdShown.length>=limit&&!w.station)break;
   if(shownFriends.has(w.name))continue;
+  if(w.station){
+   // A story classmate keeps the spot it was given: no sidestep, no push.
+   w.cx=w.station.x;w.cz=w.station.z;w.keep=true;crowdShown.push(w);continue
+  }
   // Preserve a small gap to the player and other walkers. Lateral offsets
   // are tested against the static campus and temporary fair separately.
   let x=w.x,z=w.z;
@@ -681,6 +711,9 @@ function people(dt){
   }
   if(avoidPlayer)giveWay(P.x,P.z,1.32);
   for(const q of crowdShown)if(abs(q.y-y)<1)giveWay(q.cx,q.cz,.83);
+  // Give the story classmates their own space, so a passing student does not
+  // walk through the girl the player came to talk to.
+  for(const f of stationPosts)giveWay(f.x,f.z,.92);
   let side=desired||w.side*max(0,1-dt*4);
   if(abs(side)<.01)side=0;
   function clearPath(u,v){
@@ -720,12 +753,16 @@ function people(dt){
   mesh.rotation.y=w.angle+(w.mode===3?.14*sin(gameSec*1.25+w.i):0);
   const dis=dist(x,z,P.x,P.z);
   if(!aerial&&dis<nearest&&abs(P.y-y)<1.2&&canChat){nearPerson=w;nearest=dis}
+  // A classmate who is waiting for the player is worth more than a passer-by
+  // who happens to stand a little closer.
+  if(!aerial&&w.station&&dis<postDist&&abs(P.y-y)<1.2&&canChat){nearestPost=w;postDist=dis}
   if(gameSec>=w.nextPose){
    w.body.userData.pose(w.phase,w.mode===3?0:1,gameSec);
    w.nextPose=gameSec+(w.distance<10?0:w.distance<21?.04:.083)
   }
  }
  if(activeB?.kind!=='school')for(let m of indoorPeople){const [x,z]=pointAt(activeB,m.position.x-activeB.x,m.position.z-activeB.z);m.visible=dist(x,z,P.x,P.z)<14;if(m.visible)m.userData.pose(0,0,gameSec)}
+ if(nearestPost)nearPerson=nearestPost;
 }
 function lighting(){
  const dusk=clamp((time-1030)/87,0,1),night=max(clamp((time-1100)/62,0,1),clamp((399-time)/78,0,1)),morning=clamp((421-time)/55,0,1);

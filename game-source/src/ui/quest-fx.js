@@ -148,7 +148,15 @@ const questFX=(()=>{
   const out=[];
   if(!list?.length)return out;
   const who=giver(),mate=companion();
-  let quest=null,questD=99,ready=null;
+  let quest=null,questD=99,ready=null,storyReady=null;
+  // The story classmates are marked first. Their bubble is the one the player
+  // should follow, so a passer-by never takes the spot.
+  for(const w of list){
+   if(w.distance>38)continue;
+   if(!campusFriends.isFriend(w.name))continue;
+   if(campusFriends.waiting(w.name)){out.push({w,kind:'love'});continue}
+   if(!storyReady&&w.distance<24)storyReady=w
+  }
   for(const w of list){
    if(w.distance>38)continue;
    if(who&&w.name===who){
@@ -156,9 +164,11 @@ const questFX=(()=>{
     continue
    }
    if(mate&&w.name===mate){out.push({w,kind:'love'});continue}
+   if(campusFriends.isFriend(w.name))continue;
    if(!ready&&w.distance<24&&encounters.offer(w))ready=w
   }
   if(quest)out.unshift({w:quest,kind:'quest'});
+  if(storyReady)out.push({w:storyReady,kind:'ready'});
   if(ready)out.push({w:ready,kind:'ready'});
   return out.slice(0,MAX_BUBBLE)
  }

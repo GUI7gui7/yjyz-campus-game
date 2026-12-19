@@ -1,4 +1,4 @@
-name: Private game checks
+name: Game checks
 on:
   push:
   pull_request:
@@ -7,7 +7,6 @@ permissions:
   contents: read
 jobs:
   check:
-    if: github.event.repository.private == true
     runs-on: ubuntu-latest
     timeout-minutes: 8
     steps:
@@ -30,3 +29,7 @@ jobs:
           node tests/broadcast.cjs
       - name: Test campus routes
         run: node tests/walkcheck.cjs
+      - name: Check the campus classmates
+        run: node tests/interaction.cjs
+      - name: Check the loading screen
+        run: node tests/loading.cjs

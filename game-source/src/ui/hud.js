@@ -83,7 +83,12 @@ function activity(){
   if(P.x>57.5&&P.x<77.5&&abs(P.z+67.3)<4.85){location='高三楼外';label='查看高考倒计时';fn=seniorBoard.config}
   else if(P.x>80.9&&P.x<116&&abs(P.z+67.3)<4.85){location='高三庭院';label='去楼外看大屏';fn=seniorBoard.show}
   if(fair.near()){location='校庆广场';label='参加校园活动';fn=openEvents}
-  if(nearPerson&&!vista&&!fn){
+  const friend=nearPerson?campusFriends.sceneOf(nearPerson.name):null;
+  if(friend){
+   // A classmate standing here outranks the place itself. A person is more
+   // interesting than the view she happens to be looking at.
+   label=friend.label;fn=friend.act
+  }else if(nearPerson&&!vista&&!fn){
    const w=nearPerson,event=encounters.offer(w);
    label=event?.label||'和'+w.name+'同学说话';fn=event?.act||(()=>chat(w))
   }
@@ -101,6 +106,7 @@ let nextNotice=0,mailKey='',jobKey='',lastMapDraw=0;
 function jobHud(){
  mealInvites.tick();
  const food=mealInvites.summary(),heart=heartStory.summary(),q=chapterPath.info();
+ const friend=campusFriends.notice();
  const done=chapterPath.finished(),exam=term.preview(),spot=campusAgenda.current();
  const group=routeStop?walkGuide.group():'';
  const story=group==='校庆主线'||!group&&!done;
@@ -123,17 +129,18 @@ function jobHud(){
   $('jobTitle').textContent=name;
   $('journalBtn').title='任务和全部功能 (Tab) · '+name
  }
- const msg=food.alert?food:heart.alert?heart:null;
+ const msg=food.alert?food:friend?friend:heart.alert?heart:null;
  const key=msg?msg.title+'|'+msg.detail:'';
  if(mailKey!==key){
   mailKey=key;
   const ping=$('mailPing');
   ping.hidden=!msg;
   if(msg){
-   ping.classList.toggle('love',msg===heart);
-   ping.innerHTML='<i></i><b>'+esc(msg.title)+'</b><span>查看 ›</span>';
+   const isFriend=!!friend&&msg===friend;
+   ping.classList.toggle('love',isFriend||msg===heart);
+   ping.innerHTML='<i></i><b>'+esc(msg.title)+'</b><span>'+(isFriend?'带你去 ›':'查看 ›')+'</span>';
    ping.title=msg.detail;
-   ping.onclick=msg===food?mealInvites.open:heartStory.open
+   ping.onclick=isFriend?()=>campusFriends.guide():msg===food?mealInvites.open:heartStory.open
   }
  }
 }

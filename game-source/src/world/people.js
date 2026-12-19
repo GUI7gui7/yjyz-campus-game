@@ -1,5 +1,5 @@
 // Original low-poly students. Coordinates in metres, facing +Z.
-var {makeStudent,makeBrother,makeFriend,friendLooks,compilePupil,softShadow} = (() => {
+var {makeStudent,makeBrother,makeFriend,friendLooks,postcardLooks,compilePupil,softShadow} = (() => {
   const material = new THREE.MeshLambertMaterial({vertexColors:true});
   const library=new Map();
   const tau=Math.PI*2, sin=Math.sin, cos=Math.cos;
@@ -65,6 +65,16 @@ var {makeStudent,makeBrother,makeFriend,friendLooks,compilePupil,softShadow} = (
     '阿乐':{seed:4,hair:0x573723,accent:0xdf4246,kit:'hood'},
     '文浩':{seed:8,hair:0x2a2234,accent:0xf9c348,kit:'vest',glasses:true}
   };
+  // The postcard classmates are met on foot around the campus, never at a
+  // desk. They keep their own faces so the same girl stands at the lake and
+  // at the pavilion, but they do not join the classroom cast.
+  const postcardLooks={
+    '林溪':{seed:21,hair:0x3a2630,accent:0x6fd3c7,kit:'braid'},
+    '周遥':{seed:22,hair:0x232c3c,accent:0x8fb6f2,kit:'vest',glasses:true},
+    '许棠':{seed:27,hair:0x4c2f27,accent:0xf0a0b4,kit:'bow',glasses:true},
+    '陆扬':{seed:28,hair:0x2b2a36,accent:0xf3c14a,kit:'hood'}
+  };
+  const lookOf=name=>friendLooks[name]||postcardLooks[name];
   function design(seed,seated,staff,look) {
     let v=(seed+1009)*457;
     function random(){ v=(Math.imul(v,1664525)+1013904223)>>>0;return v/4294967296; }
@@ -416,7 +426,8 @@ var {makeStudent,makeBrother,makeFriend,friendLooks,compilePupil,softShadow} = (
     root.userData.pose();return root;
   }
   function makeFriend(name,seated=false){
-    const m=name==='大哥'?makeBrother(seated):makeStudent(friendLooks[name].seed,seated,null,name);
+    const look=lookOf(name);
+    const m=name==='大哥'?makeBrother(seated):makeStudent(look.seed,seated,null,name);
     m.name=name;
     return m
   }
@@ -454,6 +465,6 @@ var {makeStudent,makeBrother,makeFriend,friendLooks,compilePupil,softShadow} = (
     g.setAttribute('color',new THREE.Float32BufferAttribute(rgb,3));
     g.setIndex(idx);g.computeVertexNormals();return {g,material}
   }
-  return {makeStudent,makeBrother,makeFriend,friendLooks,compilePupil,softShadow};
+  return {makeStudent,makeBrother,makeFriend,friendLooks,postcardLooks,compilePupil,softShadow};
 })();
 
