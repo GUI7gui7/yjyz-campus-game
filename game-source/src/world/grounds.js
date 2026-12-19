@@ -505,15 +505,33 @@ for(let j=0;j<6;j++)rand(); // Ducks are animated in feed-ducks.js.
 // Shore plantings are placed with the final road and doorway checks below.
 flush();
 for(let s of [-1,1]){
- // The real entrance carries the school name on grey granite with a red coping.
- box(s*11,1.55,77,11,3.2,1.26,0xcac4b7);box(s*5.8,2.32,77,1.24,4.64,1.6,0xf2e6ce);
- box(s*11,3.23,77,11.2,.18,1.45,0xc0272d);block(s*11,77,11.32,1.59);
- sign('阳江市第一中学',s*11,1.86,76.35,9.22,1.74,null,'#c0272d',PI,'KaiTi')
- // Granite cladding is laid in panels; the joints catch the light.
- for(let j=0;j<5;j++)box(s*(7.1+j*2.05),1.55,76.34,.09,2.9,.06,0xb4ada0);
- box(s*11,2.02,76.33,11,.07,.07,0xb4ada0)
+ // South gate, seen from the square and from the aerial camera.
+ const x=s*11.1;
+ box(x,1.55,77,11,3.2,1.26,0xcac4b7);
+ box(x,.45,77,11.2,.9,1.52,0x716e65);
+ box(x,3.23,77,11.2,.18,1.45,0xc0272d);
+ block(x,77,11.32,1.59);
+ for(const side of [-1,1]){
+  sign('阳江市第一中学',x,1.98,77+side*.66,9.3,1.67,null,'#ab2326',side<0?PI:0,'KaiTi');
+  for(let j=0;j<5;j++)box(s*(7.1+j*2.05),1.53,77+side*.633,.028,3,.014,0xb4ada0)
+ }
+ box(s*5.8,2.32,77,1.24,4.64,1.6,0xf2e6ce);
+ box(s*5.8,2.26,76.17,.46,4.36,.09,0x9e4534);
+ box(s*5.8,.41,77,1.5,.82,1.88,0x665e56);
+ box(s*5.8,4.18,77,1.69,.22,2.03,0xa87851);
+ box(x,.21,75.4,9.4,.42,1.47,0xe4d8c5);
+ block(x,75.4,9.4,1.47);
+ box(x,.45,75.4,9.09,.11,1.28,0x476748);
+ for(let j=-6;j<=6;j++){
+  ball(x+j*.67,.58,75.51,.93,.56,.87,j%2?0x488059:0x699247,0,true);
+  for(let k of [-1,1])ball(x+j*.67+k*.15,.69,75.12,.21,.19,.21,k===1?0xffb662:0xed6659,0,true)
+ }
 }
-box(0,4.48,77,14.02,.32,2.04,0xe6e0d5);
+box(0,4.48,77,14.02,.32,2.74,0xe6e0d5);
+box(0,4.82,77,15.38,.36,3.27,0x9c3831);
+box(0,5.06,77,15.58,.12,3.39,0xead7b1);
+for(let j=-3;j<=3;j++)lightbar(j*1.78,4.29,76.2,.77,.07,.31);
+sign('南　门',0,4.663,75.34,2.11,.58,'#90332b','#ffedc1',PI,'KaiTi');
 perimeter.build();
 for(let z of [94,108])flat(0,.023,z,855,13.3,0x777d7a);
 for(let j=-20;j<20;j++)for(let z of [94,108])flat(j*18,.027,z,9,.12,ivory);

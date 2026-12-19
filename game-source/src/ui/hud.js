@@ -116,6 +116,10 @@ function activity(){
   label=routeStop.label;fn=walkGuide.use
  }
  if(bestFriend.near()&&(!walkGuide.reached(routeStop)||routeStop.label==='和大哥聊聊')){label='和大哥聊聊';fn=bestFriend.talk}
+ const duty=dormWardens.near();
+ if(duty&&!walkGuide.reached(routeStop)){
+  location=byId[duty].name+' · 值班处';label='和宿管'+dormDuty[duty].name+'说话';fn=()=>dormWardens.talk(duty)
+ }
  action=fn;
  if(tip!==label){tip=label;$('action').hidden=!label;$('action').innerHTML='<kbd>E</kbd>'+esc(label)}
  if(location!==placeTitle){placeTitle=location;$('location').innerHTML=icon('pin',16)+location}

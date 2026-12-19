@@ -63,6 +63,7 @@
     "activities/feed-ducks.js",
     "life/checkpoint.js",
     "ai/ai-companion.js",
+    "life/wardens.js",
     "core/main.js"
   ]
 }

@@ -612,7 +612,7 @@ waitTogether(243,'meal',-96,-112.1,.97,true);
 waitTogether(246,'meal',-80.1,-115.4,.31);
 waitTogether(248,'dorm',-134.4,-181.35,1.3);
 waitTogether(250,'dorm',-64,-187.4,.29);
-waitTogether(252,'dorm',-29,-190.38,.95);
+waitTogether(252,'dorm',-30.2,-196.7,.95);
 waitTogether(254,'gym',byId.gym.x+6,-49.35,1.03,true);
 waitTogether(257,'lake',-15,-64.3,1.5);
 waitTogether(259,'lake',46,-67.1,.27);

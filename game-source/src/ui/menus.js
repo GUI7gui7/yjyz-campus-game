@@ -148,6 +148,7 @@ function mapMenu(id=goal().id){
  let b=byId[id],where=inside(b)&&b===activeB?'当前在 '+activeF+' 楼':Math.round(METRE*dist(P.x,P.z,...gateAt(b)))+' 米';
  html+='</div><select id="pickPlace" aria-label="按名称选择地点" style="width:100%;border:1px solid #c3d6d3;border-radius:10px;background:#fff;padding:9px;margin:12px 0 0" onchange="mapMenu(this.value)">'+spots.map(s=>'<option value="'+s.id+'" '+(s===b?'selected':'')+'>'+s.name+(s.levels?' · '+s.levels+' 层':'')+'</option>').join('')+'</select><div id="mapctrl"  class="row between wrap"><div><strong>'+b.name+'</strong><div class="muted">'+b.note+' · '+where+'</div></div><div class="row wrap">'+btn('步行到这里',"targetSite('"+id+"')",'go')+'</div></div>';
  if(id==='third')html+='<div class="row wrap line">'+streetCarts.map((q,i)=>btn(q.name,'guideCart('+i+')')).join('')+'</div>';
+ if(dormDuty[id])html+=dormWardens.buttons(id);
  if(id==='gym')html+='<div class="row wrap line">'+btn('一楼北门 · 小卖部',"walkGuide.to('gym',1,3,'体育馆 · 小卖部','买东西',()=>buySnack(false),{shop:true,near:()=>P.y<.2&&arena.atShop(P.x,P.z)})")+'</div>';
  if(id==='office')html+=historyButtons();
  if(id==='swan')html+='<div class="row wrap line">'+btn('喂鸭子','duckPond.start()','go')+'<span class="muted">南岸 · 让五只鸭子吃饱</span></div>';
@@ -214,6 +215,7 @@ function floorMenu(id){
  let b=byId[id],f=b===activeB?activeF:1;
  let html='<div class="floors">'+Array.from({length:b.levels},(_,i)=>btn(i+1+' 楼<span>'+(i+1===f?'当前楼层':b.id==='office'&&i===0?'架空层':openSchool(b)&&i===0?'102 – 103':(i+1)+'01 – '+(i+1)+'04')+'</span>',"walkGuide.to('"+id+"',"+(i+1)+")",'floor '+(i+1===f?'active':''))).join('')+'</div>';
  if(id==='third')html+='<div class="row wrap line">'+streetCarts.map((q,i)=>btn(q.name,'guideCart('+i+')')).join('')+'</div>';
+ if(dormDuty[id])html+=dormWardens.buttons(id);
  if(id==='gym')html+='<div class="row wrap line">'+btn('一楼北门 · 小卖部',"walkGuide.to('gym',1,3,'体育馆 · 小卖部','买东西',()=>buySnack(false),{shop:true,near:()=>P.y<.2&&arena.atShop(P.x,P.z)})")+'</div>';
  if(id==='office')html+=historyButtons();
  html+='<h3>'+((id==='office'&&f===1)?'一楼为开放通道':'这一层')+'</h3><div class="row wrap">'+CX.map((_,j)=>!hasRoom(b,f,j+1)?'':btn(roomName(b,f,j+1),"walkGuide.to('"+id+"',"+f+","+(j+1)+")")).join('')+'</div><br>'+btn('指引到楼外',"walkGuide.to('"+id+"')")+' '+btn('校园地图',"mapMenu('"+id+"')");

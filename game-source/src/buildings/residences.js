@@ -1,5 +1,10 @@
 // The three residential silhouettes are built from a regular inhabited wing,
 // paired recesses, open portals and return wings. All distances are model units.
+const dormDuty={
+ d3:{name:'锋哥',seed:12,tint:0x528893,day:'球赛赢了？看你跑得这么快。进院直走，楼梯在走廊两头。',night:'嘘，别把整层都喊醒了。你室友刚还在门口等你呢。'},
+ d2:{name:'娜',seed:9,tint:0xe39b80,day:'今天晒的衣服记得收哦。上次那只落单的袜子，终于找到主人了。',night:'吹风机用完记得拔电。明早想多睡五分钟，今晚就把书包理好吧。'},
+ d1:{name:'国柱',seed:22,tint:0x758461,day:'我考考你，六楼最右边是哪间？对，604。认准门牌，别又走错啦。',night:'走廊里脚步放轻点。要是台灯坏了，明早拿下来我看看。'}
+};
 const residences=(()=>{
  const coral=0xc6816b,sand=0xe8ad8d,tile=0xd89679,sill=0xefe5d9,dark=0x544945;
  let skin,pv;
@@ -114,6 +119,11 @@ const residences=(()=>{
  function dorm(b){
   const w=b.id==='d1'?54:46,d=gateDepth(b),h=H*6,gap=3.23;
   roofRow();
+  // Duty station is on the side, leaving the axial footpath clear.
+  sign('宿管 · '+dormDuty[b.id].name,2.14,2.28,d+2.33,1.79,.44,'#164b50','#fff5ce');
+  box(3.18,.45,d+2,.82,.9,.69,0x845748);
+  box(3.18,.935,d+2,.91,.07,.76,0xe2bf91);
+  box(3.18,.99,d+2,.35,.04,.46,0xac3534,.19);
   if(!d){
    // One long bar with set-back ends and two taller stair heads.
    for(let s of [-1,1]){
@@ -159,11 +169,31 @@ const residences=(()=>{
     for(let k=-2;k<=2;k++)ball(lawnX+k*.801,.713,z+.704,.72,.55,.63,0x508457,k*.3,true)
    }
   }
-  // Ground passage into the courtyard. Upper storeys bridge the opening.
-  wing(0,d-depth/2,gap*2,depth,6,H,sand);
-  box(0,3.835,d-depth/2,gap*2,.25,depth,sill);
-  for(let v of [d-1.4,d-5.2,d-9.4])lightbar(0,3.677,v,2.4,.056,.224);
-  dormGate(b,d,10.4);
+  if(b.id==='d3'){
+   // A has a shallow arch with a flat deck and no upper rooms above it.
+   const arch=new T.Shape();
+   arch.moveTo(-gap,2.6);
+   arch.bezierCurveTo(-2.16,4.62,2.16,4.62,gap,2.6);
+   arch.lineTo(gap,4.52);arch.lineTo(-gap,4.52);arch.closePath();
+   const span=new T.ExtrudeGeometry(arch,{depth:3.2,bevelEnabled:false,curveSegments:24});
+   unit(span,0,0,d-2.6,1,1,1,0xeee0cb);
+   box(0,4.62,d-1,7.72,.2,3.6,0xb57960);
+   box(0,4.78,d-1,7.88,.12,3.72,0xf2e7d4);
+   for(const side of [-1,1])lightbar(side*1.08,3.92,d-.94,.46,.06,1.26);
+   for(const side of [-1,1]){
+    const x=side*(gap+.46);
+    box(x,2.26,d-.985,.92,4.52,3.25,0xece0cc);
+    lightbar(x,2.71,d+.66,.66,.12,.1);
+    box(x,.25,d+.28,.93,.5,.76,dark)
+   }
+   box(-6.51,1.66,d+.16,4.95,1.21,.28,0x84453d);
+   sign(b.name,-6.51,1.66,d+.32,4.72,.98,'#84453d','#ffefd0',0,'KaiTi')
+  }else{
+   wing(0,d-depth/2,gap*2,depth,6,H,sand);
+   box(0,3.835,d-depth/2,gap*2,.25,depth,sill);
+   for(let v of [d-1.4,d-5.2,d-9.4])lightbar(0,3.677,v,2.4,.056,.224);
+   dormGate(b,d,10.4)
+  }
   paved(0,(d+3)*.5,5.49,d+7,.058);
   for(let s of [-1,1])flat(2.118*s,.063,(d+4)/2,.14,d+4,0xa87461);
   for(let j=0;j<2;j++)flat(0,.064,j?back-1.5:3,inner*2,1.7,0xcabcaa)
