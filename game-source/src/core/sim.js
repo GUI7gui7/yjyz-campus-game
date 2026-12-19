@@ -393,6 +393,7 @@ function historyWalk(x,z,y){
 function walkTo(x,z){
  if(typeof fair!=='undefined'&&fair.wall(x,z))return false;
  if(!perimeter.inBounds(x,z,.49)||wet(x,z)||libraryBarrier(x,z,P.y))return false;
+ if(residences.onDeck(x,z,P.y)){P.x=x;P.z=z;return true}
  const special=historyWalk(x,z,P.y)??arena.walk(x,z,P.y)??mealHalls.walk(x,z,P.y);
  if(special===false)return false;
  if(special!=null){P.x=x;P.z=z;P.y=special;return true}
@@ -543,9 +544,9 @@ function lane(x,start,sign){let z1=-23,z2=70;return [ [[x,z1],[x,z2]], sign>0?st
 const stationPosts=[];
 function stationWalker(i,name,x,z,zone){
  const mesh=new T.Group();mesh.visible=false;
- stationPosts.push({x,z});
+ const station={x,z,angle:0};stationPosts.push(station);
  walkers.push({i,mesh,body:null,speed:0,segs:[],d:0,offset:0,mode:0,zone,rank:0,face:null,phase:i*1.73,angle:null,
-  building:null,side:0,nextPose:0,name,station:{x,z,angle:0}})
+  building:null,side:0,nextPose:0,name,station});return walkers[walkers.length-1]
 }
 // Parallel routes give companions the same pace without putting anyone
 // directly behind their friend at a turn. Keep the first IDs used in saves.
@@ -669,9 +670,10 @@ function people(dt){
   const {segs,d,zone}=w;
   w.keep=false;
   if(w.station){
-   // A story classmate stands still and watches the player come closer.
+   if(w.routine)w.routine(dt);
+   // A story classmate watches the player come closer.
    w.pace=0;w.x=w.station.x;w.z=w.station.z;
-   w.segmentAngle=Math.atan2(px-w.x,pz-w.z)
+   w.segmentAngle=w.station.walking?w.station.angle:Math.atan2(P.x-w.x,P.z-w.z)
   }else{
    w.pace=w.face===null?w.speed*(period===0||period===5?1.08:period===3&&zone==='meal'?1.15:1):0;
    w.offset=(w.offset+dt*w.pace/METRE+d)%d;
@@ -761,7 +763,7 @@ function people(dt){
   // who happens to stand a little closer.
   if(!aerial&&w.station&&dis<postDist&&abs(P.y-y)<1.2&&canChat){nearestPost=w;postDist=dis}
   if(gameSec>=w.nextPose){
-   w.body.userData.pose(w.phase,w.mode===3?0:1,gameSec);
+   w.body.userData.pose(w.phase,w.station?(w.station.walking?1:0):w.mode===3?0:1,gameSec);
    w.nextPose=gameSec+(w.distance<10?0:w.distance<21?.04:.083)
   }
  }

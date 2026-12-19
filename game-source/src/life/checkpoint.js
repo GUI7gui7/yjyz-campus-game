@@ -22,6 +22,7 @@ const campusSave=(()=>{
    const n=roomAt(activeB);
    return activeB.name+' '+activeF+(n?'0'+n:' 楼')
   }
+  if(residences.onDeck())return 'A栋 · 二楼平台连廊';
   if(inGallery(P.x,P.z,activeF))return '空中连廊';
   if(westBasket())return '西区篮球场';
   if(dist(P.x,P.z,0,18)<18)return '升旗广场';

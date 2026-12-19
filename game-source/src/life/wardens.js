@@ -21,7 +21,7 @@ const dormWardens=(()=>{
  function talk(id){
   const staff=dormDuty[id];
   modal('warden','宿管 · '+staff.name,byId[id].name+'　门口值班处',
-   '<h3>“'+(time>=1110||time<360?staff.night:staff.day)+'”</h3><div class="row wrap">'+
+   '<div class="hostLine"><div>'+schoolPortrait(staff.name)+'</div><h3>“'+(time>=1110||time<360?staff.night:staff.day)+'”</h3></div><div class="row wrap">'+
    btn('帮我找间寝室',"dormWardens.rooms('"+id+"')",'go')+btn('回头见','closeMenu()')+'</div>')
  }
  function rooms(id){

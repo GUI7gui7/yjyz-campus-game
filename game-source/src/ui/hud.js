@@ -28,6 +28,9 @@ function activity(){
  }else if(insideB&&b?.kind==='gym'){
   location='体育馆 · '+(n?roomName(b,activeF,n):activeF+' 楼');
   label=n?'参加运动':'查看场馆楼层';fn=n?exercise:()=>floorMenu(b.id)
+ }else if(!insideB&&residences.onDeck()){
+  location='A栋 · '+(localZ(byId.d3,P.z)>39.1?'门顶平台':'二楼连廊');
+  label='查看寝室';fn=()=>dormWardens.rooms('d3')
  }else if(!insideB&&inGallery(P.x,P.z,Math.round(P.y/H)+1)){
   location='教学连廊 · '+(Math.round(P.y/H)+1)+' 楼';
   label='查看连廊方向';fn=galleryHelp
@@ -116,6 +119,9 @@ function activity(){
   label=routeStop.label;fn=walkGuide.use
  }
  if(bestFriend.near()&&(!walkGuide.reached(routeStop)||routeStop.label==='和大哥聊聊')){label='和大哥聊聊';fn=bestFriend.talk}
+ if(nearPerson===comicClub.actor&&comicClub.near()&&!walkGuide.reached(routeStop)){
+  label='小满 · '+comicClub.title();fn=comicClub.talk
+ }
  const duty=dormWardens.near();
  if(duty&&!walkGuide.reached(routeStop)){
   location=byId[duty].name+' · 值班处';label='和宿管'+dormDuty[duty].name+'说话';fn=()=>dormWardens.talk(duty)
@@ -151,7 +157,8 @@ function jobHud(){
   $('jobTitle').textContent=name;
   $('journalBtn').title='任务和全部功能 (Tab) · '+name
  }
- const msg=food.alert?food:friend?friend:heart.alert?heart:null;
+ const comic=comicClub.notice();
+ const msg=food.alert?food:comic||friend||(heart.alert?heart:null);
  const key=msg?msg.title+'|'+msg.detail:'';
  if(mailKey!==key){
   mailKey=key;
@@ -162,7 +169,7 @@ function jobHud(){
    ping.classList.toggle('love',isFriend||msg===heart);
    ping.innerHTML='<i></i><b>'+esc(msg.title)+'</b><span>'+(isFriend?'带你去 ›':'查看 ›')+'</span>';
    ping.title=msg.detail;
-   ping.onclick=isFriend?()=>campusFriends.guide():msg===food?mealInvites.open:heartStory.open
+   ping.onclick=msg===comic?comicClub.open:isFriend?()=>campusFriends.guide():msg===food?mealInvites.open:heartStory.open
   }
  }
 }

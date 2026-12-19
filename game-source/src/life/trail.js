@@ -72,10 +72,26 @@ const campusTrail=(()=>{
   }
   return H*Math.round(P.y/H)+.112+(P.y<.3?archLift(x,z,true):0)
  }
+ // Camera rotation and the animated glow do not change the floor ribbon.
+ // Store coordinates, since guidance can reuse waypoints between updates.
+ let lastRibbon=null;
  function update(hint){
-  beacon=null;geo.setDrawRange(0,0);
-  if(!hint||hint.here)return;
+  if(!hint||hint.here){
+   lastRibbon=null;beacon=null;geo.setDrawRange(0,0);return
+  }
   const path=hint.path;
+  if(lastRibbon&&lastRibbon.x===P.x&&lastRibbon.y===P.y&&lastRibbon.z===P.z&&
+     lastRibbon.b===activeB&&lastRibbon.points.length===path.length&&
+     path.every(([x,z],i)=>x===lastRibbon.points[i][0]&&z===lastRibbon.points[i][1]))return;
+  if(!lastRibbon)lastRibbon={points:[]};
+  const points=lastRibbon.points;
+  points.length=path.length;
+  for(let i=0;i<path.length;i++){
+   const p=points[i]||(points[i]=[]);
+   p[0]=path[i][0];p[1]=path[i][1]
+  }
+  lastRibbon.x=P.x;lastRibbon.y=P.y;lastRibbon.z=P.z;lastRibbon.b=activeB;
+  beacon=null;geo.setDrawRange(0,0);
   let x=P.x,z=P.z,n=0,d=0,sx=0,sz=0;
   function write(x,z,dx,dz){
    const half=.323,y=surface(x,z);

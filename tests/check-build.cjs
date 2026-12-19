@@ -28,7 +28,7 @@ for (const [name, html] of [['site', site], ['standalone', offline]]) {
 }
 
 const music = bytes('game-source/assets/breeze.mp3');
-for (const name of ['classmates.webp','boys.webp','girls.webp','brother.png']) {
+for (const name of ['classmates.webp','boys.webp','girls.webp','brother.png','extras.webp','guozhu.webp']) {
   const source = bytes('game-source/assets/' + name);
   const ext = path.extname(name).slice(1);
   if (ext === 'png') {

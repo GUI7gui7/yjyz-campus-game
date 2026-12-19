@@ -116,8 +116,50 @@ const residences=(()=>{
   sign(b.name,0,4.67,v+2.88,6.1,1.1,'#8c4437','#ffe9c0',0,'KaiTi');
   for(const s of [-1,1])lightbar(s*2.6,3.05,v+1.05,2.2,.08,.28)
  }
+ // Local coordinates of the continuous 2F courtyard walk, including the
+ // overlap into the main corridor. Keep the ground-level passage independent.
+ const innerEdge=12,outerEdge=14.4,corner=36.7,backEdge=39.1,deckGap=3.23;
+ function onDeck(x=P.x,z=P.z,y=P.y){
+  if(abs(y-H)>.01)return false;
+  const b=byId.d3,a=abs(localX(b,x,z)),v=localZ(b,z,x);
+  if(v<-.6||a>outerEdge-.65)return false;
+  if(v<corner+.32)return a>innerEdge+.46;
+  return v<backEdge-.65||a<deckGap-.65&&v<gateDepth(b)-.36
+ }
+ function deckExit(){
+  const b=byId.d3,u=localX(b,P.x),v=localZ(b,P.z),side=u<0?-1:1;
+  const edge=side*13.1,path=[];
+  if(abs(u)<12.6&&v>38.17)path.push(pointAt(b,clamp(u,-2.45,2.45),37.83));
+  if(v>36.7&&abs(u-edge)>.22)path.push(pointAt(b,edge,37.83));
+  path.push(pointAt(b,edge,-1.68));
+  return path
+ }
+ function courtyardWalk(d){
+  function rail(x,z,length,vertical=false){
+   const w=vertical?.09:length,l=vertical?length:.09;
+   box(x,H+.13,z,w,.26,l,coral);
+   box(x,H+1.09,z,w,.085,l,dark);
+   unit(geoPlane,x,H+.65,z,length,.82,1,sill,vertical?PI/2:0,0,0,galleryBars,false);
+   const count=Math.ceil(length/2);
+   for(let i=0;i<=count;i++){
+    const a=length*(i/count-.5);
+    box(x+(vertical?0:a),H+.56,z+(vertical?a:0),.071,1.1,.071,sill)
+   }
+  }
+  for(const side of [-1,1]){
+   box(side*13.2,H-.14,corner/2,2.4,.28,corner,0xddd7c9);
+   rail(side*innerEdge,corner/2,corner,true);
+   rail(side*outerEdge,.82,1.64,true);
+   for(let v of [3,11,19,27,35])lightbar(side*13.12,H-.33,v,.26,.07,1.37);
+   sign('门顶平台 ↑',side*13.2,H+2.8,.06,1.72,.41,'#245761','#ffefce',PI)
+  }
+  box(0,H-.14,(corner+backEdge)/2,outerEdge*2,.28,backEdge-corner,0xddd7c9);
+  rail(0,corner,24);rail(0,d,deckGap*2);
+  // Flat roof of the passage, flush with the second floor.
+  box(0,H-.14,(d+backEdge)/2,deckGap*2,.28,d-backEdge,0xddd7c9)
+ }
  function dorm(b){
-  const w=b.id==='d1'?54:46,d=gateDepth(b),h=H*6,gap=3.23;
+  const w=b.id==='d1'?54:46,d=gateDepth(b),h=H*6,gap=deckGap;
   roofRow();
   // Duty station is on the side, leaving the axial footpath clear.
   sign('宿管 · '+dormDuty[b.id].name,2.14,2.28,d+2.33,1.79,.44,'#164b50','#fff5ce');
@@ -170,19 +212,20 @@ const residences=(()=>{
    }
   }
   if(b.id==='d3'){
+   courtyardWalk(d);
    // A has a shallow arch with a flat deck and no upper rooms above it.
    const arch=new T.Shape();
-   arch.moveTo(-gap,2.6);
-   arch.bezierCurveTo(-2.16,4.62,2.16,4.62,gap,2.6);
-   arch.lineTo(gap,4.52);arch.lineTo(-gap,4.52);arch.closePath();
+   arch.moveTo(-gap,2.38);
+   arch.bezierCurveTo(-2.16,3.8,2.16,3.8,gap,2.38);
+   arch.lineTo(gap,H-.28);arch.lineTo(-gap,H-.28);arch.closePath();
    const span=new T.ExtrudeGeometry(arch,{depth:3.2,bevelEnabled:false,curveSegments:24});
    unit(span,0,0,d-2.6,1,1,1,0xeee0cb);
-   box(0,4.62,d-1,7.72,.2,3.6,0xb57960);
-   box(0,4.78,d-1,7.88,.12,3.72,0xf2e7d4);
-   for(const side of [-1,1])lightbar(side*1.08,3.92,d-.94,.46,.06,1.26);
+   box(0,H-.19,d-.02,7.72,.18,1.46,0xb57960);
+   box(0,H-.05,d+.38,7.88,.1,.76,0xf2e7d4);
+   for(const side of [-1,1])lightbar(side*1.08,3.25,d-.94,.46,.06,1.26);
    for(const side of [-1,1]){
     const x=side*(gap+.46);
-    box(x,2.26,d-.985,.92,4.52,3.25,0xece0cc);
+    box(x,H/2,d-.985,.92,H,3.25,0xece0cc);
     lightbar(x,2.71,d+.66,.66,.12,.1);
     box(x,.25,d+.28,.93,.5,.76,dark)
    }
@@ -306,5 +349,5 @@ const residences=(()=>{
   });
   seed=rs;flush()
  }
- return {build}
+ return {build,onDeck,deckExit}
 })();

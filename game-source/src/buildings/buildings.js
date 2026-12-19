@@ -162,10 +162,20 @@ function makeBuilding(b,k){
   for(let s of [-1,1]){
    box(s*9,-.14,-7.915,18.1,.28,9.15,0xe0e1dd);
    if(f>0&&kind==='dorm'){
+    if(b.id==='d3'&&f===1){
+     for(const [start,end] of [[3.27,12],[14.4,20.73]]){
+      const mid=s*(start+end)/2,len=end-start;
+      box(mid,.167,-.16,len,.334,.247,accent);
+      box(mid,1.092,-.16,len,.084,.085,ivory);
+      unit(geoPlane,mid,.692,-.16,len,.724,1,ivory,0,0,0,galleryBars,false);
+      for(let j=0;j<=6;j++)box(s*(start+len*j/6),.692,-.16,.061,.73,.071,ivory)
+     }
+    }else{
     box(s*12,.167,-.16,17.46,.334,.247,accent);
     box(s*12,1.092,-.16,17.56,.084,.085,ivory);
     unit(geoPlane,s*12,.692,-.16,17.394,.724,1,ivory,0,0,0,galleryBars,false);
     for(let j=0;j<=13;j++)box(s*(3.303+j*1.338),.692,-.16,.061,.73,.071,ivory)
+    }
    }else if(f>0&&kind!=='food'&&!(kind==='office'&&f===1)){
     box(s*12,.41,-.17,17.4,.82,.19,wall);
     box(s*12,.38,-.054,17.18,.39,.07,accent);

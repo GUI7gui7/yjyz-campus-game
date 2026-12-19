@@ -231,7 +231,10 @@ const walkGuide=(()=>{
    if(q?.id===invitation.id&&q.date===invitation.date&&q.record?.state==='accepted')return lunch(q);
    invitation=null
   }
-  if(paused||chapterPath.finished())return null;
+  return paused?null:storyTarget()
+ }
+ function storyTarget(){
+  if(chapterPath.finished())return null;
   switch(chapterPath.info().i){
    case 0:return item('walk',0,0,'升旗广场 · 阿杰','接下校庆邀请',()=>chapterPath.intro(),{radius:6});
    case 1:return lesson();
@@ -273,6 +276,10 @@ const walkGuide=(()=>{
   if(!q)return null;
   if(reached(q))return {here:true,text:'已到达',path:[]};
   const nav=navigation(),indoors=inside(activeB);
+  if(!indoors&&residences.onDeck()){
+   const path=residences.deckExit(),[x,z]=path[0];
+   return {here:false,text:'沿二楼连廊返回宿舍',path,angle:Math.atan2(x-P.x,P.z-z)+P.yaw}
+  }
   const onDeck=!indoors&&(P.y>.3||P.x>75&&isSeniorBlock(q.site))&&inGallery(P.x,P.z,activeF);
   let path=indoors?indoor(nav):onDeck?gallery(q):outside(q);
   if(!path.length)path=[q.at];
@@ -345,6 +352,11 @@ const walkGuide=(()=>{
    if(q.type==='sport')return playSport(({track:'run',smalltrack:'run',pool:'swim',volley:'volley'})[q.place]||'basket');
    return result('记下校园里的风景。',5,0,1,0,0,'visit')
   });
+  // Aerial photography starts from the player's position, not the library pin.
+  if(q.type==='drone'){
+   stop.near=()=>true;
+   stop.title=q.title;stop.label='起飞无人机';stop.act=()=>droneFly.takeoff()
+  }
   paused=true;stop.group='今日安排';daily={id:c.id,n:c.n,stop};invitation=manual=null;
   if(!silent){selected();toast('今日路线 · '+stop.title)}
  }
@@ -369,7 +381,7 @@ const walkGuide=(()=>{
   }
  }
  function actions(q){
-  const cancel=routeStop?btn('取消追踪','walkGuide.pause()'):'';
+  const cancel=routeStop&&group()==='校庆主线'?btn('取消追踪','walkGuide.pause()'):'';
   if(q.i===0||chapterPath.finished())return btn(q.action+'　›',q.fn,'go')+cancel;
   const stop=(!manual&&!sideTrip&&!visit&&!daily&&!invitation&&!paused)?next():null;
   const here=stop&&reached(stop);
@@ -394,6 +406,6 @@ const walkGuide=(()=>{
    case 6:return '录下最后一句谢幕词'
   }
  }
- return {to,takeFocus,group,objective,update,guidance,trace,follow,change,pause,dinner,release,today,actions,use,reached,bookmark,resume,
+ return {storyTarget,to,takeFocus,group,objective,update,guidance,trace,follow,change,pause,dinner,release,today,actions,use,reached,bookmark,resume,
   brother:(to='class')=>visitFriend(to),dorm:()=>visitFriend('dorm'),active:()=>!!routeStop}
 })();

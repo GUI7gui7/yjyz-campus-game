@@ -112,7 +112,8 @@ function paintMap(canvas,big=false){
  let targetPlace=goal(),[gx,gz]=gateAt(targetPlace),g={x:gx,z:gz};if(gateDepth(targetPlace)&&Math.abs(localX(targetPlace,P.x))<19&&localZ(targetPlace,P.z)<gateDepth(targetPlace))g=targetPlace;
  if(walkGuide.active()){
   walkGuide.trace(c,big);
-  [g.x,g.z]=routeStop.at
+  // g may reference the building itself. Never move it to the map pin.
+  g={x:routeStop.at[0],z:routeStop.at[1]}
  }
  if(!big){
   c.textAlign='center';c.textBaseline='middle';c.fillStyle='#244956';c.font='bold 5px Microsoft YaHei';

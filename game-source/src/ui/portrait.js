@@ -1,9 +1,11 @@
 // Web portraits are loaded on demand. The inline SVG is also the fallback
 // for offline play, slow downloads and unsupported WebP decoders.
 const portraitPages=[
- ['__PORTRAIT_0__',3,2,['林溪','许棠','小v','阿杰','周遥','陆扬']],
- ['__PORTRAIT_1__',5,2,['阿源','文浩','阿乐','校队队长','舍','丁真','分志','子轩','小程','柏言']],
- ['__PORTRAIT_2__',3,3,['小晴','晓雨','小冉','阿澄','嘉琪','梓欣','雨桐','小林','阿昕']]
+ ['__PORTRAIT_0__',3,2,['林溪','周遥','许棠','阿杰','小v','陆扬']],
+ ['__PORTRAIT_1__',3,3,['阿源','阿乐','校队队长','舍','丁真','分志','子轩','小程','柏言']],
+ ['__PORTRAIT_2__',3,3,['小晴','晓雨','小冉','阿澄','嘉琪','梓欣','雨桐','小林','阿昕']],
+ ['__PORTRAIT_4__',3,2,['文浩','小满','男教师','女教师','锋哥','娜']],
+ ['__PORTRAIT_5__',1,1,['国柱']]
 ];
 function schoolPortrait(name,mood='normal'){
  if(name==='大哥')return '<span class="friendPhoto"><img src="__PORTRAIT_3__" alt="大哥" draggable="false"><strong>高三（10）班　·　大哥</strong></span>';
@@ -11,7 +13,7 @@ function schoolPortrait(name,mood='normal'){
  const fallback=portraitSketch(name,mood);
  if(!page)return fallback;
  const [url,cols,rows,names]=page,n=names.indexOf(name),x=n%cols,y=Math.floor(n/cols);
- const style='width:'+cols*100+'%;height:'+rows*100+'%;left:-'+x*100+'%;top:-'+y*100+'%';
+ const style='width:'+cols*100+'%;height:'+rows*100+'%;left:-'+x*100+'%;top:-'+y*100+'%;transform-origin:'+((x+.5)*100/cols)+'% '+((y+.5)*100/rows)+'%;transform:scale(1.024)';
  return '<span class="classPrint" aria-hidden="true">'+fallback+'<span class="inkPortrait"><img alt="" draggable="false" style="'+style+'" onload="this.closest(\'.classPrint\').classList.add(\'printed\')" src="'+url+'"></span></span>'
 }
 function portraitSketch(name,mood){
@@ -19,6 +21,7 @@ function portraitSketch(name,mood){
  const id='classmate'+(++schoolPortrait.serial)+'-';
  // hair, palette, iris, glasses, lean, facing, prop
  const cast={
+  '小满':['pony',1,'#866133','round',3,-1,'sketch'],
   '林溪':['pony',0,'#359999','',-4,1,'sketch'],
   '许棠':['bob',1,'#b87349','wire',4,-1,'bag'],
   '周遥':['part',0,'#517393','wire',2,1,'phones'],

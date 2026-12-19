@@ -210,20 +210,60 @@ const missionDesk=(()=>{
   return tile('bowl',a.title,a.detail,'mealInvites.open()',a.alert)+tile('heart',b.title,b.detail,'heartStory.open()',b.alert)
  }
  function mainPage(){
-  const q=chapterPath.info(),done=chapterPath.finished(),n=q.count,spot=campusAgenda.current();
-  const tracker=chapterPath.places.map((title,i)=>'<span class="'+(chapterPath.has(i)?'takeDone':i===q.i?'takeActive':'')+'"><i>'+(chapterPath.has(i)?'✓':i+1)+'</i>'+title+'</span>').join('');
-  const hero='<article id="mbCard" class="storyPoster">'+arch(q.i<2?time:q.i<5?1030:1190)+
-   '<div class="mbLabel">校庆特辑　/　放学以后</div><h3>'+q.title+'</h3><p><b>'+q.who+'</b>　'+q.line+'</p>'+
-   (done?'':'<div class="storyObjective">◆　'+walkGuide.objective()+'</div>')+
-   '<div class="mbActions">'+walkGuide.actions(q)+(done?btn('接着去备考','term.home()'):'')+'</div></article>';
-  const footer='<button class="tapeTrail" onclick="chapterPath.scrapbook()"><b>采声记录　'+n+' / 6</b><small>查看回忆 ›</small><div>'+tracker+'</div></button>';
-  return '<div class="mbGrid storyGrid"><div class="mbLead">'+hero+footer+'</div><div class="deskStack">'+messages()+
-   tile('star',spot.title,spot.period+' · 查看活动',"journal('fair')")+
-   tile('book',term.preview().title,term.preview().detail,'term.home()',term.preview().urgent)+'</div></div>'
+  const q=chapterPath.info(),done=chapterPath.finished(),spot=campusAgenda.current();
+  const place=walkGuide.storyTarget(),meal=mealInvites.summary(),heart=heartStory.summary(),exam=term.preview();
+  const {seq,n}=chapter(),dayTask=seq[n];
+  const current=walkGuide.active()?walkGuide.group():'';
+  const tracking=current==='校庆主线';
+  const marks=chapterPath.places.map((title,i)=>'<span class="'+(chapterPath.has(i)?'filled':i===q.i?'nextTake':'')+'">'+(chapterPath.has(i)?'✓ ': '')+title+'</span>').join('');
+  const entries=[
+   ['校庆主线','star',q.title,place?.title||'校园广播站',q.line,walkGuide.objective()||'重听班级节目',
+    walkGuide.actions(q)+(done?btn('接着去备考','term.home()'):q.i===0&&!tracking?btn('追踪主线','walkGuide.follow()'):''),
+    done?'已播出':tracking?'追踪中':'第 '+(q.i+1)+' 幕'],
+   ['今日任务','cal',dayTask?.title||'今日已完成',dayTask?where(dayTask):'校园日记',dayTask?hint(dayTask):'今天的行程都完成了，去看看同学们在忙什么吧。',
+    dayTask?describe(dayTask,true):'查看今日成果',(dayTask?btn(dayTask.type==='drone'?'起飞无人机':'追踪今日任务',dayTask.type==='drone'?'droneFly.takeoff()':'questGo()','go'):'')+btn('今日行程',"journal('day')"),n+' / '+seq.length],
+   ['同学邀约','bowl',meal.title,'饭堂',meal.detail,'和同学约一顿饭',btn('查看饭约','mealInvites.open()','go'),meal.alert?'新消息':''],
+   ['心情故事','heart',heart.title,'同学手帐',heart.detail,'查看你们的故事',btn('查看故事','heartStory.open()','go'),heart.alert?'新消息':''],
+   ['学期目标','book',exam.title,'我的班级',exam.detail,'查看考试安排与复习进度',btn('进入备考','term.home()','go'),exam.urgent?'临近考试':''],
+   ['校园活动','ball',spot.title,spot.period,'课余时间，去参加一场活动，收集属于你的校园回忆。','挑选一项活动',btn('查看活动',"journal('fair')",'go'),'']
+  ];
+  // Keep the tracked errand in focus even if it came from outside the journal.
+  let selected=0;
+  if(current){
+   const here=walkGuide.reached(routeStop);
+   const instruction=here?'已到达':walkGuide.guidance()?.text;
+   if(current==='今日安排')selected=1;
+   else if(!tracking){
+    selected=entries.length;
+    entries.push([current,'pin',routeStop.title,routeStop.site.name,
+     here?'已经到达目的地，可以直接互动。':phoneInput?'轻点顶部的方向箭头对准路线，再沿金线走。':'按 G 对准路线，沿金线走。到达时按 E 互动。',
+     routeStop.pin?'到达地图标记':routeStop.label,'',''])
+   }
+   const row=entries[selected];
+   row[7]=here?'已到达':'追踪中';
+   if(instruction)row[3]+='　·　'+instruction;
+   if(!tracking){
+    row[6]=btn(here?esc(routeStop.label):'继续步行',here?'walkGuide.use()':'closeMenu()','go')+
+     (selected===1?btn('今日行程',"journal('day')"):btn('查看地图','mapMenu()'))+btn('取消追踪','walkGuide.pause()')
+   }
+  }
+  function detail(i){
+   const [group,k,title,where,line,goal,actions]=entries[i];
+   return '<div class="folioSky">'+arch(i===0&&q.i>=5?1190:time)+'<small>'+drawIcon(k,16)+group+'　／　'+(i===0?'放学以后':'校园日记')+'</small><h3>'+esc(title)+'</h3><div>'+icon('pin',16)+esc(where)+'</div></div>'+
+    '<div class="folioBody"><div class="folioGoal"><i></i>'+esc(goal)+'</div><p>'+(i===0?'<b>'+esc(q.who)+'</b>　':'')+esc(line)+'</p>'+
+    (i===0?'<button class="takes" onclick="chapterPath.scrapbook()"><strong>采声记录　'+q.count+' / 6</strong><small>查看回忆 ›</small><div>'+marks+'</div></button>':'')+'</div>'+
+    '<div class="mbActions">'+actions+'</div>'
+  }
+  const order=entries.map((_,i)=>i);
+  if(selected===6)order.unshift(order.pop());
+  const rows=order.map(i=>{const [group,k,title,,,,,state]=entries[i];return '<button data-quest="'+i+'" aria-pressed="'+(i===selected)+'"><i>'+drawIcon(k,19)+'</i><span><small>'+group+'</small><b>'+esc(title)+'</b></span><em>'+state+'</em></button>'}).join('');
+  const html='<div class="folio"><div class="questList" aria-label="任务列表">'+rows+'</div><article id="mbCard" aria-live="polite">'+detail(selected)+'</article></div>';
+  return {html,detail,selected}
  }
  function friends(){
   const invite=currentInvite();
-  return '<div class="deskTiles">'+tile('team','好兄弟 · 大哥',bestFriend.location(),'bestFriend.find()')+
+  return '<div class="deskTiles">'+tile('book','小满 · '+comicClub.title(),comicClub.where(),'comicClub.open()',!!comicClub.notice())+
+   tile('team','好兄弟 · 大哥',bestFriend.location(),'bestFriend.find()')+
    tile('moon','宿舍日常','拼外卖 · 洗衣 · 唱歌 · 夜谈','dormLife.open()')+
    tile('bowl','选饭搭子','和兄弟或闺蜜并肩去吃饭','mealInvites.choose()')+
    (bestFriend.waiting()?tile('ball','大哥的约球','西区篮球场 · 完成五球投篮',"walkGuide.brother('hoops')"):'')+messages()+
@@ -254,16 +294,35 @@ const missionDesk=(()=>{
   return campusSave.card()+'<div class="deskTiles toolGrid">'+list.map(a=>tile(...a)).join('')+'</div><div class="castChoice">'+btn('回教室听课','homeroom.enter(true)')+btn('下一时段','nextSlot()')+'</div>'
  }
  function open(tab='story'){
+  walkGuide.update();
   campusSave.write();
   const {seq,n}=chapter(),sub=formName(yearProfile(),true)+'　·　'+daynames[day]+' '+fmt(time)+'　·　'+(edited?'自定课表':'示例课表');
-  const tabs=[['story','主线','star'],['day','今日','cal'],['friends','同学','team'],['fair','活动','ball'],['tools','全部','grid']];
+  const tabs=[['story','任务','star'],['day','今日','cal'],['friends','同学','team'],['fair','活动','ball'],['tools','全部','grid']];
   const nav=tabs.map(([id,name,k])=>'<button data-desk="'+id+'" aria-pressed="'+(id===tab)+'">'+drawIcon(k,17)+name+'</button>').join('');
   const sunset=getItem('goldenHour',false)?'<div class="mbSunset"><b>收藏 · 那天的晚霞</b><p>放学时抬头，天空正好变成了橘子汽水的颜色。</p></div>':'';
   const today=()=>'<div class="mbGrid"><div class="mbLead"><article aria-live="polite" id="mbCard"></article><div class="castChoice">'+btn('周课表','scheduleMenu()')+btn('自由排课','editMenu(day)')+btn('调整时间','clockMenu()')+'</div></div>'+agenda(seq,n)+'</div><div class="mbPerson">'+idCard()+classLink()+'</div>'+sunset;
-  const body=({story:mainPage,day:today,friends,tools,fair:activities})[tab]();
-  modal('journal','校园手帐',sub,skin+'<div id="missionBoard"><nav class="deskTabs">'+nav+'</nav>'+body+'</div>',false);
+  const story=tab==='story'?mainPage():null;
+  const body=story?story.html:({day:today,friends,tools,fair:activities})[tab]();
+  modal('journal',story?'任务手帐':'校园手帐',sub,skin+'<div id="missionBoard"><nav class="deskTabs">'+nav+'</nav>'+body+'</div>',false);
   $('panel').classList.add('missionOpen');
   for(const b of document.querySelectorAll('[data-desk]'))b.onclick=()=>open(b.dataset.desk);
+  if(story){
+   $('panel').classList.add('folioOpen');
+   const rows=[...$('missionBoard').querySelectorAll('[data-quest]')];
+   const list=rows[0].parentElement,active=rows.find(r=>+r.dataset.quest===story.selected);
+   list.scrollTop=active.getBoundingClientRect().bottom-list.getBoundingClientRect().bottom;
+   list.onkeydown=e=>{
+    if(!['ArrowUp','ArrowDown','Home','End'].includes(e.key))return;
+    e.preventDefault();e.stopPropagation();
+    const i=rows.indexOf(document.activeElement);
+    const next=e.key==='Home'?0:e.key==='End'?rows.length-1:clamp(i+(e.key==='ArrowUp'?-1:1),0,rows.length-1);
+    rows[next].focus();rows[next].click()
+   };
+   for(const row of rows)row.onclick=()=>{
+    rows.forEach(r=>r.setAttribute('aria-pressed',String(r===row)));
+    $('mbCard').innerHTML=story.detail(+row.dataset.quest)
+   }
+  }
   if(tab!=='day')return;
   const list=$('mbSteps'),steps=[...list.children];
   function display(i){

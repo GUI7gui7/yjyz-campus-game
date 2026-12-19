@@ -81,3 +81,7 @@ body:has(#overlay:not([hidden]) #panel.novelPanel) #hud{visibility:hidden}
  #vnOptions:has(button:nth-child(4)){gap:4px;top:42px;padding:0}
  #vnOptions:has(button:nth-child(4)) button{padding:3px 9px;font-size:13px}
 }
+
+.hostLine{display:grid;align-items:center;grid-template-columns:min(31%,150px) 1fr;gap:16px;margin-bottom:12px}
+.hostLine>div{aspect-ratio:1;overflow:hidden;border-radius:14px;background:linear-gradient(#cde3ee,#fff4d5)}
+.hostLine h3{margin:0;line-height:1.55;font-size:clamp(14px,2.2vw,18px)}

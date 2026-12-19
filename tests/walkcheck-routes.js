@@ -368,6 +368,19 @@ function outsideRoutes(){
   streetCount++;
  });
 }
+test('A dorm platform connects both 2F exits above the ground passage',()=>{
+ const b=byId.d3;
+ const step=(u,v)=>segment(...pointAt(b,u,v),'A dorm deck');
+ for(const s of [-1,1]){
+  go('d3',2);
+  step(s*13.1,-1.68);step(s*13.1,37.82);step(0,37.82);step(0,49.54);
+  assert.strictEqual(walkTo(...pointAt(b,0,49.68)),false);
+  assert.strictEqual(P.y,H);
+  step(0,37.82);step(-s*13.1,37.82);step(-s*13.1,-1.68);
+  assert(inside(b)&&P.y===H)
+ }
+ go('d3');step(0,-1.68);assert.strictEqual(P.y,0)
+});
 outsideRoutes();
 const expected=routedSites.reduce((count,b)=>count+b.levels,0);
 test('dual staircase coverage',()=>{

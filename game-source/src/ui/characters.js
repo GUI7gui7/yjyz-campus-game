@@ -22,7 +22,11 @@ function characterBadge(style,tint,glasses,size,isStudent=false){
  '<g fill="#352a28"><circle cx="39" cy="46" r="2.65"/><circle cx="61" cy="46" r="2.65"/></g><path d="M44 58Q50 64 56 58" fill="none" stroke="#9e5847" stroke-width="2.5" stroke-linecap="round"/>'+
  (glasses?'<g stroke="#343b4a" stroke-width="2.1" fill="none"><rect x="28" y="39" width="19" height="14" rx="5"/><rect x="53" y="39" width="19" height="14" rx="5"/><path d="M47 44H53"/></g>':'')+'</svg>'
 }
-function teacherPortrait(size=56){let t=lookupMentor();return characterBadge(t.style,t.tint,t.glasses,size)}
+function teacherPortrait(size=56){
+ const t=lookupMentor();
+ if(t!==fallbackMentor&&(t.tint||t.style>1||t.glasses!==!t.style))return characterBadge(t.style,t.tint,t.glasses,size);
+ return '<span style="display:block;width:'+size+'px;height:'+size+'px">'+schoolPortrait(t.style?'女教师':'男教师')+'</span>'
+}
 function idCard(){
  return '<button onclick="characterMenu()" class="pupilCard">'+characterBadge(character.sex?1:0,0,false,44,true)+'<span><b>'+esc(character.name)+'</b><small style="display:block;margin-top:3px">'+yearProfile().name+' · '+(character.sex?'女生':'男生')+'　编辑角色与老师 ›</small></span></button>'
 }

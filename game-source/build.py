@@ -10,7 +10,7 @@ SOURCE = Path(__file__).resolve().parent
 OUTPUT = SOURCE.parent / "outputs"
 DIST = SOURCE.parent / "dist"
 GAME = "阳江一中·校园日记.html"
-PORTRAITS = ("classmates.webp", "boys.webp", "girls.webp", "brother.png")
+PORTRAITS = ("classmates.webp", "boys.webp", "girls.webp", "brother.png", "extras.webp", "guozhu.webp")
 
 
 def read(name):

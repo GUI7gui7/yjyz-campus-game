@@ -258,3 +258,72 @@
 .warmCard .warmChoice{display:block;text-align:left;margin-top:6px;background:white;width:100%}
 .warmCard .warmChoice:hover{background:#fff0c8}
 @media(max-height:500px){#weekQuiz{padding:10px 13px;font-size:13px}.warmCard{padding:9px}.warmCard h3{margin:6px 0;font-size:15px}.warmCard .warmChoice{padding:7px 10px}}
+
+/* Campus quest folio */
+body:has(#overlay:not([hidden]) :is(#missionBoard,#sceneTalk)) #aiFab{display:none!important}
+.folioSky{background:#103f4a;overflow:hidden}
+.folioSky .mbSky{left:auto!important;width:auto!important;min-width:52%;aspect-ratio:1.95}
+
+#panel.missionOpen.folioOpen{width:min(1000px,100%);background:linear-gradient(117deg,#172e40,#244b57);border:1px solid #d0bf95;border-radius:15px}
+#panel.missionOpen.folioOpen .top{background:transparent;border-color:#ffffff24;padding:14px 24px}
+#panel.missionOpen.folioOpen #title{color:#ffebbb;letter-spacing:.12em}
+#panel.missionOpen.folioOpen #sub{color:#d0e2df}
+#panel.missionOpen.folioOpen #content{padding:12px 20px 20px}
+.folioOpen .deskTabs{border-color:#ffffff24;padding-bottom:9px;margin-bottom:14px}
+.folioOpen .deskTabs button{color:#cededd;border-radius:5px}
+.folioOpen .deskTabs button:hover{background:#ffffff14}
+.folioOpen .deskTabs button[aria-pressed=true]{background:#fff2cf;color:#263e4d}
+.folio{display:grid;grid-template-columns:36% 1fr;gap:18px;height:clamp(320px,100dvh - 220px,492px)}
+.questList{display:flex;flex-direction:column;gap:6px;overflow:auto;scrollbar-width:thin;scrollbar-color:#cbbd97 transparent}
+.questList button{flex:1 0 59px;display:flex;align-items:center;text-align:left;gap:13px;background:#122a3a85;border:1px solid #acc7cb30;border-radius:5px;padding:7px 12px;color:#fff7e3}
+.questList button:hover{border-color:#ffe1a3}
+.questList button[aria-pressed=true]{background:#fff5dd;color:#1d3945;box-shadow:inset 4px 0 #d8a557}
+.questList i{display:grid;place-items:center;border:1px solid currentColor;width:30px;height:30px;transform:rotate(45deg);border-radius:7px;flex:none;margin-inline:3px;color:#ebcc91}
+.questList i svg{transform:rotate(-45deg)}
+.questList span{min-width:0;flex:1}
+.questList b{display:block;white-space:nowrap;text-overflow:ellipsis;overflow:hidden;font-size:16px}
+.questList em,.questList small{color:#eaca90;font-style:normal;font-size:12px}
+.questList [aria-pressed=true] :is(em,small,i){color:#8b591a}
+.folio #mbCard{display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr) auto;background:#faf5e8;border-radius:6px;gap:0;padding:0;min-height:0;color:#253d48}
+.folioSky{position:relative;isolation:isolate;padding:22px 26px;color:#fff2cb;display:grid;gap:9px}
+.folioSky :is(small,div){display:flex;align-items:center;gap:7px;font-size:14px}
+.folioSky small{letter-spacing:.09em}
+.folioSky h3{font-family:STSong,SimSun,serif}
+.folioBody{padding:18px 26px 10px;overflow:auto;scrollbar-width:thin}
+.folioGoal{display:flex;align-items:center;gap:11px;color:#906123;font-size:18px;font-weight:bold}
+.folioGoal i{width:10px;height:10px;background:#c18d3a;transform:rotate(45deg);outline:1px solid #cd9d58;outline-offset:2px;margin-left:4px}
+#missionBoard .folioBody p{color:#435461;text-shadow:none;max-width:none;margin:11px 0;line-height:1.7}
+.folioBody b{color:#146157}
+.takes{width:100%;text-align:left;border-top:1px solid #dfd5be;padding:12px 0 0;background:none;color:#41505b;border-radius:0}
+.takes small{float:right;color:#896331}
+.takes div{display:flex;gap:5px;flex-wrap:wrap;margin-top:9px}
+.takes span{background:#eee8d9;font-size:12px;border-radius:4px;padding:5px;color:#6f675c}
+.takes .filled{background:#d1e6db;color:#16604d}
+.takes .nextTake{background:#f7d89c;color:#764610}
+.folio #mbCard .mbActions{padding:12px 23px;flex-direction:row-reverse;background:#eee6d5;border-top:1px solid #dfd5be}
+.folio #mbCard .mbActions button{border-radius:30px;color:#344858;background:#fffaf0}
+.folio #mbCard .mbActions button:first-child{background:#254557;color:#ffedbf}
+.folio #mbCard .mbActions button:hover{box-shadow:0 0 0 2px #cb9952}
+@media(max-height:540px),(max-width:760px){
+ #panel.missionOpen.folioOpen .top{padding:3px 13px}
+ #panel.missionOpen.folioOpen #content{padding:4px 10px 8px}
+ .folioOpen .deskTabs{margin-bottom:5px;padding-bottom:4px}
+ .folio{height:calc(100dvh - 122px);min-height:194px;gap:9px}
+ .questList{gap:3px}
+ #missionBoard .questList button{padding:2px 7px;gap:7px;flex-basis:39px;min-height:39px;line-height:1.2}
+ .questList small{display:block}
+ .questList b{font-size:13px}
+ .questList i{width:21px;height:21px}
+ .questList svg{width:15px}
+ .folioSky{padding:7px 14px;gap:2px}
+ .folioSky :is(small,div){font-size:12px}
+ .folioBody{padding:7px 14px}
+ .folioGoal{font-size:14px}
+ #missionBoard .folioBody p{margin:4px 0;font-size:13px;line-height:1.4}
+ .takes{padding-top:4px;font-size:13px}
+ .takes div{margin-top:4px}
+ .takes span{padding:2px}
+ .folio #mbCard .mbActions{padding:5px 10px;gap:4px}
+ .folio #mbCard .mbActions button{padding:7px 9px;font-size:12px}
+}
+@media(max-width:675px){.questList em{display:none}}

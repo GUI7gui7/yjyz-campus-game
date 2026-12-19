@@ -69,6 +69,7 @@ var {makeStudent,makeBrother,makeFriend,friendLooks,postcardLooks,compilePupil,s
   // desk. They keep their own faces so the same girl stands at the lake and
   // at the pavilion, but they do not join the classroom cast.
   const postcardLooks={
+    '小满':{seed:17,hair:0x503438,accent:0xf7af54,kit:'braid',glasses:true},
     '林溪':{seed:21,hair:0x3a2630,accent:0x6fd3c7,kit:'braid'},
     '周遥':{seed:22,hair:0x232c3c,accent:0x8fb6f2,kit:'vest',glasses:true},
     '许棠':{seed:27,hair:0x4c2f27,accent:0xf0a0b4,kit:'bow',glasses:true},
@@ -361,7 +362,7 @@ var {makeStudent,makeBrother,makeFriend,friendLooks,postcardLooks,compilePupil,s
   function makeStudent(seed=0,seated=false,staff=null,friend=''){
     seed=Math.abs(Math.floor(seed));
     const key=friend?friend+'/'+seated:staff?[seed,staff.tint,staff.glasses].join('/'):seed%32+(seated?32:0);
-    if(!library.has(key))library.set(key,design(staff||friend?seed:key,seated,staff,friendLooks[friend]));
+    if(!library.has(key))library.set(key,design(staff||friend?seed:key,seated,staff,lookOf(friend)));
     const model=library.get(key),root=new THREE.Group(),hips=new THREE.Group();
     root.add(hips);
     function place(parent,geo,x=0,y=0,z=0){

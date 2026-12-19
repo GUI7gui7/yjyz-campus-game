@@ -64,6 +64,7 @@
     "life/checkpoint.js",
     "ai/ai-companion.js",
     "life/wardens.js",
+    "life/comic.js",
     "core/main.js"
   ]
 }

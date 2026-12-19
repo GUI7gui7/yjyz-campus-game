@@ -38,6 +38,6 @@ const seniorBoard=(()=>{
    if(![today,exam].every(s=>/^20\d\d-\d\d-\d\d$/.test(s))||today>exam){$('sub').textContent='请填写本世纪的两个有效日期，目标考日应在当天或之后。';return}
    Object.assign(state,{today,exam});putItem('schoolCalendar',state);draw();show()
  }
- draw();return {show,config,apply,next,interval}
+ draw();return {show,config,apply,next,interval,today:()=>state.today}
 })();
 
